@@ -21,6 +21,9 @@ from app.blueprints.web_content.models.sponsor_page_model import (
 from app.blueprints.web_content.models.coordinator_page_model import (
     CoordinatorPage, CoordinatorPageSchema
 )
+from app.blueprints.web_content.models.blog_page_model import (
+    BlogPage, BlogPageSchema
+)
 
 
 class WebContent(Document):
@@ -28,6 +31,7 @@ class WebContent(Document):
     aboutUsPage = EmbeddedDocumentField(AboutUsPage)
     sponsorPage = EmbeddedDocumentField(SponsorPage)
     coordinatorPage = EmbeddedDocumentField(CoordinatorPage)
+    blogPage = EmbeddedDocumentField(BlogPage)
 
 
 """
@@ -43,3 +47,4 @@ class WebContentSchema(Schema):
         SponsorPageSchema, required=True, validate=not_blank)
     coordinatorPage = fields.Nested(
         CoordinatorPageSchema, required=True, validate=not_blank)
+    blogPage = fields.Nested(BlogPageSchema, required=False)

@@ -26,6 +26,8 @@ class Sponsor(EmbeddedDocument):
 
 class SponsorPage(EmbeddedDocument):
     backgroundImage = StringField(required=True)
+    title = StringField()
+    description = StringField()
     testimonials = EmbeddedDocumentListField(Testimonial, required=True)
     steps = ListField(StringField(), required=True)
     sponsors = EmbeddedDocumentListField(Sponsor)
@@ -70,6 +72,9 @@ class SponsorPageSchema(Schema):
         required=True,
         validate=(not_blank, validate_image),
         folder='webcontent')
+    title = fields.Str(required=True, validate=(not_blank, Length(max=200)))
+    description = fields.Str(
+        required=True, validate=(not_blank, Length(max=500)))
     testimonials = fields.List(fields.Nested(
         TestimonialSchema), required=True, validate=not_blank)
     steps = fields.List(fields.String(validate=(not_blank, Length(max=231))))

@@ -591,6 +591,31 @@ def freeze_timestamps(db_name: str) -> None:
         {'$set': {'learning.$[].attempts.$[].createdAt': base}})
 
 
+ACTIVE_LAPSE_ACTIVITIES = {
+    '1': ['initialWorkshop', 'lapsePlanning', 'annualConvention', 'ambleCoins', 'mathOlympic'],
+    '2': ['lapsePlanning', 'ambleCoins', 'readingolympics', 'specialLapseActivity'],
+    '3': ['lapsePlanning', 'annualPreparation', 'mathOlympic'],
+}
+
+
+def enable_lapse_activities(app: Any) -> None:
+    """
+    Activate a subset of the standard PECA activities per lapse through the same call
+    as the backoffice toggle (``POST /pecasetting/activities``). Only active activities
+    appear in the "Ajustes del PECA > Lapso N" menu.
+
+    :param app: Flask application.
+    """
+    api = ApiClient(app)
+    for lapse, dev_names in sorted(ACTIVE_LAPSE_ACTIVITIES.items()):
+        for order, dev_name in enumerate(dev_names, 1):
+            api.post('/pecasetting/activities', {
+                'id': dev_name, 'lapse': lapse, 'isStandard': True, 'status': '1',
+                'order': order})
+    print('Lapse activities enabled: {}'.format(
+        ', '.join('{}={}'.format(k, len(v)) for k, v in sorted(ACTIVE_LAPSE_ACTIVITIES.items()))))
+
+
 def main(argv: Optional[List[str]] = None) -> None:
     """
     Entry point.
@@ -614,6 +639,7 @@ def main(argv: Optional[List[str]] = None) -> None:
         sys.exit('Seed data already present in {}. Use --reset to rebuild it.'.format(db_name))
 
     bootstrap()
+    enable_lapse_activities(app)
     locations = get_locations()
     actors = create_actors(locations)
     modules = create_learning_modules()

@@ -477,6 +477,30 @@ def create_requests(app: Any, projects: Dict[str, Any], actors: Dict[str, List[A
     print('Requests: 3 contact, 3 find, 2 step approvals (+ AmbLeMa confirmations)')
 
 
+def freeze_timestamps(db_name: str) -> None:
+    """
+    Replace every ``createdAt``/``updatedAt`` with fixed dates so screenshots are
+    reproducible between seed runs (creation order is kept, one minute apart).
+
+    :param db_name: QA database name; must end with ``_qa``.
+    """
+    from datetime import timedelta
+
+    from mongoengine.connection import get_connection
+
+    if not db_name.endswith(QA_DB_SUFFIX):
+        sys.exit('Refusing to touch "{}".'.format(db_name))
+    database = get_connection()[db_name]
+    base = datetime(2026, 10, 1, 9, 0, 0)
+    for name in database.list_collection_names():
+        collection = database[name]
+        stamped = collection.find({'createdAt': {'$exists': True}}, {'_id': 1}).sort('_id', 1)
+        for index, document in enumerate(stamped):
+            moment = base + timedelta(minutes=index)
+            collection.update_one({'_id': document['_id']},
+                                  {'$set': {'createdAt': moment, 'updatedAt': moment}})
+
+
 def main(argv: Optional[List[str]] = None) -> None:
     """
     Entry point.
@@ -505,6 +529,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     projects = create_projects(actors)
     create_peca_content(app, projects['with_peca'], locations)
     create_requests(app, projects, actors, locations)
+    freeze_timestamps(db_name)
     print('Seed completed in {}. Superadmin: {} / {}; other users: {}'.format(
         db_name, SUPERADMIN_EMAIL, SUPERADMIN_PASSWORD, USER_PASSWORD))
 

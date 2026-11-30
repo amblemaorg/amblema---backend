@@ -1,0 +1,16 @@
+# Local E2E override. Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
+# Points the backend to the amblema_qa database and blanks every mail
+# credential so neither the Gmail API nor the SMTP fallback can send email.
+services:
+  python:
+    environment:
+      DB_URL: ${E2E_DB_URL:?E2E_DB_URL must point to amblema_qa}
+      GMAIL_CLIENT_ID: ""
+      GMAIL_CLIENT_SECRET: ""
+      GMAIL_REFRESH_TOKEN: ""
+      GMAIL_FROM: ""
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_HOST: "127.0.0.1"
+      SMTP_PORT: "1"

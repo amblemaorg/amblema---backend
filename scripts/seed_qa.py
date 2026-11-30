@@ -247,6 +247,92 @@ def approve_all_steps(project: Any) -> None:
     project.save()
 
 
+LEARNING_MODULES = [
+    ('Método AmbLeMa', 'Conoce el método AmbLeMa',
+     [('¿Qué significa AmbLeMa?', 'Ambiente, Lectura y Matemática', 'Arte y Música',
+       'Ambiente y Lenguaje', 'Ninguna', 'optionA')]),
+    ('Rol del coordinador', 'El coordinador en el PECA',
+     [('¿Quién acompaña a la escuela durante el año?', 'El padrino', 'El coordinador',
+       'El ministerio', 'Nadie', 'optionB')]),
+    ('Planificación por lapsos', 'Planificar el año escolar',
+     [('¿Cuántos lapsos tiene el año escolar?', 'Dos', 'Cuatro', 'Tres', 'Uno', 'optionC')]),
+]
+
+
+def create_learning_modules() -> List[Any]:
+    """
+    Create the training modules ("Temas del Pensum"), one quiz question each.
+    No images, so the screens do not reference missing files.
+
+    :return: The created modules, ordered by priority.
+    """
+    from app.models.learning_module_model import LearningModule, Quiz
+
+    modules = []
+    for priority, (name, title, quizzes) in enumerate(LEARNING_MODULES, 1):
+        module = LearningModule(
+            name=name, title=title, description='Módulo de formación QA: ' + title,
+            secondaryTitle='Objetivos del módulo', secondaryDescription='Contenido de prueba.',
+            objectives=['Comprender ' + name.lower()], duration=1800 * priority,
+            priority=priority)
+        for question, option_a, option_b, option_c, option_d, correct in quizzes:
+            module.quizzes.append(Quiz(question=question, optionA=option_a, optionB=option_b,
+                                       optionC=option_c, optionD=option_d,
+                                       correctOption=correct))
+        module.save()
+        modules.append(module)
+    print('Learning modules: {}'.format(len(modules)))
+    return modules
+
+
+def answer_module(coordinator: Any, module: Any, correct: bool) -> None:
+    """
+    Answer a module quiz through the real scoring logic
+    (``CoordinatorUser.tryAnswerLearningModule``).
+
+    :param coordinator: Coordinator with a curriculum.
+    :param module: Learning module to answer.
+    :param correct: Whether every answer is the correct option.
+    """
+    from app.models.coordinator_user_model import Answer
+
+    answers = []
+    for quiz in module.quizzes:
+        option = quiz.correctOption if correct else (
+            'optionD' if quiz.correctOption != 'optionD' else 'optionA')
+        answers.append(Answer(quizId=quiz.id, option=option))
+    coordinator.tryAnswerLearningModule(module, answers)
+
+
+def create_training_progress(actors: Dict[str, List[Any]], modules: List[Any]) -> None:
+    """
+    Give the coordinators different training states:
+
+    - coordinators 1 and 2 (PECA projects): every module approved at first attempt;
+    - coordinator 3 (project in steps): one approved at the second attempt, one failed,
+      one pending;
+    - coordinator 4: no curriculum, no progress.
+
+    :param actors: Documents returned by :func:`create_actors`.
+    :param modules: Modules returned by :func:`create_learning_modules`.
+    """
+    from app.models.shared_embedded_documents import Link
+
+    coordinators = actors['coordinators']
+    for coordinator in coordinators[:3]:
+        coordinator.reload()
+        coordinator.curriculum = Link(name='curriculum.pdf', url='https://example.invalid/cv.pdf')
+        coordinator.save()
+    for coordinator in coordinators[:2]:
+        for module in modules:
+            answer_module(coordinator, module, correct=True)
+    third = coordinators[2]
+    answer_module(third, modules[0], correct=False)
+    answer_module(third, modules[0], correct=True)
+    answer_module(third, modules[1], correct=False)
+    print('Training: 2 coordinators instructed, 1 in progress, 1 without curriculum')
+
+
 def create_projects(actors: Dict[str, List[Any]]) -> Dict[str, Any]:
     """
     Create projects in different states of the workflow.
@@ -499,6 +585,10 @@ def freeze_timestamps(db_name: str) -> None:
             moment = base + timedelta(minutes=index)
             collection.update_one({'_id': document['_id']},
                                   {'$set': {'createdAt': moment, 'updatedAt': moment}})
+    # Nested dates shown by the backoffice (quiz attempts of the coordinators).
+    database['users'].update_many(
+        {'learning.attempts.0': {'$exists': True}},
+        {'$set': {'learning.$[].attempts.$[].createdAt': base}})
 
 
 def main(argv: Optional[List[str]] = None) -> None:
@@ -526,7 +616,9 @@ def main(argv: Optional[List[str]] = None) -> None:
     bootstrap()
     locations = get_locations()
     actors = create_actors(locations)
+    modules = create_learning_modules()
     projects = create_projects(actors)
+    create_training_progress(actors, modules)
     create_peca_content(app, projects['with_peca'], locations)
     create_requests(app, projects, actors, locations)
     freeze_timestamps(db_name)

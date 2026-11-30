@@ -199,7 +199,7 @@ def create_actors(locations: List[Tuple[Any, Any]]) -> Dict[str, List[Any]]:
             ['Alimentos del Valle C.A.', 'Tecnología Andina S.A.', 'Fundación Horizonte'], 1):
         state, municipality = locations[(index - 1) % len(locations)]
         sponsors.append(save_with_password(SponsorUser(
-            name=name, companyRif='J30000000{}'.format(index), companyType=str(index),
+            name=name, companyRif='30000000{}'.format(index), companyType=str(index),
             companyPhone='0212000000{}'.format(index), contactFirstName='Contacto',
             contactLastName='Padrino {}'.format(index),
             contactPhone='0424000000{}'.format(index), addressHome='Av. {}'.format(index),
@@ -240,21 +240,23 @@ def approve_all_steps(project: Any) -> None:
     for step in project.stepsProgress.steps:
         step.approve()
     project.stepsProgress.updateProgress()
+    # Same as Project.updateStep: queues the "Confirmación AmbLeMa" request.
+    project.checkWaitingAmblemaConfirmation()
     if project.checkConfirm():
         project.phase = '2'
     project.save()
 
 
-def create_projects(actors: Dict[str, List[Any]]) -> List[Any]:
+def create_projects(actors: Dict[str, List[Any]]) -> Dict[str, Any]:
     """
     Create projects in different states of the workflow.
 
     - Two complete projects with every step approved and their PECA.
     - One complete project still in the steps phase.
-    - One project with only a coordinator.
+    - One project with only a coordinator and one with only a school.
 
     :param actors: Documents returned by :func:`create_actors`.
-    :return: The projects that got a PECA.
+    :return: Projects keyed by scenario (``with_peca`` is a list).
     """
     from app.models.project_model import Project
 
@@ -272,12 +274,17 @@ def create_projects(actors: Dict[str, List[Any]]) -> List[Any]:
         project.reload()
         with_peca.append(project)
 
-    Project(coordinator=coordinators[2], sponsor=sponsors[2], school=schools[2]).save()
-    Project(coordinator=coordinators[3]).save()
+    in_steps = Project(coordinator=coordinators[2], sponsor=sponsors[2], school=schools[2])
+    in_steps.save()
+    coordinator_only = Project(coordinator=coordinators[3])
+    coordinator_only.save()
+    school_only = Project(school=schools[4])
+    school_only.save()
 
-    print('Projects: {} with PECA (phase={}), 1 in steps phase, 1 coordinator-only'.format(
+    print('Projects: {} with PECA (phase={}), 1 in steps, 1 coordinator-only, 1 school-only'.format(
         len(with_peca), ','.join(p.phase for p in with_peca)))
-    return with_peca
+    return {'with_peca': with_peca, 'in_steps': in_steps,
+            'coordinator_only': coordinator_only, 'school_only': school_only}
 
 
 class ApiClient(object):
@@ -307,8 +314,32 @@ class ApiClient(object):
         """
         res = self.client.post(url, data=json.dumps(payload), headers=self.headers,
                                content_type='application/json')
+        return self._check('POST', url, res)
+
+    def post_multipart(self, url: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        POST a multipart form (file uploads) and fail loudly on any non-2xx response.
+
+        :param url: API path.
+        :param payload: Form fields; files as ``(BytesIO, filename)`` tuples.
+        :return: Decoded JSON response.
+        """
+        res = self.client.post(url, data=payload, headers=self.headers,
+                               content_type='multipart/form-data')
+        return self._check('POST', url, res)
+
+    @staticmethod
+    def _check(method: str, url: str, res: Any) -> Dict[str, Any]:
+        """
+        Abort the seed on any non-2xx response.
+
+        :param method: HTTP method, for the error message.
+        :param url: API path, for the error message.
+        :param res: Flask test client response.
+        :return: Decoded JSON response.
+        """
         if res.status_code >= 300:
-            sys.exit('POST {} -> {}: {}'.format(url, res.status_code, res.data[:500]))
+            sys.exit('{} {} -> {}: {}'.format(method, url, res.status_code, res.data[:500]))
         return res.get_json()
 
 
@@ -364,6 +395,88 @@ def create_peca_content(app: Any, projects: List[Any],
             school.name, len(teacher_ids), n_sections, students))
 
 
+def create_requests(app: Any, projects: Dict[str, Any], actors: Dict[str, List[Any]],
+                    locations: List[Tuple[Any, Any]]) -> None:
+    """
+    Create pending requests for every "Solicitudes" screen of the backoffice.
+
+    Only creation is done here: approving a request (status ``'2'``) creates users and
+    sends registration e-mails, so approvals belong to the E2E flows.
+
+    - Proyecto: public contact forms of a school, a sponsor and a coordinator.
+    - Creación de usuario: find-school/sponsor/coordinator requests.
+    - Validar información: step approvals with an uploaded PDF.
+    - Confirmación AmbLeMa: created by :func:`approve_all_steps`.
+
+    :param app: Flask application.
+    :param projects: Projects returned by :func:`create_projects`.
+    :param actors: Documents returned by :func:`create_actors`.
+    :param locations: ``(state, municipality)`` pairs for the addresses.
+    """
+    import io
+
+    from app.models.step_model import Step
+
+    api = ApiClient(app)
+    state, municipality = locations[0]
+    address = {'addressState': str(state.pk), 'addressMunicipality': str(municipality.pk),
+               'addressCity': municipality.name, 'address': 'Calle Solicitud 1'}
+    school_fields = {
+        'phone': '02515550001', 'schoolType': '1', 'principalFirstName': 'Marlene',
+        'principalLastName': 'Mejía', 'principalEmail': qa_email('qa-solicitud-directora'),
+        'principalPhone': '04145550001', 'nTeachers': 18, 'nAdministrativeStaff': 4,
+        'nLaborStaff': 3, 'nStudents': 320, 'nGrades': 6, 'nSections': 12, 'schoolShift': '1'}
+    sponsor_fields = {
+        'rif': '400000001', 'companyType': '1', 'companyPhone': '02125550001',
+        'contactFirstName': 'Laura', 'contactLastName': 'Contacto',
+        'contactPhone': '04245550001'}
+    coordinator_fields = {
+        'cardType': '1', 'birthdate': '1992-05-10 00:00:00', 'gender': '2',
+        'addressHome': 'Casa 7', 'phone': '04165550001', 'homePhone': '02515550002',
+        'profession': 'Docente'}
+
+    # Proyecto (public contact forms).
+    school_contact = dict(address, name='U.E. Contacto Escuela', code='QAC01',
+                          email=qa_email('qa-contacto-escuela'), hasSponsor=False,
+                          **school_fields)
+    api.post('/schoolscontacts', school_contact)
+    sponsor_contact = dict(address, name='Comercial Contacto C.A.',
+                           email=qa_email('qa-contacto-padrino'), hasSchool=False,
+                           contactEmail=qa_email('qa-contacto-padrino-persona'),
+                           **sponsor_fields)
+    api.post('/sponsorscontacts', sponsor_contact)
+    coordinator_contact = dict(address, firstName='Rosa', lastName='Contacto', cardId='25000001',
+                               email=qa_email('qa-contacto-coordinador'), isReferred=False,
+                               **coordinator_fields)
+    api.post('/coordinatorscontacts', coordinator_contact)
+
+    # Creación de usuario (find requests made from a project).
+    coordinator_only = projects['coordinator_only']
+    requester = str(coordinator_only.coordinator.pk)
+    api.post('/requestsfindschool', dict(
+        address, **school_fields, project=str(coordinator_only.pk), user=requester,
+        name='U.E. Buscada por Coordinador', code='QAF01', email=qa_email('qa-busca-escuela')))
+    api.post('/requestsfindsponsor', dict(
+        address, **sponsor_fields, project=str(coordinator_only.pk), user=requester,
+        name='Padrino Buscado C.A.', email=qa_email('qa-busca-padrino')))
+    school_only = projects['school_only']
+    api.post('/requestsfindcoordinator', dict(
+        address, **coordinator_fields, project=str(school_only.pk), user=str(school_only.school.pk),
+        firstName='Coordinador', lastName='Buscado', name='Coordinador Buscado',
+        cardId='25000002', email=qa_email('qa-busca-coordinador')))
+
+    # Validar información (steps that need an uploaded document).
+    in_steps = projects['in_steps']
+    for dev_name, user in (('coordinatorSendCurriculum', in_steps.coordinator),
+                           ('sponsorAgreementSchool', in_steps.sponsor)):
+        step = Step.objects(devName=dev_name, isDeleted=False).first()
+        api.post_multipart('/requestsstepapproval', {
+            'project': str(in_steps.pk), 'user': str(user.pk), 'stepId': str(step.pk),
+            'stepUploadedFile': (io.BytesIO(b'%PDF-1.4 QA seed document'), dev_name + '.pdf')})
+
+    print('Requests: 3 contact, 3 find, 2 step approvals (+ AmbLeMa confirmations)')
+
+
 def main(argv: Optional[List[str]] = None) -> None:
     """
     Entry point.
@@ -390,7 +503,8 @@ def main(argv: Optional[List[str]] = None) -> None:
     locations = get_locations()
     actors = create_actors(locations)
     projects = create_projects(actors)
-    create_peca_content(app, projects, locations)
+    create_peca_content(app, projects['with_peca'], locations)
+    create_requests(app, projects, actors, locations)
     print('Seed completed in {}. Superadmin: {} / {}; other users: {}'.format(
         db_name, SUPERADMIN_EMAIL, SUPERADMIN_PASSWORD, USER_PASSWORD))
 

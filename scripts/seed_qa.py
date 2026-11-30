@@ -616,6 +616,20 @@ def enable_lapse_activities(app: Any) -> None:
         ', '.join('{}={}'.format(k, len(v)) for k, v in sorted(ACTIVE_LAPSE_ACTIVITIES.items()))))
 
 
+def init_lazy_singletons(app: Any) -> None:
+    """
+    Trigger the singleton documents the API creates on its first GET, through the same
+    endpoints the backoffice calls, so a read-only E2E run leaves amblema_qa untouched
+    (document counts before == after). Currently: the olympics history.
+
+    :param app: Flask application.
+    """
+    api = ApiClient(app)
+    res = api.client.get('/pecasetting/olympicshistory', headers=api.headers)
+    if res.status_code >= 300:
+        sys.exit('GET /pecasetting/olympicshistory -> {}'.format(res.status_code))
+
+
 def main(argv: Optional[List[str]] = None) -> None:
     """
     Entry point.
@@ -647,6 +661,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     create_training_progress(actors, modules)
     create_peca_content(app, projects['with_peca'], locations)
     create_requests(app, projects, actors, locations)
+    init_lazy_singletons(app)
     freeze_timestamps(db_name)
     print('Seed completed in {}. Superadmin: {} / {}; other users: {}'.format(
         db_name, SUPERADMIN_EMAIL, SUPERADMIN_PASSWORD, USER_PASSWORD))

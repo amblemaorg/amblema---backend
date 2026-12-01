@@ -440,6 +440,18 @@ class ApiClient(object):
                                content_type='multipart/form-data')
         return self._check('POST', url, res)
 
+    def put_multipart(self, url: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        PUT a multipart form and fail loudly on any non-2xx response.
+
+        :param url: API path.
+        :param payload: Form fields.
+        :return: Decoded JSON response.
+        """
+        res = self.client.put(url, data=payload, headers=self.headers,
+                              content_type='multipart/form-data')
+        return self._check('PUT', url, res)
+
     @staticmethod
     def _check(method: str, url: str, res: Any) -> Dict[str, Any]:
         """
@@ -509,6 +521,9 @@ def create_peca_content(app: Any, projects: List[Any],
                     first_section_students.append(student['id'])
                 students += 1
         enroll_olympics(api, peca_id, first_section_id, first_section_students)
+        if p_index == 0:
+            # Before the diagnostics: each one refreshes the pending yearbook request.
+            request_yearbook(api, peca_id, str(project.coordinator.pk))
         record_diagnostics(api, peca_id, first_section_id, first_section_students)
         print('PECA {}: {} teachers, {} sections, {} students'.format(
             school.name, len(teacher_ids), n_sections, students))
@@ -550,6 +565,50 @@ def record_diagnostics(api: 'ApiClient', peca_id: str, section_id: str,
                 if student.lapse1[field]:
                     student.lapse1[field] = DIAGNOSTIC_DATE
     peca.save()
+
+
+def request_yearbook(api: 'ApiClient', peca_id: str, coordinator_id: str) -> None:
+    """
+    Send the PECA yearbook for approval with the three lapse 1 diagnostic analyses, so
+    "Validar información" lists a yearbook request whose bar charts have data. Must run
+    before :func:`record_diagnostics`: every diagnostic refreshes the pending request's
+    ``diagnosticSummary``.
+
+    :param api: Authenticated API client.
+    :param peca_id: PECA project id.
+    :param coordinator_id: Coordinator who sends the request.
+    """
+    api.post('/pecaprojects/yearbook/{}?userId={}'.format(peca_id, coordinator_id), {
+        'lapse1': {
+            'readingDiagnosticAnalysis': '<p>Análisis de lectura QA</p>',
+            'mathDiagnosticAnalysis': '<p>Análisis de matemática QA</p>',
+            'logicDiagnosticAnalysis': '<p>Análisis de lógica QA</p>',
+            'activities': [],
+        }})
+
+
+def create_custom_activity(app: Any, project: Any) -> None:
+    """
+    Create a custom lapse 1 activity with a two-item checklist and tick one item in the
+    given project's PECA, so the PECA report has an activity row (50 %). Approval type 2
+    (checklist) computes the percent on save; type 3 would need a cron.
+
+    :param app: Flask application.
+    :param project: Project with an active PECA (the activity is added to every PECA).
+    """
+    api = ApiClient(app)
+    activity = api.post_multipart('/pecasetting/activities/1', {
+        'name': 'Huerto escolar', 'hasText': 'false', 'hasDate': 'false',
+        'hasFile': 'false', 'hasVideo': 'false', 'hasUpload': 'false',
+        'hasChecklist': 'true', 'approvalType': '2', 'status': '1', 'order': '10',
+        'checklist': json.dumps([{'name': 'Preparar terreno'}, {'name': 'Sembrar'}])})
+    checklist = [{'id': item['id'], 'name': item['name'], 'checked': index == 0}
+                 for index, item in enumerate(activity['checklist'])]
+    api.put_multipart('/pecaprojects/activities/{}/1/{}?userId={}'.format(
+        project.schoolYears[-1].pecaId, activity['id'], project.coordinator.pk),
+        {'checklist': json.dumps(checklist)})
+    print('Custom activity: {} ({}/{} checked in {})'.format(
+        activity['name'], 1, len(checklist), project.school.name))
 
 
 # Olympics results of the first section's students, in enrollment order:
@@ -759,6 +818,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     projects = create_projects(actors)
     create_training_progress(actors, modules)
     create_peca_content(app, projects['with_peca'], locations)
+    create_custom_activity(app, projects['with_peca'][0])
     create_requests(app, projects, actors, locations)
     init_lazy_singletons(app)
     freeze_timestamps(db_name)

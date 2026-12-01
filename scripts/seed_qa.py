@@ -140,6 +140,20 @@ def get_locations() -> List[Tuple[Any, Any]]:
     return pairs
 
 
+def school_coordinate(index: int) -> Dict[str, Any]:
+    """
+    Fixed map position of a seeded school, near Barquisimeto, one per index.
+
+    The backend stores ``[latitude, longitude]`` in the ``coordinates`` of the point
+    (see ``MAPointField``), so the E2E map tests read back exactly these numbers.
+
+    :param index: 1-based school index.
+    :return: GeoJSON point with ``coordinates = [latitude, longitude]``.
+    """
+    return {'type': 'Point',
+            'coordinates': [round(10.06 + index / 100, 4), round(-69.33 - index / 100, 4)]}
+
+
 def save_with_password(document: Any) -> Any:
     """
     Hash the plain password of a user document and save it.
@@ -223,7 +237,7 @@ def create_actors(locations: List[Tuple[Any, Any]]) -> Dict[str, List[Any]]:
             email=qa_email('qa-escuela{}'.format(index)), password=USER_PASSWORD,
             userType='4', role=role('school'), addressState=state,
             addressMunicipality=municipality, address='Calle {} con Av. Principal'.format(index),
-            addressCity=municipality.name)))
+            addressCity=municipality.name, coordinate=school_coordinate(index))))
 
     print('Actors: 1 admin, {} coordinators, {} sponsors, {} schools'.format(
         len(coordinators), len(sponsors), len(schools)))
@@ -522,7 +536,9 @@ def create_requests(app: Any, projects: Dict[str, Any], actors: Dict[str, List[A
         'profession': 'Docente'}
 
     # Proyecto (public contact forms).
+    request_coordinate = {'latitude': 10.1, 'longitude': -69.4}
     school_contact = dict(address, name='U.E. Contacto Escuela', code='QAC01',
+                          coordinate=request_coordinate,
                           email=qa_email('qa-contacto-escuela'), hasSponsor=False,
                           **school_fields)
     api.post('/schoolscontacts', school_contact)
@@ -541,7 +557,8 @@ def create_requests(app: Any, projects: Dict[str, Any], actors: Dict[str, List[A
     requester = str(coordinator_only.coordinator.pk)
     api.post('/requestsfindschool', dict(
         address, **school_fields, project=str(coordinator_only.pk), user=requester,
-        name='U.E. Buscada por Coordinador', code='QAF01', email=qa_email('qa-busca-escuela')))
+        name='U.E. Buscada por Coordinador', code='QAF01', email=qa_email('qa-busca-escuela'),
+        coordinate=request_coordinate))
     api.post('/requestsfindsponsor', dict(
         address, **sponsor_fields, project=str(coordinator_only.pk), user=requester,
         name='Padrino Buscado C.A.', email=qa_email('qa-busca-padrino')))

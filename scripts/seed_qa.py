@@ -416,6 +416,18 @@ class ApiClient(object):
                                content_type='application/json')
         return self._check('POST', url, res)
 
+    def put(self, url: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        PUT a JSON payload and fail loudly on any non-2xx response.
+
+        :param url: API path.
+        :param payload: JSON body.
+        :return: Decoded JSON response.
+        """
+        res = self.client.put(url, data=json.dumps(payload), headers=self.headers,
+                              content_type='application/json')
+        return self._check('PUT', url, res)
+
     def post_multipart(self, url: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         """
         POST a multipart form (file uploads) and fail loudly on any non-2xx response.
@@ -481,18 +493,49 @@ def create_peca_content(app: Any, projects: List[Any],
             teacher_ids.append(str(school.teachers[-1].id))
 
         students = 0
+        first_section_students = []
+        first_section_id = None
         for s_index in range(n_sections):
             section = api.post('/pecaprojects/sections/{}'.format(peca_id), {
                 'grade': str(s_index + 1), 'name': 'A', 'teacher': teacher_ids[s_index]})
+            first_section_id = first_section_id or section['id']
             for first, last, gender in STUDENT_NAMES[:5 if p_index == 0 else 3]:
                 card_id += 1
-                api.post('/pecaprojects/students/{}/{}'.format(peca_id, section['id']), {
+                student = api.post('/pecaprojects/students/{}/{}'.format(peca_id, section['id']), {
                     'firstName': first, 'lastName': last,
                     'birthdate': datetime(2016 - s_index, 3, 10).strftime('%Y-%m-%d %H:%M:%SZ'),
                     'gender': gender, 'cardId': str(card_id)})
+                if section['id'] == first_section_id:
+                    first_section_students.append(student['id'])
                 students += 1
+        enroll_olympics(api, peca_id, first_section_id, first_section_students)
         print('PECA {}: {} teachers, {} sections, {} students'.format(
             school.name, len(teacher_ids), n_sections, students))
+
+
+# Olympics results of the first section's students, in enrollment order:
+# (status, statusRegional, result). Status "3" = qualified; result "1/2/3" = gold/silver/bronze.
+OLYMPICS_RESULTS = [('3', '1', '1'), ('3', '1', '2'), ('2', '2', None)]
+
+
+def enroll_olympics(api: 'ApiClient', peca_id: str, section_id: str,
+                    student_ids: List[str]) -> None:
+    """
+    Enroll the first students of a section in the math olympics (lapse 1) and the reading
+    olympics (lapse 2), with medals, so the olympics report has data.
+
+    :param api: Authenticated API client.
+    :param peca_id: PECA project id.
+    :param section_id: Section of the students.
+    :param student_ids: Student ids of that section, in creation order.
+    """
+    for lapse, olympics_type in (('1', 'math'), ('2', 'reading')):
+        base = '/pecaprojects/olympics/{}/{}'.format(peca_id, lapse)
+        for student_id, (status, regional, result) in zip(student_ids, OLYMPICS_RESULTS):
+            api.post('{}?type={}'.format(base, olympics_type),
+                     {'section': section_id, 'student': student_id})
+            api.put('{}/{}?type={}'.format(base, student_id, olympics_type),
+                    {'status': status, 'statusRegional': regional, 'result': result})
 
 
 def create_requests(app: Any, projects: Dict[str, Any], actors: Dict[str, List[Any]],

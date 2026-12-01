@@ -509,8 +509,47 @@ def create_peca_content(app: Any, projects: List[Any],
                     first_section_students.append(student['id'])
                 students += 1
         enroll_olympics(api, peca_id, first_section_id, first_section_students)
+        record_diagnostics(api, peca_id, first_section_id, first_section_students)
         print('PECA {}: {} teachers, {} sections, {} students'.format(
             school.name, len(teacher_ids), n_sections, students))
+
+
+# Lapse 1 diagnostics of the first section's students: (wordsPerMin, multiplicationsPerMin,
+# operationsPerMin). Averages are not whole numbers (e.g. 137/3), so the reports show
+# decimals in their locale format.
+DIAGNOSTICS = [(40, 12, 7), (45, 15, 9), (52, 20, 11)]
+DIAGNOSTIC_DATE = datetime(2026, 10, 15, 12, 0)
+
+
+def record_diagnostics(api: 'ApiClient', peca_id: str, section_id: str,
+                       student_ids: List[str]) -> None:
+    """
+    Record lapse 1 reading and math diagnostics for the first students of a section, so the
+    diagnostics report and the yearbook have results.
+
+    :param api: Authenticated API client.
+    :param peca_id: PECA project id.
+    :param section_id: Section of the students.
+    :param student_ids: Student ids of that section, in creation order.
+    """
+    from app.models.peca_project_model import PecaProject
+
+    for student_id, (words, multiplications, operations) in zip(student_ids, DIAGNOSTICS):
+        base = '/pecaprojects/diagnostics/{{}}/1/{}/{}/{}'.format(peca_id, section_id, student_id)
+        api.post(base.format('reading'), {'wordsPerMin': words})
+        api.post(base.format('math'), {'multiplicationsPerMin': multiplications,
+                                       'operationsPerMin': operations})
+
+    # The API stamps the diagnostics with utcnow(); pin them so the reports do not depend
+    # on the time the seed ran.
+    peca = PecaProject.objects(id=peca_id).first()
+    section = peca.school.sections.filter(id=section_id).first()
+    for student in section.students:
+        if str(student.id) in student_ids:
+            for field in ('readingDate', 'mathDate', 'logicDate'):
+                if student.lapse1[field]:
+                    student.lapse1[field] = DIAGNOSTIC_DATE
+    peca.save()
 
 
 # Olympics results of the first section's students, in enrollment order:

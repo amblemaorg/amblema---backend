@@ -429,11 +429,16 @@ class TeacherCoevaluationTest(unittest.TestCase):
         self.assertEqual(len(data["bySchool"][0]["teachers"][0]["items"]), 15)
 
         self.assertEqual(len(self.report("?stateId={}".format(self.state.id))[1]["bySchool"]), 1)
+        self.assertEqual(
+            len(self.report("?stateId={},{}".format(self.state.id, other.id))[1]["bySchool"]), 1)
         status, data = self.report("?stateId={}".format(other.id))
         self.assertEqual(data["bySchool"], [])
         self.assertEqual(data["byLevel"][0]["count"], 0)
 
         status, data = self.report("?stateId=abc")
+        self.assertEqual(status, 404)
+        self.assertEqual(data["message"], "State not found")
+        status, data = self.report("?stateId={},abc".format(self.state.id))
         self.assertEqual(status, 404)
         self.assertEqual(data["message"], "State not found")
 

@@ -169,7 +169,8 @@ from app.controllers.teacher_coevaluation_controller import (
     TeacherCoevaluationReportController
 )
 from app.controllers.coordinator_evaluation_controller import (
-    CoordinatorEvaluationController
+    CoordinatorEvaluationController,
+    CoordinatorEvaluationReportController
 )
 from app.controllers.hqs_award_controller import HqsAwardReportController
 from app.controllers.olympics_history_controller import OlympicsHistoryController
@@ -452,6 +453,8 @@ def create_app(config_instance):
                      '/statistics/coevaluationsreport/<string:schoolYearId>')
     api.add_resource(HqsAwardReportController,
                      '/statistics/hqsawardsreport/<string:schoolYearId>')
+    api.add_resource(CoordinatorEvaluationReportController,
+                     '/statistics/coordinatorevaluationsreport/<string:schoolYearId>')
     api.add_resource(TeacherCoevaluationListController,
                      '/pecaprojects/coevaluations/<string:pecaId>')
     api.add_resource(TeacherCoevaluationController,

@@ -81,4 +81,4 @@ class TeacherCoevaluationReportController(Resource):
             schoolYearId,
             schoolId=request.args.get('schoolId') or None,
             level=request.args.get('level') or None,
-            stateId=request.args.get('stateId') or None)
+            stateId=','.join(request.args.getlist('stateId')) or None)

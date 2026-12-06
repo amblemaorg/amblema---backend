@@ -34,7 +34,7 @@ COMPONENT_LABELS = {
     "multiplicationsPerMin": u"M2M",
     "operationsPerMin": u"60LM",
     "teacherIndex": u"Coevaluación",
-    "coordinatorIndex": u"Valoración Coord.",
+    "coordinatorIndex": u"Valoración general de la escuela",
     "yearbook": u"AmbLeMario",
 }
 AWARD_LEVELS = [

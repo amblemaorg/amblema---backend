@@ -94,7 +94,7 @@ class HqsAwardReportTest(unittest.TestCase):
         evaluation = CoordinatorEvaluation(
             pecaId=str(peca.id), schoolYearId=str(self.schoolYear.id),
             schoolId=str(self.school.id),
-            answers=options or ["never", "never", "never", "never"],
+            answers=options or ["always", "always", "always", "always"],
             submittedAt=datetime.utcnow())
         evaluation.save()
         return evaluation
@@ -116,7 +116,7 @@ class HqsAwardReportTest(unittest.TestCase):
         self.addEvaluator(peca, 35)                        # IAA 100 %
         self.addCoevaluation(peca, "t1", 7)                # 100 %
         self.addCoevaluation(peca, "t2", [6] * 9 + [5] * 6)  # 80 % -> promedio 90 %
-        self.addCoordinatorEvaluation(peca, ["never"] * 4)  # 100 %
+        self.addCoordinatorEvaluation(peca, ["always"] * 4)  # 100 %
         status, data = self.get()
         self.assertEqual(status, 200)
         s = data["schools"][0]
@@ -149,7 +149,7 @@ class HqsAwardReportTest(unittest.TestCase):
         peca = self.newPeca(sections=sections)
         self.addEvaluator(peca, 35)  # IAA 100
         self.addCoevaluation(peca, "t1", [6] * 9 + [5] * 6)  # 80 %
-        self.addCoordinatorEvaluation(peca, ["rarely", "rarely", "frequently", "never"])  # 66.67 %
+        self.addCoordinatorEvaluation(peca, ["frequently", "frequently", "rarely", "always"])  # 66.67 %
         s = self.get()[1]["schools"][0]
         # PPM: (20*10*0.5 + 80*10*1) / (10*0.5 + 10*1) = 900 / 15 = 60.0 (sin ajuste sería 50.0)
         self.assertEqual(s["components"]["wordsPerMin"], 60.0)
@@ -168,7 +168,7 @@ class HqsAwardReportTest(unittest.TestCase):
         self.addEvaluator(peca, 35, deleted=True)     # borrado
         self.addEvaluator(peca, None)                 # sin índice
         self.addCoevaluation(peca, "t1", [3] * 12 + [2] * 3)   # 40 %
-        self.addCoordinatorEvaluation(peca, ["rarely", "rarely", "rarely", "always"])  # 50 %
+        self.addCoordinatorEvaluation(peca, ["frequently", "frequently", "frequently", "never"])  # 50 %
         s = self.get()[1]["schools"][0]
         self.assertEqual(s["iaaRaw"], 14.0)
         self.assertEqual(s["components"]["iaa"], 40.0)
@@ -183,7 +183,7 @@ class HqsAwardReportTest(unittest.TestCase):
             yearbookDownloadEnabled=False)
         self.addEvaluator(peca, 35)
         self.addCoevaluation(peca, "t1", 7)
-        self.addCoordinatorEvaluation(peca, ["never"] * 4)
+        self.addCoordinatorEvaluation(peca, ["always"] * 4)
         s = self.get()[1]["schools"][0]
         self.assertEqual(s["finalIndex"], 100.0)
         self.assertEqual(s["status"], "incomplete")
@@ -200,7 +200,7 @@ class HqsAwardReportTest(unittest.TestCase):
         self.assertIsNone(s["coordinatorIndex"])
         self.assertIsNone(s["finalIndex"])
         self.assertEqual(s["missing"], ["coordinatorIndex"])
-        self.assertEqual(s["missingLabels"], [u"Valoración Coord."])
+        self.assertEqual(s["missingLabels"], [u"Valoración general de la escuela"])
         self.assertEqual(s["status"], "incomplete")
 
     def test_missing_lapse3_is_incomplete(self):
@@ -234,7 +234,7 @@ class HqsAwardReportTest(unittest.TestCase):
                                     "operationsPerMinIndex": 20.0})
         self.addEvaluator(peca, 7)                           # 20 %
         self.addCoevaluation(peca, "t1", [2] * 6 + [1] * 9)  # 20 %
-        self.addCoordinatorEvaluation(peca, ["always"] * 4)  # 0 %
+        self.addCoordinatorEvaluation(peca, ["never"] * 4)  # 0 %
         s = self.get()[1]["schools"][0]
         # 20*0.4 + 20*0.4 + 0*0.2 = 16.0
         self.assertEqual(s["finalIndex"], 16.0)
@@ -269,11 +269,18 @@ class HqsAwardReportTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(len(data["schools"]), 1)
         self.assertEqual(self.get(stateId=str(other.id))[1]["schools"], [])
+        # Múltiples estados separados por coma
+        status, data = self.get(stateId="{},{}".format(self.state.id, other.id))
+        self.assertEqual(status, 200)
+        self.assertEqual(len(data["schools"]), 1)
         # El filtro de estado se combina con el de escuela.
         self.assertEqual(len(self.get(schoolId=str(self.school.id),
                                       stateId=str(self.state.id))[1]["schools"]), 1)
 
         status, data = self.get(stateId="abc")
+        self.assertEqual(status, 404)
+        self.assertEqual(data["message"], "State not found")
+        status, data = self.get(stateId="{},abc".format(self.state.id))
         self.assertEqual(status, 404)
         self.assertEqual(data["message"], "State not found")
 

@@ -8,6 +8,8 @@ Valoración / Opinión del Coordinador AmbLeMa HQS.
 - El puntaje total (0-100) aporta el 20 % del Puntaje Global HQS.
 """
 
+from __future__ import division
+
 from datetime import datetime
 
 from bson import ObjectId
@@ -16,6 +18,8 @@ from marshmallow import ValidationError
 from mongoengine.errors import NotUniqueError
 
 from app.models.peca_project_model import PecaProject
+from app.models.school_year_model import SchoolYear
+from app.models.state_model import State
 from app.models.coordinator_evaluation_model import (
     CoordinatorEvaluation, CoordinatorEvaluationCoordinator)
 from app.schemas.coordinator_evaluation_schema import (
@@ -24,6 +28,7 @@ from app.helpers.coordinator_evaluation_helper import (
     N_QUESTIONS, STATUS_COMPLETED, STATUS_NOT_STARTED, STATUS_LABELS,
     get_coordinator_instrument, get_option_label)
 from app.helpers.handler_authorization import is_admin
+from app.helpers.handler_request import parse_state_ids
 
 
 PERMISSION = "teacher_coevaluation"
@@ -165,7 +170,7 @@ class CoordinatorEvaluationService():
 
         existing = CoordinatorEvaluation.objects(pecaId=str(peca.id)).first()
         if existing:
-            return _error(u"La valoración del coordinador ya fue registrada.", 409)
+            return _error(u"La valoración general de la escuela ya fue registrada.", 409)
 
         projectSchool = peca.project.school if peca.project else None
         projectCoordinator = peca.project.coordinator if peca.project else None
@@ -186,6 +191,125 @@ class CoordinatorEvaluationService():
         try:
             evaluation.save()
         except NotUniqueError:
-            return _error(u"La valoración del coordinador ya fue registrada.", 409)
+            return _error(u"La valoración general de la escuela ya fue registrada.", 409)
 
         return self._detail(peca, evaluation, caller=caller), 200
+
+    def _serialize_raw_answers(self, evaluation):
+        answers = (evaluation.get("answers") or []) if evaluation else []
+        scores = (evaluation.get("scores") or []) if evaluation else []
+        items = []
+        for index in range(N_QUESTIONS):
+            option = answers[index] if len(answers) == N_QUESTIONS else None
+            items.append({
+                "number": index + 1,
+                "option": option,
+                "optionLabel": get_option_label(option),
+                "score": scores[index] if len(scores) == N_QUESTIONS else None,
+            })
+        return items
+
+    def report(self, schoolYearId, schoolId=None, stateId=None,
+               coordinatorId=None, status=None):
+        if not ObjectId.is_valid(schoolYearId):
+            return _error("School year not found", 404, schoolYearId=schoolYearId)
+        schoolYear = SchoolYear.objects(id=schoolYearId, isDeleted=False).first()
+        if not schoolYear:
+            return _error("School year not found", 404, schoolYearId=schoolYearId)
+
+        state_oids, invalid_state = parse_state_ids(stateId)
+        if invalid_state:
+            return _error("State not found", 404, stateId=invalid_state)
+
+        if status and status not in (STATUS_COMPLETED, STATUS_NOT_STARTED):
+            return _error("Invalid status", 400, status=status)
+
+        pecaFilter = {"schoolYear": schoolYear.id, "isDeleted": False}
+        if schoolId:
+            pecaFilter["project__school__id"] = schoolId
+        if state_oids:
+            pecaFilter["school__addressState__in"] = state_oids
+        if coordinatorId:
+            pecaFilter["project__coordinator__id"] = coordinatorId
+
+        pecas = [peca for peca in PecaProject.objects(**pecaFilter).only(
+            'id', 'project.school', 'project.coordinator',
+            'school.addressState').as_pymongo()
+            if (peca.get("project") or {}).get("school")]
+        pecaIds = [str(peca["_id"]) for peca in pecas]
+
+        evaluationsByPeca = {}
+        if pecaIds:
+            for evaluation in CoordinatorEvaluation.objects(
+                    pecaId__in=pecaIds).only(
+                        'pecaId', 'answers', 'scores', 'totalScore',
+                        'submittedAt', 'coordinator', 'schoolName',
+                        'schoolCode').as_pymongo():
+                evaluationsByPeca[evaluation["pecaId"]] = evaluation
+
+        statesById = dict((str(state.id), {"id": str(state.id), "name": state.name})
+                          for state in State.objects(isDeleted=False).only('id', 'name'))
+
+        records = []
+        for peca in pecas:
+            pecaId = str(peca["_id"])
+            projectSchool = peca["project"]["school"]
+            projectCoordinator = peca["project"].get("coordinator") or {}
+            pecaSchool = peca.get("school") or {}
+            addressState = pecaSchool.get("addressState")
+            evaluation = evaluationsByPeca.get(pecaId)
+            isCompleted = bool(evaluation and evaluation.get("submittedAt") is not None)
+            rowStatus = STATUS_COMPLETED if isCompleted else STATUS_NOT_STARTED
+
+            if status and rowStatus != status:
+                continue
+
+            evalCoordinator = (evaluation.get("coordinator") or {}) if evaluation else {}
+            coordinator = {
+                "id": evalCoordinator.get("id") or projectCoordinator.get("id"),
+                "name": evalCoordinator.get("name") or projectCoordinator.get("name"),
+            }
+            records.append({
+                "pecaId": pecaId,
+                "schoolId": projectSchool.get("id"),
+                "schoolName": (evaluation.get("schoolName") if evaluation else None) or projectSchool.get("name"),
+                "schoolCode": (evaluation.get("schoolCode") if evaluation else None) or projectSchool.get("code"),
+                "state": statesById.get(str(addressState)) if addressState else None,
+                "coordinator": coordinator,
+                "status": rowStatus,
+                "statusLabel": STATUS_LABELS[rowStatus],
+                "answers": self._serialize_raw_answers(evaluation if isCompleted else None),
+                "totalScore": evaluation.get("totalScore") if isCompleted else None,
+                "submittedAt": _iso(evaluation.get("submittedAt")) if isCompleted else None,
+            })
+
+        records.sort(key=lambda r: (
+            0 if r["status"] == STATUS_COMPLETED else 1,
+            r["totalScore"] is None,
+            -(r["totalScore"] or 0),
+            (r["schoolName"] or "").lower()))
+
+        completedScores = [
+            r["totalScore"] for r in records
+            if r["status"] == STATUS_COMPLETED and r["totalScore"] is not None]
+        completedCount = len([r for r in records if r["status"] == STATUS_COMPLETED])
+        totalCount = len(records)
+        averageScore = (
+            round(sum(completedScores) / len(completedScores), 2)
+            if completedScores else None)
+
+        return {
+            "schoolYear": {
+                "id": str(schoolYear.id),
+                "name": schoolYear.name,
+                "status": schoolYear.status,
+            },
+            "instrument": get_coordinator_instrument(include_scores=True),
+            "counts": {
+                "total": totalCount,
+                "completed": completedCount,
+                "pending": totalCount - completedCount,
+                "averageScore": averageScore,
+            },
+            "records": records,
+        }, 200

@@ -21,6 +21,7 @@ from app.models.peca_project_model import PecaProject
 from app.models.school_user_model import SchoolUser
 from app.models.school_year_model import SchoolYear
 from app.models.state_model import State
+from app.helpers.handler_request import parse_state_ids
 from app.models.teacher_coevaluation_model import (
     TeacherCoevaluation, CoevaluationTeacher, CoevaluationCoordinator)
 from app.schemas.teacher_coevaluation_schema import (
@@ -603,14 +604,15 @@ class TeacherCoevaluationService():
             return _error("School year not found", 404, schoolYearId=schoolYearId)
         if level and level not in LEVEL_CODES:
             return _error("Invalid level", 400, level=level)
-        if stateId and not ObjectId.is_valid(stateId):
-            return _error("State not found", 404, stateId=stateId)
+        state_oids, invalid_state = parse_state_ids(stateId)
+        if invalid_state:
+            return _error("State not found", 404, stateId=invalid_state)
 
         pecaFilter = {"schoolYear": schoolYear.id, "isDeleted": False}
         if schoolId:
             pecaFilter["project__school__id"] = schoolId
-        if stateId:
-            pecaFilter["school__addressState"] = ObjectId(stateId)
+        if state_oids:
+            pecaFilter["school__addressState__in"] = state_oids
         # Lectura cruda (as_pymongo) y solo los campos usados: construir documentos
         # MongoEngine y dereferenciar las referencias de cada docente era el grueso del tiempo.
         pecas = list(PecaProject.objects(**pecaFilter).only(

@@ -106,18 +106,18 @@ class CoordinatorEvaluationTest(unittest.TestCase):
         self.assertIsNone(data["answers"][0]["option"])
 
     def test_save_once_and_reject_duplicate(self):
-        res = self.post(answers_payload(["rarely", "rarely", "frequently", "never"]))
+        res = self.post(answers_payload(["frequently", "frequently", "rarely", "always"]))
         self.assertEqual(res.status_code, 200)
         data = json.loads(res.data)
         self.assertEqual(data["status"], "completed")
         self.assertFalse(data["canEvaluate"])
         self.assertEqual(data["totalScore"], 66.67)
         self.assertEqual([a["score"] for a in data["answers"]], [16.67, 16.67, 8.33, 25.0])
-        self.assertEqual(data["answers"][3]["optionLabel"], u"Nunca")
+        self.assertEqual(data["answers"][3]["optionLabel"], u"Siempre")
         self.assertIsNotNone(data["submittedAt"])
 
         # Segundo envío bloqueado (409)
-        res = self.post(answers_payload(["never"] * 4))
+        res = self.post(answers_payload(["always"] * 4))
         self.assertEqual(res.status_code, 409)
         self.assertEqual(CoordinatorEvaluation.objects(pecaId=str(self.peca.id)).first().totalScore, 66.67)
 
@@ -164,7 +164,7 @@ class CoordinatorEvaluationTest(unittest.TestCase):
 
         # Coordinador asignado guarda: respuesta oculta puntajes, pero BD los calcula
         res = self.post(
-            answers_payload(["rarely", "rarely", "frequently", "never"]),
+            answers_payload(["frequently", "frequently", "rarely", "always"]),
             headers=self.headers(self.coordinator))
         self.assertEqual(res.status_code, 200)
         coordSaved = json.loads(res.data)
@@ -211,3 +211,106 @@ class CoordinatorEvaluationTest(unittest.TestCase):
         ev.clean()
         self.assertEqual(ev.scores, [])
         self.assertIsNone(ev.totalScore)
+
+    def report_url(self, schoolYearId=None, query=""):
+        base = '/statistics/coordinatorevaluationsreport/{}'.format(
+            schoolYearId or self.schoolYear.id)
+        return '{}?{}'.format(base, query) if query else base
+
+    def test_report_lists_completed_and_pending_with_filters(self):
+        from app.models.state_model import State
+        otherState = State(name="Otro Estado").save()
+        otherCoord = create_coordinator(
+            self.state, self.municipality, email="coord2@test.com", cardId="20000099")
+        otherSchool = create_school(
+            self.state, self.municipality, email="escuela2@test.com",
+            code="ESC-002", name="Escuela Beta")
+
+        # Actualizar addressState del PECA inicial
+        self.peca.school.addressState = self.state
+        self.peca.save()
+
+        peca2 = PecaProject(
+            schoolYear=self.schoolYear,
+            schoolYearName=self.schoolYear.name,
+            project={
+                "id": str(self.project.id),
+                "code": "P-002",
+                "coordinator": {"id": str(otherCoord.id), "name": u"Luis Ramos"},
+                "sponsor": {"id": str(self.sponsor.id), "name": self.sponsor.name},
+                "school": {"id": str(otherSchool.id), "name": otherSchool.name,
+                           "code": otherSchool.code},
+            },
+            school={
+                "name": otherSchool.name,
+                "code": otherSchool.code,
+                "addressState": otherState,
+                "sections": [],
+            })
+        peca2.save()
+
+        # Solo self.peca completa la valoración
+        resPost = self.post(answers_payload(["frequently", "frequently", "rarely", "always"]))
+        self.assertEqual(resPost.status_code, 200)
+
+        res = self.client().get(self.report_url())
+        self.assertEqual(res.status_code, 200)
+        data = json.loads(res.data)
+        self.assertEqual(data["counts"], {
+            "total": 2, "completed": 1, "pending": 1, "averageScore": 66.67})
+        self.assertEqual(len(data["instrument"]["questions"]), 4)
+        self.assertEqual(len(data["records"]), 2)
+
+        # Completada primero, pendiente después
+        first, second = data["records"]
+        self.assertEqual(first["status"], "completed")
+        self.assertEqual(first["totalScore"], 66.67)
+        self.assertEqual(first["coordinator"]["name"], u"Ana Pérez")
+        self.assertEqual(first["state"]["id"], str(self.state.id))
+        self.assertEqual(first["answers"][3]["optionLabel"], u"Siempre")
+        self.assertEqual(first["answers"][3]["score"], 25.0)
+        self.assertIsNotNone(first["submittedAt"])
+
+        self.assertEqual(second["status"], "not_started")
+        self.assertIsNone(second["totalScore"])
+        self.assertIsNone(second["submittedAt"])
+        self.assertEqual(second["coordinator"]["name"], u"Luis Ramos")
+        self.assertEqual(second["state"]["id"], str(otherState.id))
+        self.assertTrue(all(a["option"] is None for a in second["answers"]))
+
+        # Filtro por coordinatorId
+        resCoord = self.client().get(
+            self.report_url(query="coordinatorId={}".format(otherCoord.id)))
+        self.assertEqual(resCoord.status_code, 200)
+        coordData = json.loads(resCoord.data)
+        self.assertEqual(coordData["counts"], {
+            "total": 1, "completed": 0, "pending": 1, "averageScore": None})
+        self.assertEqual(coordData["records"][0]["schoolId"], str(otherSchool.id))
+
+        # Filtro por schoolId
+        resSchool = self.client().get(
+            self.report_url(query="schoolId={}".format(self.school.id)))
+        self.assertEqual(len(json.loads(resSchool.data)["records"]), 1)
+
+        # Filtro por stateId (uno y múltiples)
+        resState = self.client().get(
+            self.report_url(query="stateId={}".format(otherState.id)))
+        self.assertEqual(
+            json.loads(resState.data)["records"][0]["schoolId"], str(otherSchool.id))
+        resMultiState = self.client().get(
+            self.report_url(query="stateId={},{}".format(self.state.id, otherState.id)))
+        self.assertEqual(len(json.loads(resMultiState.data)["records"]), 2)
+
+        # Filtro por status
+        resCompleted = self.client().get(self.report_url(query="status=completed"))
+        self.assertEqual(len(json.loads(resCompleted.data)["records"]), 1)
+        resPending = self.client().get(self.report_url(query="status=not_started"))
+        self.assertEqual(len(json.loads(resPending.data)["records"]), 1)
+
+    def test_report_validation_errors(self):
+        self.assertEqual(self.client().get(self.report_url("bad-id")).status_code, 404)
+        self.assertEqual(self.client().get(self.report_url(NO_ID)).status_code, 404)
+        self.assertEqual(
+            self.client().get(self.report_url(query="stateId=bad-id")).status_code, 404)
+        self.assertEqual(
+            self.client().get(self.report_url(query="status=invalid")).status_code, 400)

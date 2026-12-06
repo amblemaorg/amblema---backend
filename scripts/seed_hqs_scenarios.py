@@ -289,8 +289,8 @@ def main():
                 create_iaa_evaluators(peca_id, random.uniform(30, 34.5))
                 create_coevaluations(coev_service, peca, random.uniform(6.0, 6.8))
                 create_coordinator_eval(peca, random.choice([
-                    ["never", "never", "never", "never"],
-                    ["never", "never", "never", "rarely"],
+                    ["always", "always", "always", "always"],
+                    ["always", "always", "always", "frequently"],
                 ]))
                 peca_col.update_one({"_id": peca.id}, {"$set": {"yearbookDownloadEnabled": True}})
 
@@ -304,7 +304,7 @@ def main():
                 )
                 create_iaa_evaluators(peca_id, 25.89)  # 73.97 % como el Excel
                 create_coevaluations(coev_service, peca, 5.2)  # ~74 %
-                create_coordinator_eval(peca, ["rarely", "rarely", "frequently", "never"])  # 66.67 %
+                create_coordinator_eval(peca, ["frequently", "frequently", "rarely", "always"])  # 66.67 %
                 peca_col.update_one({"_id": peca.id}, {"$set": {"yearbookDownloadEnabled": True}})
 
             elif scenario == "silver":
@@ -314,8 +314,8 @@ def main():
                 create_iaa_evaluators(peca_id, random.uniform(22, 27))
                 create_coevaluations(coev_service, peca, random.uniform(4.6, 5.4))
                 create_coordinator_eval(peca, random.choice([
-                    ["rarely", "rarely", "never", "rarely"],
-                    ["rarely", "rarely", "frequently", "never"],
+                    ["frequently", "frequently", "always", "frequently"],
+                    ["frequently", "frequently", "rarely", "always"],
                 ]))
                 peca_col.update_one({"_id": peca.id}, {"$set": {"yearbookDownloadEnabled": True}})
 
@@ -326,8 +326,8 @@ def main():
                 create_iaa_evaluators(peca_id, random.uniform(15, 20))
                 create_coevaluations(coev_service, peca, random.uniform(3.2, 4.1))
                 create_coordinator_eval(peca, random.choice([
-                    ["frequently", "rarely", "frequently", "rarely"],
-                    ["frequently", "frequently", "rarely", "rarely"],
+                    ["rarely", "frequently", "rarely", "frequently"],
+                    ["rarely", "rarely", "frequently", "frequently"],
                 ]))
                 peca_col.update_one({"_id": peca.id}, {"$set": {"yearbookDownloadEnabled": True}})
 
@@ -338,8 +338,8 @@ def main():
                 create_iaa_evaluators(peca_id, random.uniform(6, 11))
                 create_coevaluations(coev_service, peca, random.uniform(1.2, 2.4))
                 create_coordinator_eval(peca, random.choice([
-                    ["always", "always", "frequently", "always"],
-                    ["always", "frequently", "always", "frequently"],
+                    ["never", "never", "rarely", "never"],
+                    ["never", "rarely", "never", "rarely"],
                 ]))
                 peca_col.update_one({"_id": peca.id}, {"$set": {"yearbookDownloadEnabled": True}})
 
@@ -350,7 +350,7 @@ def main():
                                          {"default": 85.0 if high else 72.0})
                 create_iaa_evaluators(peca_id, 31.5 if high else 25.0)
                 create_coevaluations(coev_service, peca, 6.3 if high else 5.0)
-                create_coordinator_eval(peca, ["never", "never", "rarely", "never"] if high else ["rarely", "rarely", "frequently", "never"])
+                create_coordinator_eval(peca, ["always", "always", "frequently", "always"] if high else ["frequently", "frequently", "rarely", "always"])
                 peca_col.update_one({"_id": peca.id}, {"$set": {"yearbookDownloadEnabled": False}})
 
             elif scenario == "missing_coordinator":
@@ -363,14 +363,14 @@ def main():
                 write_diagnostics_lapse3(peca_col, raw_doc, {"default": 75.0}, {"default": 72.0}, {"default": 74.0})
                 create_iaa_evaluators(peca_id, 26.0)
                 create_coevaluations(coev_service, peca, 5.0, partial_only=True)
-                create_coordinator_eval(peca, ["never", "rarely", "rarely", "never"])
+                create_coordinator_eval(peca, ["always", "frequently", "frequently", "always"])
                 peca_col.update_one({"_id": peca.id}, {"$set": {"yearbookDownloadEnabled": True}})
 
             elif scenario == "missing_diagnostics":
                 # Solo PPM, faltan M2M, 60LM e IAA
                 write_diagnostics_lapse3(peca_col, raw_doc, {"default": 70.0}, {}, {})
                 create_coevaluations(coev_service, peca, 5.2)
-                create_coordinator_eval(peca, ["rarely", "never", "rarely", "never"])
+                create_coordinator_eval(peca, ["frequently", "always", "frequently", "always"])
                 peca_col.update_one({"_id": peca.id}, {"$set": {"yearbookDownloadEnabled": True}})
 
         # Consultar el reporte real para verificar todos los escenarios

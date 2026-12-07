@@ -7,6 +7,7 @@ from flask_restful import Resource
 
 from app.helpers.vademecum_auth import vademecum_admin_required
 from app.services.vademecum.access_request_service import AccessRequestService, with_record
+from app.services.vademecum.teacher_admin_service import TeacherAdminService
 
 
 class AccessRequestController(Resource):
@@ -48,3 +49,9 @@ class AdminAuthorizationRevokeController(Resource):
     def post(self, authorizationId):
         service = AccessRequestService()
         return with_record(service.get_authorization(authorizationId), service.revoke)
+
+
+class AdminTeacherListController(Resource):
+    @vademecum_admin_required
+    def get(self):
+        return TeacherAdminService().list_teachers(request.args)

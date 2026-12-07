@@ -79,7 +79,8 @@ def register_vademecum_resources(api):
     from app.controllers.vademecum.access_controller import (
         AccessRequestController, AdminAccessRequestListController,
         AdminAccessRequestApproveController, AdminAccessRequestRejectController,
-        AdminAuthorizationListController, AdminAuthorizationRevokeController)
+        AdminAuthorizationListController, AdminAuthorizationRevokeController,
+        AdminTeacherListController)
 
     api.add_resource(AccessRequestController, *_routes("/vademecum/access-requests"))
     api.add_resource(AdminAccessRequestListController, *_routes(admin + "/access-requests"))
@@ -90,6 +91,7 @@ def register_vademecum_resources(api):
     api.add_resource(AdminAuthorizationListController, *_routes(admin + "/authorizations"))
     api.add_resource(AdminAuthorizationRevokeController,
                      *_routes(admin + "/authorizations/<string:authorizationId>/revoke"))
+    api.add_resource(AdminTeacherListController, *_routes(admin + "/teachers"))
 
     from app.controllers.vademecum.indicator_controller import (
         AdminIndicatorsController, AdminIndicatorTeachersController,

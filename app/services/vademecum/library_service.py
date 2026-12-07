@@ -17,8 +17,10 @@ from mongoengine.errors import NotUniqueError
 
 from app.models.vademecum import (
     VademecumDownload, VademecumFavorite, VademecumRating, VademecumSheet)
+from app.services.vademecum.account_service import error
 from app.services.vademecum.catalog_service import (
     SUMMARY_FIELDS, CatalogService, invalid, isoformat, not_found, object_id)
+from app.services.vademecum.download_service import DownloadService
 from app.services.vademecum.enrollment_service import EnrollmentService
 from app.services.vademecum.rating_service import _page_args, _pagination
 
@@ -91,6 +93,8 @@ class LibraryService(object):
         sheet = self.catalog.published_sheet(sheetId)
         if not sheet:
             return not_found()
+        if not DownloadService(self.enrollment).has_active_access(account):
+            return error("general", "108", "No access to edit favorites", 403)
         now = datetime.utcnow()
         try:
             VademecumFavorite.objects(account=account.id, sheet=sheet.id).update_one(
@@ -103,6 +107,8 @@ class LibraryService(object):
         objectId = object_id(sheetId)
         if not objectId:
             return not_found()
+        if not DownloadService(self.enrollment).has_active_access(account):
+            return error("general", "108", "No access to edit favorites", 403)
         VademecumFavorite.objects(account=account.id, sheet=objectId).delete()
         return "", 204
 

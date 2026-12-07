@@ -21,7 +21,7 @@ from app.models.state_model import State
 from app.models.user_model import User
 from app.models.vademecum import (
     DownloadAccount, DownloadSchool, DownloadSchoolYear, DownloadSheet, VademecumAuthorization,
-    VademecumDownload, VademecumSheet)
+    VademecumDownload, VademecumFavorite, VademecumSheet)
 from app.services.vademecum.account_service import error
 from app.services.vademecum.catalog_service import CatalogService, not_found, object_id
 from app.services.vademecum.enrollment_service import EnrollmentService
@@ -62,6 +62,46 @@ class DownloadService(object):
 
     def __init__(self, enrollmentService=None):
         self.enrollment = enrollmentService or EnrollmentService()
+
+    def has_active_access(self, account):
+        """True si la cuenta tiene matrícula vigente o autorización activa en el año actual."""
+        schoolYear = self.enrollment.current_school_year()
+        if not schoolYear:
+            return False
+        if self.enrollment.resolve(account.email, schoolYear).is_enrolled:
+            return True
+        return bool(VademecumAuthorization.objects(
+            account=account.id, schoolYear=schoolYear.id, revokedAt=None).first())
+
+    def ensure_view_access(self, account, sheet):
+        """Valida acceso al visor de una ficha publicada. Devuelve error o None.
+
+        Con matrícula vigente o autorización activa del año escolar actual puede ver todas.
+        Sin acceso vigente solo puede ver en el visor las fichas que ya descargó o tiene
+        en Mis favoritos; para cualquier otra devuelve 403 (código 108).
+        """
+        schoolYear = self.enrollment.current_school_year()
+        if not schoolYear:
+            return error("general", "117", "No current school year", 409)
+
+        enrollment = self.enrollment.resolve(account.email, schoolYear)
+        if enrollment.is_enrolled:
+            return None
+        if VademecumAuthorization.objects(account=account.id, schoolYear=schoolYear.id,
+                                          revokedAt=None).first():
+            return None
+        if self._has_download(account, sheet) or self._is_favorite(account, sheet):
+            return None
+        return error("general", "108", "No access to new sheets", 403)
+
+    def _has_download(self, account, sheet):
+        """True si la cuenta ya tiene al menos una descarga registrada de esta ficha."""
+        return bool(VademecumDownload.objects(
+            __raw__={"account.id": str(account.id), "sheet.id": str(sheet.id)}).first())
+
+    def _is_favorite(self, account, sheet):
+        """True si la cuenta tiene esta ficha guardada en Mis favoritos."""
+        return bool(VademecumFavorite.objects(account=account.id, sheet=sheet.id).only("id").first())
 
     def download(self, account, sheetId, jsonData):
         """(Delivery, None) o (None, respuesta de error)."""

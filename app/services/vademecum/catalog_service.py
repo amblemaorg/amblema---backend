@@ -146,6 +146,34 @@ class CatalogService(object):
         areas = {a.id: a for a in VademecumArea.objects(isDeleted=False)}
         return types, areas
 
+    def _thumbnail_access(self, account):
+        """Devuelve (can_see_all, allowed_sheet_ids) para miniaturas nítidas.
+
+        - Sin sesión: (False, set()) -> solo preview difuminada.
+        - Acceso vigente: (True, None) -> todas las miniaturas nítidas.
+        - Acceso vencido: (False, IDs en Descargas o Favoritos) -> nítidas solo para su biblioteca.
+        """
+        if not account:
+            return False, set()
+        from app.services.vademecum.download_service import DownloadService
+        if DownloadService().has_active_access(account):
+            return True, None
+        from app.models.vademecum import VademecumDownload, VademecumFavorite
+        downloaded = set(
+            VademecumDownload._get_collection().distinct(
+                "sheet.id", {"account.id": str(account.id)}
+            )
+        )
+        favorites = {
+            str(f.sheet.id if hasattr(f.sheet, "id") else f.sheet)
+            for f in VademecumFavorite.objects(account=account.id).only("sheet")
+        }
+        return False, downloaded | favorites
+
+    @staticmethod
+    def _can_see_thumbnail(sheet, canSeeAll, allowedIds):
+        return canSeeAll or (allowedIds is not None and str(sheet.id) in allowedIds)
+
     def _approved_comment_counts(self, sheetIds):
         """{sheetId: total de comentarios aprobados} en una sola consulta agregada."""
         ids = list({sid for sid in sheetIds if sid})
@@ -157,7 +185,7 @@ class CatalogService(object):
         ])
         return {row["_id"]: row["count"] for row in rows}
 
-    def summary(self, sheet, types, areas, commentCounts=None):
+    def summary(self, sheet, types, areas, commentCounts=None, includeThumbnail=True):
         sheetType = types.get(sheet.sheetType.id if hasattr(sheet.sheetType, "id")
                               else sheet.sheetType)
         sheetAreas = []
@@ -176,7 +204,7 @@ class CatalogService(object):
                           if sheetType else None),
             "grades": list(sheet.grades),
             "areas": sheetAreas,
-            "thumbnailUrl": image_url(sheet, "thumbnail"),
+            "thumbnailUrl": image_url(sheet, "thumbnail") if includeThumbnail else None,
             "previewUrl": image_url(sheet, "preview"),
             "publishedAt": isoformat(sheet.publishedAt),
             "ratingAverage": (round(float(sheet.ratingSum) / sheet.ratingCount, 1)
@@ -258,7 +286,7 @@ class CatalogService(object):
             "downloads": downloads,
         }
 
-    def home_comments(self, types, limit=3):
+    def home_comments(self, types, limit=3, canSeeAllThumbnails=True, allowedThumbnailIds=None):
         """Últimos comentarios aprobados y resumen global de valoraciones del catálogo."""
         from app.models.vademecum import VademecumTeacherAccount
         from app.services.vademecum.rating_service import author_name
@@ -326,7 +354,11 @@ class CatalogService(object):
                     "title": sheet.title,
                     "sheetTypeName": sheetType.name if sheetType else None,
                     "color": sheetType.color if sheetType else None,
-                    "thumbnailUrl": image_url(sheet, "thumbnail"),
+                    "thumbnailUrl": (
+                        image_url(sheet, "thumbnail")
+                        if self._can_see_thumbnail(sheet, canSeeAllThumbnails, allowedThumbnailIds)
+                        else None
+                    ),
                     "previewUrl": image_url(sheet, "preview"),
                 },
             })
@@ -348,14 +380,28 @@ class CatalogService(object):
                 return self._prioritized_page(sheets, order, grades, 0, HOME_SIZE)[0]
             return list(sheets.order_by(*order).limit(HOME_SIZE))
 
+        canSeeAll, allowedIds = self._thumbnail_access(account)
         types, areas = self._types_and_areas()
-        comments, ratingSummary = self.home_comments(types)
+        comments, ratingSummary = self.home_comments(
+            types, canSeeAllThumbnails=canSeeAll, allowedThumbnailIds=allowedIds)
         newReleases = eight(base, SORTS["newest"])
         featured = eight(base.filter(downloadCount__gt=0), SORTS["popular"])
         commentCounts = self._approved_comment_counts([s.id for s in newReleases + featured])
         return {
-            "newReleases": [self.summary(s, types, areas, commentCounts) for s in newReleases],
-            "featured": [self.summary(s, types, areas, commentCounts) for s in featured],
+            "newReleases": [
+                self.summary(
+                    s, types, areas, commentCounts,
+                    includeThumbnail=self._can_see_thumbnail(s, canSeeAll, allowedIds),
+                )
+                for s in newReleases
+            ],
+            "featured": [
+                self.summary(
+                    s, types, areas, commentCounts,
+                    includeThumbnail=self._can_see_thumbnail(s, canSeeAll, allowedIds),
+                )
+                for s in featured
+            ],
             "indicators": self.home_indicators(),
             "comments": comments,
             "ratingSummary": ratingSummary,
@@ -469,11 +515,18 @@ class CatalogService(object):
                             else:
                                 records = list(fallback.order_by(*SORTS[sort])
                                                .skip((page - 1) * pageSize).limit(pageSize))
+        canSeeAll, allowedIds = self._thumbnail_access(account)
         records = list(records)
         types, areas = self._types_and_areas()
         commentCounts = self._approved_comment_counts([s.id for s in records])
         return {
-            "records": [self.summary(s, types, areas, commentCounts) for s in records],
+            "records": [
+                self.summary(
+                    s, types, areas, commentCounts,
+                    includeThumbnail=self._can_see_thumbnail(s, canSeeAll, allowedIds),
+                )
+                for s in records
+            ],
             "pagination": {"page": page, "pageSize": pageSize, "total": total,
                            "pages": int(math.ceil(float(total) / pageSize))},
         }, 200
@@ -585,12 +638,16 @@ class CatalogService(object):
             sheets = sheets.only(*fields)
         return sheets.first()
 
-    def sheet_detail(self, sheetId):
+    def sheet_detail(self, sheetId, account=None):
         sheet = self.published_sheet(sheetId)
         if not sheet:
             return not_found()
+        canSeeAll, allowedIds = self._thumbnail_access(account)
         types, areas = self._types_and_areas()
-        data = self.summary(sheet, types, areas)
+        data = self.summary(
+            sheet, types, areas,
+            includeThumbnail=self._can_see_thumbnail(sheet, canSeeAll, allowedIds),
+        )
         data.update({
             "description": sheet.description,
             "pageCount": sheet.file.pageCount if sheet.file else None,
@@ -615,6 +672,12 @@ class CatalogService(object):
             return None
         sheet = self.published_sheet(
             sheetId, fields=("id", "file.pageCount", "file.pdfPath"))
+        return self.page_image_path_for_sheet(sheet, pageNumber)
+
+    def page_image_path_for_sheet(self, sheet, pageNumber):
+        """Ruta de la imagen nítida (1200 px) para una ficha ya cargada, o None."""
+        if not isinstance(pageNumber, int) or pageNumber < 1:
+            return None
         if not sheet or not sheet.file or not sheet.file.pdfPath:
             return None
         if sheet.file.pageCount and pageNumber > sheet.file.pageCount:

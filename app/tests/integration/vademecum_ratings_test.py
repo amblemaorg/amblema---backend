@@ -18,6 +18,8 @@ class VademecumRatingsTest(VademecumAdminTestBase):
         self.sheet = self.create_sheet(41)
         self.maria = self.create_account("maria@test.com", u"María", u"Pérez")
         self.jose = self.create_account("jose@test.com", u"José", u"Rojas")
+        self.authorize(self.maria)
+        self.authorize(self.jose)
         self.mark_download(self.maria, self.sheet)
         self.mark_download(self.jose, self.sheet)
         from app.services.vademecum.token_service import issue_access_token
@@ -42,6 +44,15 @@ class VademecumRatingsTest(VademecumAdminTestBase):
         account.passwordChangedAt = datetime(2026, 1, 1)
         account.save()
         return account
+
+    def authorize(self, account):
+        from app.models.vademecum import VademecumAuthorization
+        from app.tests.fixtures import create_school_year
+        if not getattr(self, "year", None):
+            self.year = create_school_year(name="2026 - 2027", start=datetime(2026, 10, 14),
+                                           end=datetime(2027, 8, 31))
+        VademecumAuthorization(account=account, schoolYear=self.year,
+                               approvedBy=ObjectId()).save()
 
     def mark_download(self, account, sheet):
         from app.models.vademecum import VademecumDownload
@@ -232,6 +243,22 @@ class VademecumRatingsTest(VademecumAdminTestBase):
         draft = self.create_sheet(44, status="draft")
         res = self.client.get("/vademecum/sheets/{}/comments".format(draft.id))
         self.assert_error(res, 404, "general", "5")
+
+
+    def test_expired_teacher_can_create_first_rating_on_downloaded_sheet_but_cannot_edit(self):
+        from app.services.vademecum.token_service import issue_access_token
+        expired = self.create_account("vencido.rating@test.com", u"Elena", u"Díaz")
+        self.mark_download(expired, self.sheet)
+        expiredHeaders = {"Authorization": "Bearer " + issue_access_token(expired)}
+
+        # Primera valoración sobre ficha descargada: permitida
+        created = self.rate(expiredHeaders, {"stars": 5, "comment": u"Muy buena"})
+        self.assertEqual(created.status_code, 200)
+        self.assertEqual(created.get_json()["stars"], 5)
+
+        # Editar valoración ya creada sin vigencia: bloqueado (403 código 108)
+        edited = self.rate(expiredHeaders, {"stars": 3, "comment": u"Editado"})
+        self.assert_error(edited, 403, "general", "108")
 
 
 if __name__ == "__main__":

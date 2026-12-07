@@ -91,6 +91,10 @@ class RatingService(object):
         # Reintenta si otra petición de la misma cuenta crea o edita la valoración a la vez
         for _ in range(MAX_SAVE_ATTEMPTS):
             rating = VademecumRating.objects(account=account.id, sheet=sheet.id).first()
+            if rating is not None:
+                from app.services.vademecum.download_service import DownloadService
+                if not DownloadService().has_active_access(account):
+                    return error("general", "108", "Cannot edit rating without active access", 403)
             saved = (self._create(account, sheet, data) if rating is None
                      else self._update(rating, data))
             if saved:

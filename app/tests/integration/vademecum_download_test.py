@@ -381,6 +381,76 @@ class VademecumDownloadTest(unittest.TestCase):
         self.assertEqual([r.isRedownload for r in self.records()], [False, True])
         self.assertEqual(self.download_count(), 1)
 
+    # --- Visor de páginas en alta resolución (P0-1) ---
+
+    def _write_page(self, sheet, pageNumber=1, content=b"webp-page-1"):
+        folder = os.path.join(self.storage, os.path.dirname(sheet.file.pdfPath))
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "page-{}.webp".format(pageNumber)), "wb") as handle:
+            handle.write(content)
+
+    def _get_page(self, sheetId=None, pageNumber=1, token="default"):
+        headers = {}
+        if token == "default":
+            token = self.token
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        return self.client.get(
+            "/vademecum/sheets/{}/pages/{}.webp".format(sheetId or self.sheet.id, pageNumber),
+            headers=headers)
+
+    def test_page_viewer_requires_authentication(self):
+        self._write_page(self.sheet)
+        res = self._get_page(token=None)
+        self.assertEqual(res.status_code, 401)
+
+    def test_page_viewer_allows_enrolled_and_authorized_teachers(self):
+        self._write_page(self.sheet)
+        self.enroll()
+        res = self._get_page()
+        self.assertEqual((res.status_code, res.data, res.mimetype),
+                         (200, b"webp-page-1", "image/webp"))
+        res.close()
+
+    def test_page_viewer_allows_external_authorization(self):
+        self._write_page(self.sheet)
+        self.authorize()
+        res = self._get_page()
+        self.assertEqual(res.status_code, 200)
+        res.close()
+
+    def test_page_viewer_blocks_unaffiliated_teacher_without_download_or_favorite(self):
+        self._write_page(self.sheet)
+        res = self._get_page()
+        self.assert_error(res, 403, "general", "108")
+
+    def test_page_viewer_allows_favorite_without_enrollment_but_download_stays_403(self):
+        from app.models.vademecum import VademecumFavorite
+        self._write_page(self.sheet)
+        VademecumFavorite(account=self.account, sheet=self.sheet).save()
+        res = self._get_page()
+        self.assertEqual((res.status_code, res.data), (200, b"webp-page-1"))
+        res.close()
+        # Puede verla en el visor por ser favorito, pero NO descargarla si nunca la descargó
+        self.assert_error(self.download(), 403, "general", "108")
+
+    def test_page_viewer_allows_previously_downloaded_sheet_without_enrollment(self):
+        from app.models.vademecum import (
+            DownloadAccount, DownloadSchoolYear, DownloadSheet, VademecumDownload)
+        self._write_page(self.sheet)
+        VademecumDownload(
+            sheet=DownloadSheet(id=str(self.sheet.id), code=self.sheet.code,
+                                title=self.sheet.title),
+            account=DownloadAccount(id=str(self.account.id), email=self.account.email,
+                                    firstName=self.account.firstName,
+                                    lastName=self.account.lastName),
+            schoolYear=DownloadSchoolYear(id=str(self.year.id), name=self.year.name),
+            origin="external",
+            isRedownload=False).save()
+        res = self._get_page()
+        self.assertEqual((res.status_code, res.data), (200, b"webp-page-1"))
+        res.close()
+
 
 if __name__ == "__main__":
     unittest.main()

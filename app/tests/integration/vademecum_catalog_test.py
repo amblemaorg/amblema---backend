@@ -54,8 +54,37 @@ class VademecumCatalogTest(unittest.TestCase):
         sheet.save()
         return sheet
 
-    def get(self, path, **params):
-        return self.client.get(path, query_string=params)
+    def get(self, path, headers=None, **params):
+        return self.client.get(path, query_string=params, headers=headers or {})
+
+    def ensure_school_year(self):
+        from app.models.school_year_model import SchoolYear
+        existing = SchoolYear.objects(status="1", isDeleted=False).first()
+        if existing:
+            return existing
+        sy = SchoolYear(name="2026 - 2027", startDate=datetime(2026, 9, 1),
+                        endDate=datetime(2027, 7, 31), status="1", isDeleted=False)
+        sy.save()
+        return sy
+
+    def teacher_account(self, active=True, email="docente.catalogo@gmail.com"):
+        from app.models.vademecum import VademecumAuthorization, VademecumTeacherAccount
+        sy = self.ensure_school_year()
+        account = VademecumTeacherAccount(email=email, firstName=u"Ana",
+                                          lastName=u"Gómez", status="1",
+                                          emailVerifiedAt=datetime.utcnow())
+        account.set_password("clave-segura")
+        account.passwordChangedAt = datetime(2026, 1, 1)
+        account.save()
+        if active:
+            VademecumAuthorization(account=account.id, schoolYear=sy.id,
+                                   approvedBy=ObjectId()).save()
+        return account
+
+    def teacher_headers(self, active=True, email="docente.catalogo@gmail.com"):
+        from app.services.vademecum.token_service import issue_access_token
+        account = self.teacher_account(active=active, email=email)
+        return {"Authorization": "Bearer " + issue_access_token(account)}
 
     def codes(self, res):
         return [r["code"] for r in res.get_json()["records"]]
@@ -97,8 +126,14 @@ class VademecumCatalogTest(unittest.TestCase):
         self.assertEqual(record["areas"], [{"id": str(self.lectora.id),
                                             "name": u"Comprensión lectora"}])
         self.assertEqual((record["ratingAverage"], record["ratingCount"]), (4.5, 2))
-        self.assertTrue(record["thumbnailUrl"].startswith(
-            "/vademecum/sheets/{}/thumbnail.webp?v=".format(record["id"])))
+        # Sin sesión nunca se expone la miniatura nítida, solo la vista previa difuminada
+        self.assertIsNone(record["thumbnailUrl"])
+        self.assertTrue(record["previewUrl"].startswith(
+            "/vademecum/sheets/{}/preview.webp?v=".format(record["id"])))
+        authRecord = self.get("/vademecum/sheets", headers=self.teacher_headers()) \
+            .get_json()["records"][0]
+        self.assertTrue(authRecord["thumbnailUrl"].startswith(
+            "/vademecum/sheets/{}/thumbnail.webp?v=".format(authRecord["id"])))
         self.assertEqual(record["description"], u"Descripción")
         raw = str(record)
         for hidden in (".pdf", "pdfPath", "searchText", "texto oculto"):
@@ -357,39 +392,75 @@ class VademecumCatalogTest(unittest.TestCase):
         with open(path, "wb") as f:
             f.write(content)
 
-    def test_thumbnail_and_preview_are_served_with_long_cache(self):
+    def test_thumbnail_requires_auth_and_preview_is_public(self):
         sheet = self.sheet(self.hora, 1)
         self.write("thumbs/1.webp", b"thumb")
         self.write("previews/1.webp", b"preview")
-        res = self.get("/vademecum/sheets/{}/thumbnail.webp".format(sheet.id))
-        self.assertEqual((res.status_code, res.data, res.mimetype), (200, b"thumb", "image/webp"))
+        # Sin sesión: thumbnail bloqueado (401) y preview difuminada pública (200)
+        unauth = self.get("/vademecum/sheets/{}/thumbnail.webp".format(sheet.id))
+        self.assertEqual(unauth.status_code, 401)
+        res = self.get("/vademecum/sheets/{}/preview.webp".format(sheet.id))
+        self.assertEqual((res.status_code, res.data, res.mimetype), (200, b"preview", "image/webp"))
+        self.assertIn("public", res.headers["Cache-Control"])
         self.assertIn("max-age=31536000", res.headers["Cache-Control"])
         res.close()
-        res = self.get("/vademecum/sheets/{}/preview.webp".format(sheet.id))
-        self.assertEqual(res.data, b"preview")
+        # Con sesión: thumbnail nítido con caché privada
+        headers = self.teacher_headers()
+        res = self.get("/vademecum/sheets/{}/thumbnail.webp".format(sheet.id), headers=headers)
+        self.assertEqual((res.status_code, res.data, res.mimetype), (200, b"thumb", "image/webp"))
+        self.assertIn("private", res.headers["Cache-Control"])
+        self.assertIn("max-age=31536000", res.headers["Cache-Control"])
         res.close()
 
     def test_thumbnail_uses_file_paths(self):
         """Red de seguridad: la proyección de imágenes debe conservar `file.*`."""
         sheet = self.sheet(self.hora, 7)
         self.write("thumbs/7.webp", b"thumb-7")
-        res = self.get("/vademecum/sheets/{}/thumbnail.webp".format(sheet.id))
+        headers = self.teacher_headers()
+        res = self.get("/vademecum/sheets/{}/thumbnail.webp".format(sheet.id), headers=headers)
         self.assertEqual((res.status_code, res.data, res.mimetype), (200, b"thumb-7", "image/webp"))
         res.close()
 
     def test_images_of_unpublished_sheets_or_outside_storage_are_404(self):
+        headers = self.teacher_headers()
         draft = self.sheet(self.hora, 1, status="draft")
         self.write("thumbs/1.webp")
-        self.assertEqual(self.get("/vademecum/sheets/{}/thumbnail.webp".format(draft.id))
-                         .status_code, 404)
+        self.assertEqual(self.get("/vademecum/sheets/{}/thumbnail.webp".format(draft.id),
+                                  headers=headers).status_code, 404)
         from app.models.vademecum import SheetFile
         outside = self.sheet(self.hora, 2, file=SheetFile(pdfPath="x.pdf",
                                                           thumbnailPath="../../etc/passwd"))
-        self.assertEqual(self.get("/vademecum/sheets/{}/thumbnail.webp".format(outside.id))
-                         .status_code, 404)
+        self.assertEqual(self.get("/vademecum/sheets/{}/thumbnail.webp".format(outside.id),
+                                  headers=headers).status_code, 404)
         missing = self.sheet(self.hora, 3)
         self.assertEqual(self.get("/vademecum/sheets/{}/preview.webp".format(missing.id))
                          .status_code, 404)
+
+    def test_expired_teacher_cannot_fetch_thumbnails_of_new_sheets(self):
+        from app.models.vademecum import VademecumFavorite
+        from app.services.vademecum.token_service import issue_access_token
+        newSheet = self.sheet(self.hora, 1)
+        favSheet = self.sheet(self.hora, 2)
+        self.write("thumbs/1.webp", b"thumb-new")
+        self.write("thumbs/2.webp", b"thumb-fav")
+        expired = self.teacher_account(active=False, email="vencido@gmail.com")
+        VademecumFavorite(account=expired.id, sheet=favSheet.id).save()
+        headers = {"Authorization": "Bearer " + issue_access_token(expired)}
+
+        records = {r["code"]: r for r in self.get("/vademecum/sheets", headers=headers)
+                   .get_json()["records"]}
+        self.assertIsNone(records["HT-1"]["thumbnailUrl"])
+        self.assertIsNotNone(records["HT-2"]["thumbnailUrl"])
+
+        blocked = self.get("/vademecum/sheets/{}/thumbnail.webp".format(newSheet.id),
+                           headers=headers)
+        self.assertEqual(blocked.status_code, 403)
+        self.assertEqual(blocked.get_json()["general"][0]["status"], "108")
+
+        allowed = self.get("/vademecum/sheets/{}/thumbnail.webp".format(favSheet.id),
+                           headers=headers)
+        self.assertEqual((allowed.status_code, allowed.data), (200, b"thumb-fav"))
+        allowed.close()
 
     def test_pdf_has_no_public_route(self):
         sheet = self.sheet(self.hora, 1)

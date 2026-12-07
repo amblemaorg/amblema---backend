@@ -30,6 +30,8 @@ class VademecumLibraryTest(unittest.TestCase):
         self.hora = VademecumSheetType.objects(codePrefix="HT").first()
         self.maria = self.create_account("maria@test.com", u"María")
         self.jose = self.create_account("jose@test.com", u"José")
+        self.authorize(self.maria)
+        self.authorize(self.jose)
         from app.services.vademecum.token_service import issue_access_token
         self.mariaHeaders = {"Authorization": "Bearer " + issue_access_token(self.maria)}
         self.joseHeaders = {"Authorization": "Bearer " + issue_access_token(self.jose)}
@@ -48,6 +50,11 @@ class VademecumLibraryTest(unittest.TestCase):
         account.passwordChangedAt = datetime(2026, 1, 1)
         account.save()
         return account
+
+    def authorize(self, account):
+        from app.models.vademecum import VademecumAuthorization
+        VademecumAuthorization(account=account, schoolYear=self.year,
+                               approvedBy=ObjectId()).save()
 
     def create_sheet(self, number, status="published"):
         from app.models.vademecum import VademecumSheet
@@ -229,6 +236,29 @@ class VademecumLibraryTest(unittest.TestCase):
         self.assertEqual(len(body["records"]), 2)
         self.assertEqual(body["pagination"]["pages"], 2)
         self.assertEqual(self.downloads(self.mariaHeaders, "?pageSize=101").status_code, 400)
+
+
+    def test_favorites_are_frozen_without_active_access(self):
+        from app.models.vademecum import VademecumFavorite
+        from app.services.vademecum.token_service import issue_access_token
+        expired = self.create_account("vencido@test.com", u"Carlos")
+        expiredHeaders = {"Authorization": "Bearer " + issue_access_token(expired)}
+        existing = self.create_sheet(91)
+        other = self.create_sheet(92)
+        VademecumFavorite(account=expired, sheet=existing).save()
+
+        # Puede consultar su lista intacta
+        res = self.client.get("/vademecum/me/favorites", headers=expiredHeaders)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual([r["sheet"]["id"] for r in res.get_json()["records"]], [str(existing.id)])
+
+        # No puede agregar nuevos ni quitar existentes (403 código 108)
+        addRes = self.put_favorite(other.id, expiredHeaders)
+        self.assertEqual(addRes.status_code, 403)
+        self.assertEqual(addRes.get_json()["general"][0]["status"], "108")
+        delRes = self.delete_favorite(existing.id, expiredHeaders)
+        self.assertEqual(delRes.status_code, 403)
+        self.assertEqual(delRes.get_json()["general"][0]["status"], "108")
 
 
 if __name__ == "__main__":

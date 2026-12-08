@@ -40,6 +40,23 @@ SCHOOL_YEAR_START = '2026-09-15'
 SCHOOL_YEAR_END = '2027-07-31'
 LOCATIONS = [('Lara', 'Iribarren'), ('Zulia', 'Maracaibo'), ('Miranda', 'Sucre')]
 
+# Public web content (only seeded with --with-webcontent). The front E2E suite copies
+# these three values, so change them together with e2e-playwright/tests/data.ts.
+WEB_ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              'seed_assets', 'webcontent')
+WEB_ABOUT_US_TEXT = (
+    'AmbLeMa es una herramienta socio-educativa de prueba que une a padrinos, '
+    'coordinadores y escuelas para mejorar el ambiente, la lectura y la matemática '
+    'en las comunidades. Este texto es sintético y solo sirve para las pruebas.')
+# Newest first, i.e. the order of the public blog listing.
+WEB_POST_TITLES = [
+    'Taller de lectura en la escuela QA',
+    'Olimpíadas de matemática con Quill 2',
+    'Jornada ambiental del lapso uno',
+    'Bienvenida al año escolar de prueba',
+]
+WEB_QUILL2_POST_TITLE = WEB_POST_TITLES[1]
+
 
 def qa_email(local_part: str) -> str:
     """
@@ -721,6 +738,186 @@ def create_requests(app: Any, projects: Dict[str, Any], actors: Dict[str, List[A
     print('Requests: 3 contact, 3 find, 2 step approvals (+ AmbLeMa confirmations)')
 
 
+def web_image(name: str) -> str:
+    """
+    Read a generated PNG from ``scripts/seed_assets/webcontent`` as a data URI, the
+    same format the backoffice sends when an image is uploaded.
+
+    :param name: File name without extension (``green``, ``blue``, ``orange``, ``purple``).
+    :return: ``data:image/png;base64,...`` string.
+    """
+    import base64
+
+    with open(os.path.join(WEB_ASSETS_DIR, name + '.png'), 'rb') as image_file:
+        return 'data:image/png;base64,' + base64.b64encode(image_file.read()).decode('ascii')
+
+
+def store_sponsor_logo(name: str, file_name: str) -> str:
+    """
+    Copy a generated PNG into the web content image folder and return its stored path.
+    ``SponsorSchema.image`` has no ``folder`` metadata, so a data URI cannot be uploaded
+    through it (``KeyError: 'folder'``); the page accepts an already stored path.
+
+    :param name: Asset file name without extension.
+    :param file_name: Target file name (with extension) inside ``resources/images/webcontent``.
+    :return: Path stored in the sponsor, as the upload helper would return it.
+    """
+    import shutil
+
+    from resources.images import path_images
+
+    folder = os.path.join(path_images, 'webcontent')
+    os.makedirs(folder, exist_ok=True)
+    shutil.copyfile(os.path.join(WEB_ASSETS_DIR, name + '.png'), os.path.join(folder, file_name))
+    return '/resources/images/webcontent/' + file_name
+
+
+def web_testimonials(prefix: str, images: List[str]) -> List[Dict[str, Any]]:
+    """
+    Build two synthetic testimonials.
+
+    :param prefix: Label inserted in the description to tell the pages apart.
+    :param images: Image names (see :func:`web_image`), one per testimonial.
+    :return: Testimonial payloads (description under 197 characters).
+    """
+    people = [('Marta', 'Ejemplo', 'Docente'), ('Carlos', 'Muestra', 'Directivo')]
+    return [{'firstName': first, 'lastName': last, 'function': function,
+             'image': web_image(image),
+             'description': 'Testimonio de prueba de {} número {}: la herramienta ayuda '
+                            'a la comunidad escolar.'.format(prefix, number)}
+            for number, ((first, last, function), image) in enumerate(zip(people, images), 1)]
+
+
+QUILL2_POST_HTML = (
+    '<p>Resumen de las <strong>olimpíadas</strong> de <em>matemática</em> de la escuela de prueba.</p>'
+    '<ol><li data-list="bullet"><span class="ql-ui" contenteditable="false"></span>Primera estación de juegos</li>'
+    '<li data-list="bullet"><span class="ql-ui" contenteditable="false"></span>Segunda estación de cálculo</li></ol>'
+    '<ol><li data-list="ordered"><span class="ql-ui" contenteditable="false"></span>Inscripción de los grupos</li>'
+    '<li data-list="ordered"><span class="ql-ui" contenteditable="false"></span>Entrega de medallas</li></ol>'
+    '<p>Más información en <a href="https://example.invalid/olimpiadas" target="_blank">la página del evento</a>.</p>')
+
+
+def create_web_content(app: Any, projects: Dict[str, Any]) -> None:
+    """
+    Seed the public web content (home, about us, sponsors, coordinators, blog hero and
+    posts) through the same endpoints the backoffice uses, and check that the public
+    school pages have data. Images are uploaded as data URIs; their file names are made
+    deterministic so two seed runs produce identical documents.
+
+    :param app: Flask application.
+    :param projects: Projects returned by :func:`create_projects`.
+    """
+    import hashlib
+    from unittest import mock
+
+    from app.helpers import web_hero_defaults
+    from app.helpers.handler_images import upload_image
+    from app.helpers.web_hero_defaults import (
+        COORDINATOR_DESCRIPTION, COORDINATOR_TITLE, SPONSOR_DESCRIPTION, SPONSOR_TITLE)
+
+    api = ApiClient(app)
+    original_upload = upload_image
+
+    def deterministic_upload(image_base64: str, folder: str, *args: Any, **kwargs: Any) -> str:
+        """
+        Upload through the real helper but name the file after a hash of its content, so the
+        stored path does not depend on the order marshmallow loads the fields in.
+
+        :param image_base64: Data URI of the image.
+        :param folder: Folder inside ``resources/images``.
+        """
+        digest = hashlib.sha1(image_base64.encode('ascii')).hexdigest()[:12]
+        with mock.patch('app.helpers.handler_images.ObjectId', lambda: 'qa-web-' + digest):
+            return original_upload(image_base64, folder, *args, **kwargs)
+
+    def slide(image: str, description: str) -> Dict[str, str]:
+        return {'image': web_image(image), 'description': description}
+
+    pillars = {
+        'environmentText': 'Ambiente: cuidamos los espacios de la escuela y aprendemos a '
+                           'conservar el agua y la biodiversidad de nuestra comunidad.',
+        'readingText': 'Lectura: fomentamos la comprensión lectora con círculos de lectura, '
+                       'bibliotecas de aula y olimpíadas de lengua.',
+        'mathText': 'Matemática: practicamos el cálculo y la lógica con juegos y '
+                    'olimpíadas recreativas para todos los grados.',
+        'aulaActivaText': 'Aula Activa AmbLeMa: un espacio donde niños y docentes aprenden '
+                          'haciendo, con materiales sencillos y mucha participación.',
+    }
+    home = dict(pillars, slider=[slide('green', 'Escuelas que crecen juntas'),
+                                 slide('blue', 'Aprender con ambiente')],
+                aboutUsText=WEB_ABOUT_US_TEXT,
+                testimonials=web_testimonials('la portada', ['orange', 'purple']))
+    about = dict(pillars, slider=[slide('purple', 'Quiénes somos'), slide('orange', 'Nuestro método')],
+                 aboutUsText=WEB_ABOUT_US_TEXT,
+                 aulaActivaGallery=[slide('green', 'Aula Activa uno'),
+                                    slide('blue', 'Aula Activa dos')],
+                 awards=[{'title': 'Premio Escuela Verde de prueba', 'image': web_image('green'),
+                          'image2': web_image('blue'), 'image3': web_image('orange'),
+                          'description': 'Reconocimiento sintético a la labor de las escuelas '
+                                         'que aplican el método en su comunidad.',
+                          'description2': 'Segunda descripción del premio de prueba.'},
+                         {'title': 'Premio Lectura Viva de prueba', 'image': web_image('purple'),
+                          'image2': web_image('orange'), 'image3': web_image('green'),
+                          'description': 'Reconocimiento sintético a los círculos de lectura '
+                                         'de las escuelas participantes.'}])
+    steps = ['Primer paso de prueba: conocer el método y firmar el acuerdo.',
+             'Segundo paso de prueba: acompañar a la escuela durante el año escolar.',
+             'Tercer paso de prueba: revisar los resultados con la comunidad.']
+    sponsor = {
+        'backgroundImage': web_image('blue'), 'title': SPONSOR_TITLE,
+        'description': SPONSOR_DESCRIPTION, 'steps': steps,
+        'testimonials': web_testimonials('un padrino', ['green', 'blue']),
+        'sponsors': [{'id': 'qa-sponsor-{}'.format(n), 'name': 'Padrino de prueba {}'.format(n),
+                      'image': store_sponsor_logo(img, 'qa-sponsor-{}.png'.format(n)),
+                      'webSite': 'https://example.invalid/padrino-{}'.format(n),
+                      'position': n}
+                     for n, img in enumerate(['orange', 'purple', 'green', 'blue'], 1)]}
+    coordinator = {
+        'backgroundImage': web_image('orange'), 'title': COORDINATOR_TITLE,
+        'description': COORDINATOR_DESCRIPTION, 'steps': steps,
+        'testimonials': web_testimonials('un coordinador', ['purple', 'orange'])}
+
+    with mock.patch('app.helpers.ma_schema_fields.upload_image', deterministic_upload):
+        for page, payload in (('homePage', home), ('aboutUsPage', about),
+                              ('sponsorPage', sponsor), ('coordinatorPage', coordinator)):
+            api.post('/webcontent?page=' + page, {page: payload})
+        # Blog hero: the texts the application defaults to, plus its background image.
+        api.post('/webcontent?page=blogPage', {'blogPage': {
+            'backgroundImage': web_image('green'), 'title': web_hero_defaults.BLOG_TITLE,
+            'description': web_hero_defaults.BLOG_DESCRIPTION}})
+
+        # Oldest post first: the listing sorts by -createdAt and freeze_timestamps spaces
+        # the posts one day apart in creation order.
+        bodies = {WEB_QUILL2_POST_TITLE: QUILL2_POST_HTML}
+        for number, title in enumerate(reversed(WEB_POST_TITLES), 1):
+            api.post('/webcontent/posts', {
+                'title': title, 'tag': str((number - 1) % 4 + 1), 'status': '1',
+                'image': web_image(['green', 'blue', 'orange', 'purple'][number - 1]),
+                'image2': web_image(['purple', 'orange', 'blue', 'green'][number - 1]),
+                'text': bodies.get(title, '<p>Texto de prueba de la entrada número {}. '
+                                          'Contenido sintético para las capturas.</p>'.format(number))})
+
+    # The home counters (schools, sponsors, coordinators...) are normally refreshed by the
+    # nightly job; call its helper directly (never the /cron endpoints) so they are not 0.
+    from app.helpers.utilities_helpers import refresh_home_statistics
+    refresh_home_statistics()
+
+    api_check = ApiClient(app)
+    for page in ('homePage', 'aboutUsPage', 'sponsorPage', 'coordinatorPage'):
+        res = api_check.client.get('/webcontent?page=' + page)
+        if res.status_code != 200:
+            sys.exit('GET /webcontent?page={} -> {}'.format(page, res.status_code))
+    listing = api_check.client.get('/schoolspage').get_json()
+    if not listing['records']:
+        sys.exit('GET /schoolspage returned no schools: the public map would be empty.')
+    school = listing['records'][0]
+    detail = api_check.client.get('/schoolspage/' + school['slug'])
+    if detail.status_code != 200:
+        sys.exit('GET /schoolspage/{} -> {}'.format(school['slug'], detail.status_code))
+    print('Web content: 4 pages, blog hero, {} posts; public school {} ({} listed)'.format(
+        len(WEB_POST_TITLES), school['slug'], len(listing['records'])))
+
+
 def freeze_timestamps(db_name: str) -> None:
     """
     Replace every ``createdAt``/``updatedAt`` with fixed dates so screenshots are
@@ -740,7 +937,9 @@ def freeze_timestamps(db_name: str) -> None:
         collection = database[name]
         stamped = collection.find({'createdAt': {'$exists': True}}, {'_id': 1}).sort('_id', 1)
         for index, document in enumerate(stamped):
-            moment = base + timedelta(minutes=index)
+            # Blog posts are spaced one day apart so the public listing shows distinct dates.
+            step = timedelta(days=1) if name == 'posts' else timedelta(minutes=1)
+            moment = base + step * index
             collection.update_one({'_id': document['_id']},
                                   {'$set': {'createdAt': moment, 'updatedAt': moment}})
     # Nested dates shown by the backoffice (quiz attempts of the coordinators).
@@ -797,6 +996,9 @@ def main(argv: Optional[List[str]] = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--reset', action='store_true',
                         help='drop amblema_qa before seeding (recommended)')
+    parser.add_argument('--with-webcontent', action='store_true',
+                        help='also seed the public web content (home, about us, sponsors, '
+                             'coordinators, blog posts) for the front E2E suite')
     args = parser.parse_args(argv)
 
     app = create_app(config_instance=os.getenv('INSTANCE', 'development'))
@@ -820,6 +1022,8 @@ def main(argv: Optional[List[str]] = None) -> None:
     create_peca_content(app, projects['with_peca'], locations)
     create_custom_activity(app, projects['with_peca'][0])
     create_requests(app, projects, actors, locations)
+    if args.with_webcontent:
+        create_web_content(app, projects)
     init_lazy_singletons(app)
     freeze_timestamps(db_name)
     print('Seed completed in {}. Superadmin: {} / {}; other users: {}'.format(

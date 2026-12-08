@@ -1057,7 +1057,12 @@ def create_yearbook(app: Any, project: Any) -> None:
                 {'id': activity_ids[name], 'name': name, 'description': description,
                  'images': [yearbook_image(image) for image in YEARBOOK_ACTIVITY_IMAGES[name]]}
                 for name, description in YEARBOOK_ACTIVITY_DESCRIPTIONS.items()],
-        }})
+        },
+        # The front reads lapse 2 and 3 of the approved request without a guard: without
+        # them the yearbook page of the PECA never renders.
+        'lapse2': {'activities': []},
+        'lapse3': {'activities': []},
+        })
     approve_yearbook_request(api, str(pending.id))
     api.patch('/pecaprojects/{}/yearbook-download'.format(peca_id),
               {'yearbookDownloadEnabled': True})

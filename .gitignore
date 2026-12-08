@@ -26,3 +26,4 @@ resources/images/schools/
 .coverage
 htmlcov/
 .env
+.env.prod

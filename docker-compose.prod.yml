@@ -1,0 +1,52 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: prod.Dockerfile
+    image: amblema-backend:prod
+    container_name: amblema_${INSTANCE:-production}_back
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${BACK_PORT:-5000}:5000"
+    environment:
+      INSTANCE: ${INSTANCE:-production}
+      DB_URL: ${DB_URL}
+      SERVER_URL: ${SERVER_URL}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      SMTP_USERNAME: ${SMTP_USERNAME}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      SMTP_FROM: ${SMTP_FROM}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      GMAIL_CLIENT_ID: ${GMAIL_CLIENT_ID}
+      GMAIL_CLIENT_SECRET: ${GMAIL_CLIENT_SECRET}
+      GMAIL_REFRESH_TOKEN: ${GMAIL_REFRESH_TOKEN}
+      GMAIL_FROM: ${GMAIL_FROM}
+      GMAIL_FROM_NAME: ${GMAIL_FROM_NAME}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-4}
+      GUNICORN_THREADS: ${GUNICORN_THREADS:-2}
+      GUNICORN_TIMEOUT: ${GUNICORN_TIMEOUT:-180}
+    volumes:
+      - ${BACKEND_IMAGES_DIR:-./resources/images}:/home/resources/images
+      - ${BACKEND_FILES_DIR:-./resources/files}:/home/resources/files
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/states', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    networks:
+      - back_network
+      - db_network
+
+networks:
+  back_network:
+    driver: bridge
+  db_network:
+    external: true
+    name: ${DB_NETWORK:-amblema_db_network}

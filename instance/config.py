@@ -63,7 +63,7 @@ class StagingConfig(Config):
 
 class ProductionConfig(Config):
     """Configurations for Production."""
-    DEBUG = True
+    DEBUG = False
     TESTING = False
     JWT_COOKIE_SECURE = True
 

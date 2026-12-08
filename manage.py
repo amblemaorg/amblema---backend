@@ -60,6 +60,12 @@ def refresh_home_page_counts():
     from app.helpers.utilities_helpers import refresh_home_statistics
     refresh_home_statistics()
 
+
+@manager.command
+def seed_web_hero_defaults():
+    from app.helpers.web_hero_defaults import ensure_web_hero_defaults
+    return ensure_web_hero_defaults()
+
 @manager.command
 def create_entity_actions():
     from app.helpers.handler_seeds import create_entities

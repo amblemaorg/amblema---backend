@@ -261,7 +261,7 @@ class VademecumPasswordTest(VademecumSessionBase):
                       self.sendEmail.call_args[0][0])
         token = self.link_token()
         res = self.request("POST", "/vademecum/auth/reset-password",
-                           {"token": token, "password": "nueva-clave"})
+                           {"token": token, "password": "nueva-clave1"})
         self.assertEqual(res.status_code, 200)
         newToken = res.get_json()["accessToken"]
         self.assertEqual(self.request("GET", "/vademecum/me",
@@ -269,9 +269,9 @@ class VademecumPasswordTest(VademecumSessionBase):
         self.assertEqual(self.request("POST", "/vademecum/auth/refresh",
                                       token=oldTokens["refreshToken"]).status_code, 401)
         self.assertEqual(self.request("GET", "/vademecum/me", token=newToken).status_code, 200)
-        self.assertEqual(self.login(password="nueva-clave").status_code, 200)
+        self.assertEqual(self.login(password="nueva-clave1").status_code, 200)
         again = self.request("POST", "/vademecum/auth/reset-password",
-                             {"token": token, "password": "otra-clave"})
+                             {"token": token, "password": "otra-clave2"})
         self.assertEqual(again.get_json()["token"][0]["status"], "104")
 
     def test_expired_reset_link_is_rejected(self):
@@ -281,7 +281,7 @@ class VademecumPasswordTest(VademecumSessionBase):
         account.passwordReset.expiresAt = datetime.utcnow() - timedelta(seconds=1)
         account.save()
         res = self.request("POST", "/vademecum/auth/reset-password",
-                           {"token": self.link_token(), "password": "nueva-clave"})
+                           {"token": self.link_token(), "password": "nueva-clave1"})
         self.assertEqual(res.get_json()["token"][0]["status"], "104")
 
     def test_forgot_password_on_pending_account_resends_activation(self):
@@ -294,14 +294,21 @@ class VademecumPasswordTest(VademecumSessionBase):
         token = self.login().get_json()["accessToken"]
         self.assertEqual(self.request("PUT", "/vademecum/me/password", {}, token).status_code, 400)
         bad = self.request("PUT", "/vademecum/me/password",
-                           {"currentPassword": "mala", "newPassword": "nueva-clave"}, token)
+                           {"currentPassword": "mala", "newPassword": "nueva-clave1"}, token)
         self.assertEqual(bad.get_json()["currentPassword"][0]["status"], "103")
         res = self.request("PUT", "/vademecum/me/password",
-                           {"currentPassword": PASSWORD, "newPassword": "nueva-clave"}, token)
+                           {"currentPassword": PASSWORD, "newPassword": " nueva-clave1 "}, token)
         self.assertEqual(res.status_code, 200)
+        newToken = res.get_json()["accessToken"]
         self.assertEqual(self.request("GET", "/vademecum/me", token=token).status_code, 401)
-        self.assertEqual(self.request("GET", "/vademecum/me",
-                                      token=res.get_json()["accessToken"]).status_code, 200)
+        self.assertEqual(self.request("GET", "/vademecum/me", token=newToken).status_code, 200)
+        # currentPassword y newPassword preservan espacios sin .strip()
+        self.assertEqual(self.login(password="nueva-clave1").status_code, 400)
+        self.assertEqual(self.login(password=" nueva-clave1 ").status_code, 200)
+        again = self.request("PUT", "/vademecum/me/password",
+                             {"currentPassword": " nueva-clave1 ", "newPassword": "otra-clave2"},
+                             newToken)
+        self.assertEqual(again.status_code, 200)
 
 
 class VademecumMeTest(VademecumSessionBase):

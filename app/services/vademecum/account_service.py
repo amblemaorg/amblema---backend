@@ -10,6 +10,7 @@ verificado.
 from datetime import datetime, timedelta
 
 from flask import current_app
+from markupsafe import escape
 from marshmallow import ValidationError
 from mongoengine import NotUniqueError
 
@@ -55,12 +56,13 @@ def web_link(path, token):
 
 def send_account_email(account, subject, intro, buttonText, link, hours):
     """Envía el correo; un fallo se registra y no rompe el flujo (se puede reenviar)."""
-    name = account.firstName or ""
+    name = account.firstName or u""
     html = (u"<p>Hola {name},</p><p>{intro}</p>"
             u"<p><a href=\"{link}\">{button}</a></p>"
             u"<p>El enlace vence en {hours} horas. Si no fuiste tú, ignora este correo.</p>"
-            u"<p>Vademécum AmbLeMa</p>").format(name=name, intro=intro, link=link,
-                                               button=buttonText, hours=hours)
+            u"<p>Vademécum AmbLeMa</p>").format(
+                name=escape(name), intro=escape(intro), link=escape(link),
+                button=escape(buttonText), hours=escape(hours))
     text = (u"Hola {name},\n\n{intro}\n\n{link}\n\nEl enlace vence en {hours} horas. "
             u"Si no fuiste tú, ignora este correo.\n\nVademécum AmbLeMa").format(
                 name=name, intro=intro, link=link, hours=hours)

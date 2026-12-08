@@ -16,7 +16,13 @@ class VademecumAccessRequest(Document):
     lastName = fields.StringField(required=True)
     cardId = fields.StringField(null=True)
     phone = fields.StringField(null=True)
+    gender = fields.StringField(null=True)
     institution = fields.StringField(required=True)  # texto libre, solo de referencia
+    role = fields.StringField(null=True)
+    studentCount = fields.IntField(null=True)
+    state = fields.StringField(null=True)
+    municipality = fields.StringField(null=True)
+    classroomNotes = fields.StringField(null=True)
     schoolYear = fields.ReferenceField("SchoolYear", required=True)
     status = fields.StringField(choices=REQUEST_STATUSES, default="pending")
     rejectionReason = fields.StringField(null=True)

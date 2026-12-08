@@ -94,7 +94,7 @@ class VademecumRegisterTest(unittest.TestCase):
 
     def test_active_account_answers_account_exists(self):
         self.register()
-        self.post("verify-email", {"token": self.link_token(), "password": "clave-segura"})
+        self.post("verify-email", {"token": self.link_token(), "password": "clave-segura1"})
         self.assertEqual(self.register().get_json(), {"result": "account_exists"})
 
     def test_missing_fields_use_current_error_format(self):
@@ -139,7 +139,7 @@ class VademecumRegisterTest(unittest.TestCase):
 
     def test_verify_email_activates_account_and_returns_session(self):
         self.register()
-        res = self.post("verify-email", {"token": self.link_token(), "password": "clave-segura"})
+        res = self.post("verify-email", {"token": self.link_token(), "password": "clave-segura1"})
         self.assertEqual(res.status_code, 200)
         body = res.get_json()
         self.assertTrue(body["accessToken"] and body["refreshToken"])
@@ -147,17 +147,17 @@ class VademecumRegisterTest(unittest.TestCase):
         self.assertTrue(body["account"]["emailVerifiedAt"].endswith("Z"))
         account = self.account()
         self.assertEqual(account.status, "1")
-        self.assertTrue(account.password_is_valid("clave-segura"))
+        self.assertTrue(account.password_is_valid("clave-segura1"))
         self.assertIsNotNone(account.emailVerification.usedAt)
 
     def test_verification_link_works_only_once(self):
         self.register()
         token = self.link_token()
-        self.post("verify-email", {"token": token, "password": "clave-segura"})
-        res = self.post("verify-email", {"token": token, "password": "otra-clave"})
+        self.post("verify-email", {"token": token, "password": "clave-segura1"})
+        res = self.post("verify-email", {"token": token, "password": "otra-clave2"})
         self.assertEqual(res.status_code, 400)
         self.assertEqual(res.get_json()["token"][0]["status"], "104")
-        self.assertTrue(self.account().password_is_valid("clave-segura"))
+        self.assertTrue(self.account().password_is_valid("clave-segura1"))
 
     def test_expired_or_unknown_link_is_rejected(self):
         self.register()
@@ -166,7 +166,7 @@ class VademecumRegisterTest(unittest.TestCase):
         account.emailVerification.expiresAt = datetime.utcnow() - timedelta(seconds=1)
         account.save()
         for value in (token, "inventado"):
-            res = self.post("verify-email", {"token": value, "password": "clave-segura"})
+            res = self.post("verify-email", {"token": value, "password": "clave-segura1"})
             self.assertEqual(res.get_json()["token"][0]["status"], "104")
         self.assertEqual(self.account().status, "pending")
 
@@ -175,6 +175,14 @@ class VademecumRegisterTest(unittest.TestCase):
         res = self.post("verify-email", {"token": self.link_token(), "password": "corta"})
         self.assertEqual(res.status_code, 400)
         self.assertEqual(res.get_json()["password"][0]["status"], "13")
+
+    def test_weak_password_without_letters_or_numbers_is_rejected(self):
+        self.register()
+        token = self.link_token()
+        for weak in ("sololetras", "12345678", "        "):
+            res = self.post("verify-email", {"token": token, "password": weak})
+            self.assertEqual(res.status_code, 400)
+            self.assertIn("password", res.get_json())
 
     # --- Reenvío ---
 
@@ -199,7 +207,7 @@ class VademecumRegisterTest(unittest.TestCase):
         self.post("resend-verification", {"email": "Maria.Perez@gmail.com"})
         self.assertEqual(self.sendEmail.call_count, 2)
         self.assertNotEqual(self.link_token(), firstToken)
-        res = self.post("verify-email", {"token": firstToken, "password": "clave-segura"})
+        res = self.post("verify-email", {"token": firstToken, "password": "clave-segura1"})
         self.assertEqual(res.status_code, 400)  # el enlace anterior ya no vale
 
 

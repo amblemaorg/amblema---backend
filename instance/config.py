@@ -5,10 +5,47 @@ import os
 from datetime import timedelta
 
 
+def _normalize_origin(origin):
+    if not origin:
+        return None
+    cleaned = origin.strip().rstrip('/')
+    return cleaned or None
+
+
+def parse_cors_origins(value, default='*'):
+    """Convierte CORS_ORIGINS (lista separada por comas) en formato Flask-Cors."""
+    if not value:
+        return default
+    items = []
+    for raw in value.split(','):
+        cleaned = _normalize_origin(raw)
+        if cleaned and cleaned not in items:
+            items.append(cleaned)
+    if not items:
+        return default
+    if items == ['*']:
+        return '*'
+    return items
+
+
+def _default_production_cors_origins():
+    origins = [
+        'https://amblema.org',
+        'https://www.amblema.org',
+        'https://vademecum.amblema.org',
+    ]
+    for env_name in ('WEB_URL', 'VADEMECUM_WEB_URL'):
+        candidate = _normalize_origin(os.getenv(env_name))
+        if candidate and candidate not in origins:
+            origins.append(candidate)
+    return origins
+
+
 class Config(object):
     """Parent configuration class."""
-    DEBUG = True
+    DEBUG = False
     CSRF_ENABLED = True
+    CORS_ORIGINS = parse_cors_origins(os.getenv('CORS_ORIGINS'), '*')
     MONGODB_SETTINGS = {
         'host': os.getenv('DB_URL')
     }
@@ -79,25 +116,30 @@ class DevelopmentConfig(Config):
 
 
 class QaConfig(Config):
-    """Configurations for Staging."""
-    DEBUG = True
+    """Configurations for QA."""
+    DEBUG = False
 
 
 class StagingConfig(Config):
     """Configurations for Staging."""
-    DEBUG = True
+    DEBUG = False
 
 
 class ProductionConfig(Config):
     """Configurations for Production."""
-    DEBUG = True
+    DEBUG = False
     TESTING = False
     JWT_COOKIE_SECURE = True
     WEB_URL = os.getenv('WEB_URL') or 'https://amblema.org'
+    CORS_ORIGINS = parse_cors_origins(
+        os.getenv('CORS_ORIGINS'),
+        _default_production_cors_origins()
+    )
+
 
 class SupportConfig(Config):
     """Configurations for Support."""
-    DEBUG = True
+    DEBUG = False
 
 app_config = {
     'testing': TestingConfig,

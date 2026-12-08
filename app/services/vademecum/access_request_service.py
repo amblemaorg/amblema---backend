@@ -12,6 +12,7 @@ import re
 from datetime import datetime
 
 from flask import current_app
+from markupsafe import escape
 from marshmallow import ValidationError
 from mongoengine.errors import NotUniqueError
 
@@ -56,7 +57,13 @@ def request_dict(accessRequest, years=None, users=None):
         "id": str(accessRequest.id),
         "firstName": accessRequest.firstName, "lastName": accessRequest.lastName,
         "email": accessRequest.email, "cardId": accessRequest.cardId,
-        "phone": accessRequest.phone, "institution": accessRequest.institution,
+        "phone": accessRequest.phone, "gender": accessRequest.gender,
+        "institution": accessRequest.institution,
+        "role": accessRequest.role,
+        "studentCount": accessRequest.studentCount,
+        "state": accessRequest.state,
+        "municipality": accessRequest.municipality,
+        "classroomNotes": accessRequest.classroomNotes,
         "schoolYear": _year_ref(year),
         "status": accessRequest.status, "rejectionReason": accessRequest.rejectionReason,
         "reviewedBy": _user_ref(reviewer),
@@ -126,7 +133,8 @@ def _authorization_context(records):
 def notify(email, firstName, subject, paragraphs):
     """Correo sin enlace de token; un fallo se registra y no rompe la revisión."""
     html = u"<p>Hola {},</p>{}<p>Vademécum AmbLeMa</p>".format(
-        firstName or u"", u"".join(u"<p>{}</p>".format(p) for p in paragraphs))
+        escape(firstName or u""),
+        u"".join(u"<p>{}</p>".format(escape(p)) for p in paragraphs))
     text = u"Hola {},\n\n{}\n\nVademécum AmbLeMa".format(firstName or u"",
                                                          u"\n\n".join(paragraphs))
     try:
@@ -169,7 +177,14 @@ class AccessRequestService(object):
         accessRequest = VademecumAccessRequest(
             email=email, firstName=data["firstName"], lastName=data["lastName"],
             cardId=data["cardId"] or None, phone=data["phone"] or None,
-            institution=data["institution"], schoolYear=schoolYear)
+            gender=data["gender"] or None,
+            institution=data["institution"],
+            role=data["role"] or None,
+            studentCount=data["studentCount"],
+            state=data["state"] or None,
+            municipality=data["municipality"] or None,
+            classroomNotes=data["classroomNotes"] or None,
+            schoolYear=schoolYear)
         try:
             accessRequest.save()
         except NotUniqueError:  # ya hay una pendiente de ese email en el año

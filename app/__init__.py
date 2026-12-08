@@ -206,7 +206,11 @@ def create_app(config_instance):
         assert_testing_database(app.config["MONGODB_SETTINGS"].get("host"))
     db.init_app(app)
     # Aditivo: la web de Vademécum lee estos encabezados de la descarga (GES-03 7)
-    CORS(app, expose_headers=["X-Vademecum-Download-Id", "X-Vademecum-Redownload"])
+    CORS(
+        app,
+        origins=app.config.get("CORS_ORIGINS", "*"),
+        expose_headers=["X-Vademecum-Download-Id", "X-Vademecum-Redownload"],
+    )
     jwt = JWTManager(app)
     compress.init_app(app)
 

@@ -61,6 +61,26 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
         self.assertIsNone(stored.account)
         self.assertEqual(VademecumTeacherAccount.objects.count(), 0)
 
+    def test_request_stores_extended_profile_fields(self):
+        res = self.request_access(
+            gender="Femenino",
+            role="Docente de aula",
+            studentCount=32,
+            state="Miranda",
+            municipality="Chacao",
+            classroomNotes=u"Trabajo con 3.º grado en lectura comprensiva.",
+        )
+        self.assertEqual(res.status_code, 201, res.get_data(as_text=True))
+        records = self.bo("GET", "/access-requests?status=pending").get_json()["records"]
+        self.assertEqual(len(records), 1)
+        rec = records[0]
+        self.assertEqual(rec["gender"], "Femenino")
+        self.assertEqual(rec["role"], "Docente de aula")
+        self.assertEqual(rec["studentCount"], 32)
+        self.assertEqual(rec["state"], "Miranda")
+        self.assertEqual(rec["municipality"], "Chacao")
+        self.assertEqual(rec["classroomNotes"], u"Trabajo con 3.º grado en lectura comprensiva.")
+
     def test_request_validation(self):
         res = self.request_access(firstName="", institution="", email="x")
         self.assertEqual(res.status_code, 400)
@@ -100,8 +120,9 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
         self.assertIsNone(body["records"][0]["reviewedBy"])
         self.assertEqual(set(body["records"][0]),
                          {"id", "firstName", "lastName", "email", "cardId", "phone",
-                          "institution", "schoolYear", "status", "rejectionReason",
-                          "reviewedBy", "reviewedAt", "createdAt"})
+                          "gender", "institution", "role", "studentCount", "state",
+                          "municipality", "classroomNotes", "schoolYear", "status",
+                          "rejectionReason", "reviewedBy", "reviewedAt", "createdAt"})
         found = self.bo("GET", "/access-requests?q=v-999").get_json()["records"]
         self.assertEqual([r["email"] for r in found], ["ana@test.com"])
         self.assertEqual(

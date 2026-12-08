@@ -57,6 +57,37 @@ WEB_POST_TITLES = [
 ]
 WEB_QUILL2_POST_TITLE = WEB_POST_TITLES[1]
 
+# Approved yearbook (only seeded with --with-yearbook). The front E2E suite copies the text
+# constants, so change them together with e2e-playwright/tests/data.ts.
+YEARBOOK_ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                   'seed_assets', 'yearbook')
+YEARBOOK_HISTORICAL_REVIEW = (
+    'La U.E. Los Samanes de prueba se fundó hace décadas a la sombra de un samán centenario. '
+    'Este texto es sintético y solo sirve para las pruebas.')
+YEARBOOK_SPONSOR_CONTENT = 'Padrino de prueba: apoya la escuela con materiales de lectura.'
+YEARBOOK_COORDINATOR_CONTENT = 'Coordinador de prueba: acompaña a la escuela durante el año.'
+YEARBOOK_SCHOOL_CONTENT = 'Escuela de prueba: tres secciones que aprenden entre samanes.'
+YEARBOOK_GROUP_PHOTO_CONTENT = 'Foto de grupo de prueba de toda la escuela.'
+YEARBOOK_READING_ANALYSIS = 'Análisis de lectura del amblemario QA'
+YEARBOOK_MATH_ANALYSIS = 'Análisis de matemática del amblemario QA'
+YEARBOOK_LOGIC_ANALYSIS = 'Análisis de lógica del amblemario QA'
+# Lapse 1 activities with yearbook content, keyed by the name the yearbook shows. Each one
+# has a description and these images (files of seed_assets/yearbook). ``initialWorkshop``
+# and ``olympics`` are standard activities (``olympics`` is the math olympics, the id the
+# yearbook uses for it); the third one is the custom activity of create_custom_activity.
+YEARBOOK_ACTIVITY_DESCRIPTIONS = {
+    'Taller inicial': 'Descripción del taller inicial del amblemario QA.',
+    'Olimpíada Recreativas de Matemática': 'Descripción de la olimpíada de matemática del amblemario QA.',
+    'Huerto escolar': 'Descripción del huerto escolar del amblemario QA.',
+}
+YEARBOOK_ACTIVITY_IMAGES = {
+    'Taller inicial': ['activity1'],
+    'Olimpíada Recreativas de Matemática': ['activity2', 'activity3'],
+    'Huerto escolar': ['activity4'],
+}
+# Lapse 1 diagnostics of the second section's students (same tuple layout as DIAGNOSTICS).
+SECOND_SECTION_DIAGNOSTICS = [(35, 10, 6), (48, 16, 10), (55, 22, 12)]
+
 
 def qa_email(local_part: str) -> str:
     """
@@ -445,6 +476,18 @@ class ApiClient(object):
                               content_type='application/json')
         return self._check('PUT', url, res)
 
+    def patch(self, url: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        PATCH a JSON payload and fail loudly on any non-2xx response.
+
+        :param url: API path.
+        :param payload: JSON body.
+        :return: Decoded JSON response.
+        """
+        res = self.client.patch(url, data=json.dumps(payload), headers=self.headers,
+                                content_type='application/json')
+        return self._check('PATCH', url, res)
+
     def post_multipart(self, url: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         """
         POST a multipart form (file uploads) and fail loudly on any non-2xx response.
@@ -554,7 +597,8 @@ DIAGNOSTIC_DATE = datetime(2026, 10, 15, 12, 0)
 
 
 def record_diagnostics(api: 'ApiClient', peca_id: str, section_id: str,
-                       student_ids: List[str]) -> None:
+                       student_ids: List[str],
+                       results: Optional[List[Tuple[int, int, int]]] = None) -> None:
     """
     Record lapse 1 reading and math diagnostics for the first students of a section, so the
     diagnostics report and the yearbook have results.
@@ -563,10 +607,12 @@ def record_diagnostics(api: 'ApiClient', peca_id: str, section_id: str,
     :param peca_id: PECA project id.
     :param section_id: Section of the students.
     :param student_ids: Student ids of that section, in creation order.
+    :param results: ``(wordsPerMin, multiplicationsPerMin, operationsPerMin)`` per student;
+        defaults to :data:`DIAGNOSTICS`.
     """
     from app.models.peca_project_model import PecaProject
 
-    for student_id, (words, multiplications, operations) in zip(student_ids, DIAGNOSTICS):
+    for student_id, (words, multiplications, operations) in zip(student_ids, results or DIAGNOSTICS):
         base = '/pecaprojects/diagnostics/{{}}/1/{}/{}/{}'.format(peca_id, section_id, student_id)
         api.post(base.format('reading'), {'wordsPerMin': words})
         api.post(base.format('math'), {'multiplicationsPerMin': multiplications,
@@ -738,18 +784,39 @@ def create_requests(app: Any, projects: Dict[str, Any], actors: Dict[str, List[A
     print('Requests: 3 contact, 3 find, 2 step approvals (+ AmbLeMa confirmations)')
 
 
-def web_image(name: str) -> str:
+def data_uri(directory: str, name: str) -> str:
     """
-    Read a generated PNG from ``scripts/seed_assets/webcontent`` as a data URI, the
-    same format the backoffice sends when an image is uploaded.
+    Read a PNG asset as a data URI, the same format the backoffice and the front send when
+    an image is uploaded.
 
-    :param name: File name without extension (``green``, ``blue``, ``orange``, ``purple``).
+    :param directory: Folder that holds the asset.
+    :param name: File name without extension.
     :return: ``data:image/png;base64,...`` string.
     """
     import base64
 
-    with open(os.path.join(WEB_ASSETS_DIR, name + '.png'), 'rb') as image_file:
+    with open(os.path.join(directory, name + '.png'), 'rb') as image_file:
         return 'data:image/png;base64,' + base64.b64encode(image_file.read()).decode('ascii')
+
+
+def web_image(name: str) -> str:
+    """
+    Read a generated PNG from ``scripts/seed_assets/webcontent`` as a data URI.
+
+    :param name: File name without extension (``green``, ``blue``, ``orange``, ``purple``).
+    :return: ``data:image/png;base64,...`` string.
+    """
+    return data_uri(WEB_ASSETS_DIR, name)
+
+
+def yearbook_image(name: str) -> str:
+    """
+    Read a generated PNG from ``scripts/seed_assets/yearbook`` as a data URI.
+
+    :param name: File name without extension (``historical``, ``section1``, ``activity1``...).
+    :return: ``data:image/png;base64,...`` string.
+    """
+    return data_uri(YEARBOOK_ASSETS_DIR, name)
 
 
 def store_sponsor_logo(name: str, file_name: str) -> str:
@@ -918,6 +985,145 @@ def create_web_content(app: Any, projects: Dict[str, Any]) -> None:
         len(WEB_POST_TITLES), school['slug'], len(listing['records'])))
 
 
+def approve_yearbook_request(api: 'ApiClient', request_id: str) -> None:
+    """
+    Approve a yearbook request as the superadmin, with the same call as "Validar información"
+    in the backoffice. The model hook copies the data into the PECA yearbook.
+
+    :param api: Authenticated API client (superadmin).
+    :param request_id: Id of the ``RequestContentApproval`` of type ``"7"``.
+    """
+    api.put('/requestscontentapproval/{}'.format(request_id), {'status': '2'})
+
+
+def create_yearbook(app: Any, project: Any) -> None:
+    """
+    Complete the pending yearbook request of a project (the one :func:`request_yearbook`
+    created) with images and texts, approve it, enable the yearbook download and record
+    diagnostics for the second section, so the yearbook and its PDF have more than one
+    section with tables. Everything goes through the API.
+
+    :param app: Flask application.
+    :param project: Project with an active PECA and a pending yearbook request.
+    """
+    from app.models.peca_project_model import PecaProject
+    from app.models.request_content_approval_model import RequestContentApproval
+
+    api = ApiClient(app)
+    peca_id = str(project.schoolYears[-1].pecaId)
+    peca = PecaProject.objects(id=peca_id).first()
+    pending = RequestContentApproval.objects(
+        project__id=peca.project.id, type='7', status='1', isDeleted=False).first()
+    if not pending:
+        sys.exit('No pending yearbook request for PECA {}'.format(peca_id))
+
+    sections = sorted(peca.school.sections.filter(isDeleted=False),
+                      key=lambda section: (section.grade, section.name))
+    custom = [activity for activity in peca.lapse1.activities
+              if activity.name == 'Huerto escolar']
+    if not custom:
+        sys.exit('Custom activity "Huerto escolar" not found in lapse 1')
+    activity_ids = {'Taller inicial': 'initialWorkshop',
+                    'Olimpíada Recreativas de Matemática': 'olympics',
+                    'Huerto escolar': str(custom[0].id)}
+
+    def entity(name: str, image: str, content: str) -> Dict[str, Any]:
+        """
+        Build a yearbook entity (historical review, sponsor, school or coordinator).
+
+        :param name: Entity title.
+        :param image: Asset name in ``seed_assets/yearbook``.
+        :param content: Entity text.
+        :return: Payload fragment.
+        """
+        return {'name': name, 'image': yearbook_image(image), 'content': content}
+
+    api.post('/pecaprojects/yearbook/{}?userId={}'.format(peca_id, project.coordinator.pk), {
+        'requestId': str(pending.id),
+        'historicalReview': entity('Reseña histórica', 'historical',
+                                   YEARBOOK_HISTORICAL_REVIEW),
+        'sponsor': entity('Padrino', 'sponsor', YEARBOOK_SPONSOR_CONTENT),
+        'school': entity('Escuela', 'school', YEARBOOK_SCHOOL_CONTENT),
+        'coordinator': entity('Coordinador', 'coordinator', YEARBOOK_COORDINATOR_CONTENT),
+        'groupPhoto': {'name': 'Foto de grupo', 'image': yearbook_image('group'),
+                       'content': YEARBOOK_GROUP_PHOTO_CONTENT, 'groupedSections': []},
+        'sections': [{'id': str(section.id), 'image': yearbook_image('section{}'.format(index))}
+                     for index, section in enumerate(sections, 1)],
+        'lapse1': {
+            'readingDiagnosticAnalysis': '<p>{}</p>'.format(YEARBOOK_READING_ANALYSIS),
+            'mathDiagnosticAnalysis': '<p>{}</p>'.format(YEARBOOK_MATH_ANALYSIS),
+            'logicDiagnosticAnalysis': '<p>{}</p>'.format(YEARBOOK_LOGIC_ANALYSIS),
+            'activities': [
+                {'id': activity_ids[name], 'name': name, 'description': description,
+                 'images': [yearbook_image(image) for image in YEARBOOK_ACTIVITY_IMAGES[name]]}
+                for name, description in YEARBOOK_ACTIVITY_DESCRIPTIONS.items()],
+        }})
+    approve_yearbook_request(api, str(pending.id))
+    api.patch('/pecaprojects/{}/yearbook-download'.format(peca_id),
+              {'yearbookDownloadEnabled': True})
+
+    second_section = sections[1]
+    record_diagnostics(api, peca_id, str(second_section.id),
+                       [str(student.id) for student in second_section.students][:3],
+                       SECOND_SECTION_DIAGNOSTICS)
+
+    detail = api.client.get('/pecaprojects/{}'.format(peca_id), headers=api.headers).get_json()
+    history = detail['yearbook']['approvalHistory']
+    if detail['yearbook']['isInApproval'] or not history or history[-1]['status'] != '2':
+        sys.exit('The seeded yearbook was not approved: {}'.format(detail['yearbook']))
+    print('Yearbook: approved with images ({}), download enabled, diagnostics in section 2'
+          .format(project.school.name))
+
+
+def approve_pending_yearbooks(app: Any) -> int:
+    """
+    Approve every pending yearbook request (type ``"7"``, status ``"1"``) as the superadmin.
+    Used by the front E2E suite instead of starting the backoffice.
+
+    :param app: Flask application.
+    :return: Number of requests approved.
+    """
+    from app.models.request_content_approval_model import RequestContentApproval
+
+    api = ApiClient(app)
+    pending = RequestContentApproval.objects(type='7', status='1', isDeleted=False)
+    request_ids = [str(request.id) for request in pending]
+    for request_id in request_ids:
+        approve_yearbook_request(api, request_id)
+    return len(request_ids)
+
+
+def clean_upload_folders(db_name: str) -> None:
+    """
+    Delete the upload folders of the school years in the QA database, so uploads made by the
+    E2E suites do not pile up between runs. The development database shares
+    ``resources/``, so only the folders named after a school year id of ``db_name`` go.
+
+    :param db_name: QA database name; must end with ``_qa``.
+    """
+    import re
+    import shutil
+
+    from mongoengine.connection import get_connection
+
+    from resources.files import files_path
+    from resources.images import path_images
+
+    if not db_name.endswith(QA_DB_SUFFIX):
+        sys.exit('Refusing to touch "{}".'.format(db_name))
+    removed = 0
+    for document in get_connection()[db_name]['school_years'].find({}, {'_id': 1}):
+        school_year_id = str(document['_id'])
+        if not re.fullmatch(r'[0-9a-f]{24}', school_year_id):
+            continue
+        for root in (path_images, files_path):
+            folder = os.path.join(root, 'school_years', school_year_id)
+            if os.path.isdir(folder):
+                shutil.rmtree(folder)
+                removed += 1
+    print('Removed {} upload folder(s) of the {} school years'.format(removed, db_name))
+
+
 def freeze_timestamps(db_name: str) -> None:
     """
     Replace every ``createdAt``/``updatedAt`` with fixed dates so screenshots are
@@ -999,13 +1205,29 @@ def main(argv: Optional[List[str]] = None) -> None:
     parser.add_argument('--with-webcontent', action='store_true',
                         help='also seed the public web content (home, about us, sponsors, '
                              'coordinators, blog posts) for the front E2E suite')
+    parser.add_argument('--with-yearbook', action='store_true',
+                        help='also complete and approve the yearbook of the first PECA, with '
+                             'images, and enable its download (requires --reset)')
+    parser.add_argument('--approve-yearbook', action='store_true',
+                        help='approve every pending yearbook request of an already seeded '
+                             'database and exit (incompatible with --reset)')
     args = parser.parse_args(argv)
+    if args.with_yearbook and not args.reset:
+        parser.error('--with-yearbook requires --reset')
+    if args.approve_yearbook and (args.reset or args.with_yearbook or args.with_webcontent):
+        parser.error('--approve-yearbook cannot be combined with other seed options')
 
     app = create_app(config_instance=os.getenv('INSTANCE', 'development'))
     app.app_context().push()
     db_name = assert_qa_database(app)
 
+    if args.approve_yearbook:
+        print('Approved {} yearbook request(s) in {}'.format(
+            approve_pending_yearbooks(app), db_name))
+        return
+
     if args.reset:
+        clean_upload_folders(db_name)
         reset_database(db_name)
 
     from app.models.user_model import User
@@ -1021,6 +1243,8 @@ def main(argv: Optional[List[str]] = None) -> None:
     create_training_progress(actors, modules)
     create_peca_content(app, projects['with_peca'], locations)
     create_custom_activity(app, projects['with_peca'][0])
+    if args.with_yearbook:
+        create_yearbook(app, projects['with_peca'][0])
     create_requests(app, projects, actors, locations)
     if args.with_webcontent:
         create_web_content(app, projects)

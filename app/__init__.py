@@ -4,7 +4,8 @@ import os
 
 from flask import Flask
 from flask_cors import CORS
-from flask_mongoengine import MongoEngine
+from mongoengine import Document, connect, disconnect_all
+from mongoengine.connection import get_db as mongoengine_get_db
 from flask_jwt_extended import JWTManager
 from flask_compress import Compress
 
@@ -180,7 +181,36 @@ from app.controllers.work_position_controller import (
 from app.controllers.peca_grade_controller import PecaGradeController
 from app.controllers.test_email_controller import TestEmailController
 
-db = MongoEngine()
+def _reset_document_collections(base_cls=Document):
+    for sub in base_cls.__subclasses__():
+        if '_collection' in sub.__dict__:
+            sub._collection = None
+        _reset_document_collections(sub)
+
+
+class MongoExtension(object):
+    """Ligero reemplazo de flask-mongoengine compatible con Python 3.12 y Flask 2+."""
+
+    def __init__(self):
+        self.connection = None
+        self._host = None
+
+    def init_app(self, app):
+        settings = dict(app.config.get('MONGODB_SETTINGS') or {})
+        host = settings.pop('host', None)
+        if self.connection is None or self._host != host:
+            if self.connection is not None:
+                disconnect_all()
+            self.connection = connect(host=host, **settings)
+            self._host = host
+        if app.config.get('TESTING'):
+            _reset_document_collections()
+
+    def get_db(self):
+        return mongoengine_get_db()
+
+
+db = MongoExtension()
 compress = Compress()
 
 

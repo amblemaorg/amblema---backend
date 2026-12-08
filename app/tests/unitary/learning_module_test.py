@@ -113,7 +113,7 @@ class LearningModuleUnitaryTestCase(unittest.TestCase):
         for i in range(57):
             largeName += "x"
         module = {
-            "images": [{"image": "http://someimage.png", "description": largeName}]
+            "images": [{"image": "http://example.com/someimage.png", "description": largeName}]
         }
         self.assertEqual(self.schema.validate(module)["images"],
                          {0: {'description': [{'status': '13', 'msg': 'Invalid length'}]}})

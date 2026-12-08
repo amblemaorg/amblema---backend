@@ -17,6 +17,7 @@ class Config(object):
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(days=1)
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=15)
     JWT_TOKEN_LOCATION = ['headers']
+    JWT_IDENTITY_CLAIM = 'identity'
     JWT_COOKIE_SECURE = False
     JWT_COOKIE_CSRF_PROTECT = False
     SMTP_USERNAME = os.getenv('SMTP_USERNAME')

@@ -6,8 +6,8 @@ from flask import jsonify, request
 from flask_restful import Resource, reqparse
 from flask.views import MethodView
 from flask_jwt_extended import (
-    create_access_token, create_refresh_token, get_jti, get_raw_jwt,
-    jwt_required, jwt_refresh_token_required, get_jwt_identity,
+    create_access_token, create_refresh_token, get_jti,
+    jwt_required, get_jwt_identity,
     set_access_cookies, set_refresh_cookies, decode_token)
 import copy
 
@@ -33,7 +33,7 @@ from app.helpers.handler_authorization import (
 class MeView(MethodView):
     """This class-based view handles user ."""
 
-    @jwt_required
+    @jwt_required()
     def get(self):
 
         try:
@@ -118,7 +118,7 @@ class LoginView(MethodView):
         except ValidationError as err:
             return err.normalized_messages(), 400
 
-    @jwt_required
+    @jwt_required()
     def delete(self):
         """ Endpoint for revoking the current users access token"""
 
@@ -127,7 +127,7 @@ class LoginView(MethodView):
 
 class TokenRefreshView(MethodView):
     """This class-based view handles user access token refresh."""
-    @jwt_refresh_token_required
+    @jwt_required(refresh=True)
     def post(self):
         current_user = get_jwt_identity()
         user = User.objects(id=current_user['id'], isDeleted=False).first()
@@ -137,7 +137,7 @@ class TokenRefreshView(MethodView):
         access_token = create_access_token(payloads['accessPayload'])
         return {'access_token': access_token}
 
-    @jwt_refresh_token_required
+    @jwt_required(refresh=True)
     def delete(self):
         """ Endpoint for revoking the current users access token"""
         return {"msg": "Refresh token revoked"}, 200

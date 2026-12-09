@@ -72,6 +72,7 @@ class Config(object):
     VADEMECUM_JWT_SECRET_KEY = os.getenv('VADEMECUM_JWT_SECRET_KEY')
     VADEMECUM_WEB_URL = os.getenv('VADEMECUM_WEB_URL', 'https://vademecum.amblema.org')
     RECAPTCHA_SECRET_KEY = os.getenv('RECAPTCHA_SECRET_KEY')
+    RECAPTCHA_MIN_SCORE = float(os.getenv('RECAPTCHA_MIN_SCORE', '0.5'))
     # Volumen persistente de PDF e imágenes de fichas. Nunca dentro de /resources: se sirve
     # público y las fichas se saltarían la regla de acceso. Por defecto, storage/vademecum
     # del proyecto (fuera de git); en producción, el volumen de INF-01 por variable.

@@ -5,7 +5,7 @@ from unittest import mock
 from flask import Flask
 from flask_cors import CORS
 
-from app.services.vademecum import access_request_service, account_service
+from app.services.vademecum import access_request_service, account_service, recaptcha_service
 
 from instance.config import (
     Config,
@@ -100,6 +100,22 @@ class ConfigSecurityTest(unittest.TestCase):
         self.assertNotIn('<a href="http://evil.test">', html)
         self.assertIn('&lt;a href=&#34;http://evil.test&#34;&gt;clic&lt;/a&gt;', html)
         self.assertIn('<b>Ana</b>', text)
+
+    def test_recaptcha_v3_score_validation(self):
+        app = Flask(__name__)
+        app.config['RECAPTCHA_SECRET_KEY'] = 'secret'
+        app.config['RECAPTCHA_MIN_SCORE'] = 0.5
+        with app.app_context():
+            with mock.patch.object(recaptcha_service.requests, 'post') as post_mock:
+                post_mock.return_value.json.return_value = {'success': True, 'score': 0.2}
+                self.assertFalse(recaptcha_service.recaptcha_is_valid('tok'))
+
+                post_mock.return_value.json.return_value = {'success': True, 'score': 0.7}
+                self.assertTrue(recaptcha_service.recaptcha_is_valid('tok'))
+
+                # Respuesta v2 sin score sigue siendo válida si success=True
+                post_mock.return_value.json.return_value = {'success': True}
+                self.assertTrue(recaptcha_service.recaptcha_is_valid('tok'))
 
 
 if __name__ == '__main__':

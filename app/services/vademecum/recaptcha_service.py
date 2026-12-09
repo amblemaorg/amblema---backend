@@ -18,7 +18,14 @@ def recaptcha_is_valid(token):
     try:
         response = requests.post(VERIFY_URL, data={"secret": secret, "response": token},
                                  timeout=TIMEOUT_SECONDS)
-        return bool(response.json().get("success"))
+        payload = response.json()
+        if not payload.get("success"):
+            return False
+        score = payload.get("score")
+        if score is not None:
+            min_score = float(current_app.config.get("RECAPTCHA_MIN_SCORE", 0.5))
+            return float(score) >= min_score
+        return True
     except Exception:  # red caída o respuesta inválida: se rechaza (falla cerrado)
         current_app.logger.exception("Vademecum: reCAPTCHA verification failed")
         return False

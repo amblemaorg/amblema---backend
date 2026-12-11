@@ -74,9 +74,15 @@ class SessionService(object):
             account.save()
             send_account_email(
                 account, u"Cambia tu contraseña del Vademécum AmbLeMa",
-                u"Recibimos una solicitud para cambiar tu contraseña. Abre este enlace:",
+                u"Recibimos una solicitud para restablecer la contraseña de tu cuenta en el "
+                u"Portal Vademécum AmbLeMa. Abre el siguiente botón para elegir una nueva:",
                 u"Cambiar mi contraseña", web_link(RESET_PASSWORD_PATH, raw),
-                int(token_service.PASSWORD_RESET_LIFETIME.total_seconds() // 3600))
+                int(token_service.PASSWORD_RESET_LIFETIME.total_seconds() // 3600),
+                badge=u"Recuperar acceso",
+                badgeTheme="matematica",
+                titlePrimary=u"Cambia tu contraseña",
+                titleHighlight=u"de acceso",
+                preheader=u"Recibimos una solicitud para cambiar tu contraseña del Portal Vademécum.")
         return {"msg": "ok"}, 200
 
     def reset_password(self, jsonData):

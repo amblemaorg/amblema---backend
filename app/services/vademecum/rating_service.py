@@ -229,24 +229,47 @@ class RatingService(object):
         sheetUrl = u"{}/ficha/{}".format(baseUrl, sheet.id) if baseUrl and sheet else None
 
         if status == "approved":
-            subject = u"Tu comentario en el Vademécum AmbLeMa fue publicado"
-            paragraphs = [
-                u"¡Gracias por compartir tu experiencia! Tu comentario en la ficha {} fue aprobado y ya es visible para otros docentes.".format(
-                    sheetLabel),
-            ]
-            if sheetUrl:
-                paragraphs.append(u"Puedes verla aquí: {}".format(sheetUrl))
+            notify(
+                account.email,
+                account.firstName,
+                u"Tu comentario en el Vademécum AmbLeMa fue publicado",
+                [
+                    u"¡Gracias por compartir tu experiencia en el aula! Tu comentario fue aprobado "
+                    u"y ya ayuda a otros docentes de la red AmbLeMa a elegir y aplicar mejor esta ficha."
+                ],
+                badge=u"Comentario publicado",
+                badgeTheme="ambiente",
+                titlePrimary=u"¡Tu comentario ya es",
+                titleHighlight=u"visible en el portal!",
+                preheader=u"Gracias por compartir tu experiencia con otros docentes de la red AmbLeMa.",
+                callout={
+                    "theme": "ambiente",
+                    "label": u"Ficha comentada",
+                    "body": sheetLabel,
+                },
+                cta={"label": u"Ver ficha en el portal", "url": sheetUrl} if sheetUrl else None,
+            )
         else:
-            subject = u"Actualización sobre tu comentario en el Vademécum AmbLeMa"
-            paragraphs = [
-                u"Tu comentario en la ficha {} no fue aprobado para publicación pública.".format(
-                    sheetLabel),
-                u"Si lo deseas, puedes entrar a la ficha y editarlo para enviarlo nuevamente a revisión.",
-            ]
-            if sheetUrl:
-                paragraphs.append(u"Abrir ficha: {}".format(sheetUrl))
-
-        notify(account.email, account.firstName, subject, paragraphs)
+            notify(
+                account.email,
+                account.firstName,
+                u"Actualización sobre tu comentario en el Vademécum AmbLeMa",
+                [
+                    u"Revisamos tu comentario y en esta ocasión no fue aprobado para publicación pública.",
+                    u"Si lo deseas, puedes entrar nuevamente a la ficha, editar tu comentario y enviarlo otra vez a revisión.",
+                ],
+                badge=u"Revisión de comentario",
+                badgeTheme="momentox",
+                titlePrimary=u"Actualización sobre",
+                titleHighlight=u"tu comentario",
+                preheader=u"Tu comentario puede editarse y enviarse nuevamente a revisión.",
+                callout={
+                    "theme": "momentox",
+                    "label": u"Ficha",
+                    "body": sheetLabel,
+                },
+                cta={"label": u"Abrir ficha para editar", "url": sheetUrl} if sheetUrl else None,
+            )
 
     # --- Utilidades ---
 

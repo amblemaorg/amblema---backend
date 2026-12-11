@@ -15,6 +15,7 @@ from marshmallow import ValidationError
 from mongoengine import NotUniqueError
 
 from app.helpers.handler_emails import send_email
+from app.services.vademecum.email_templates import render_vademecum_email
 from app.models.vademecum import VademecumTeacherAccount
 from app.models.vademecum.teacher_account_model import hash_token
 from app.schemas.vademecum.auth_schema import RegisterSchema, EmailSchema, TokenPasswordSchema
@@ -54,17 +55,46 @@ def web_link(path, token):
     return "{}{}?token={}".format(base, path, token)
 
 
-def send_account_email(account, subject, intro, buttonText, link, hours):
+def send_account_email(
+    account,
+    subject,
+    intro,
+    buttonText,
+    link,
+    hours,
+    badge=u"Portal Vademécum",
+    badgeTheme="ambiente",
+    titlePrimary=None,
+    titleHighlight=u"",
+    preheader=u"",
+):
     """Envía el correo; un fallo se registra y no rompe el flujo (se puede reenviar)."""
     name = account.firstName or u""
-    html = (u"<p>Hola {name},</p><p>{intro}</p>"
-            u"<p><a href=\"{link}\">{button}</a></p>"
-            u"<p>El enlace vence en {hours} horas. Si no fuiste tú, ignora este correo.</p>"
-            u"<p>Vademécum AmbLeMa</p>").format(
-                name=escape(name), intro=escape(intro), link=escape(link),
-                button=escape(buttonText), hours=escape(hours))
+    expiryNote = (
+        u"Por tu seguridad, este enlace vence en {} horas. "
+        u"Si venció cuando intentes abrirlo, podrás solicitar uno nuevo desde el portal."
+    ).format(hours)
+    footnote = u"Si no solicitaste esta acción, puedes ignorar este correo con tranquilidad."
+    html = render_vademecum_email(
+        subject=subject,
+        firstName=name,
+        paragraphs=[intro],
+        preheader=preheader or intro,
+        badge=badge,
+        badgeTheme=badgeTheme,
+        titlePrimary=titlePrimary or subject,
+        titleHighlight=titleHighlight,
+        callout={
+            "theme": badgeTheme,
+            "label": u"Vigencia del enlace",
+            "body": expiryNote,
+        },
+        cta={"label": buttonText, "url": link},
+        fallbackUrl=link,
+        footnote=footnote,
+    )
     text = (u"Hola {name},\n\n{intro}\n\n{link}\n\nEl enlace vence en {hours} horas. "
-            u"Si no fuiste tú, ignora este correo.\n\nVademécum AmbLeMa").format(
+            u"Si no fuiste tú, ignora este correo.\n\nFundación AmbLeMa · Portal Vademécum").format(
                 name=name, intro=intro, link=link, hours=hours)
     try:
         result = send_email(html, text, subject, account.email)
@@ -84,8 +114,14 @@ def send_verification(account):
     hours = int(token_service.VERIFICATION_LIFETIME.total_seconds() // 3600)
     return send_account_email(
         account, u"Activa tu cuenta del Vademécum AmbLeMa",
-        u"Para activar tu cuenta y crear tu contraseña, abre este enlace:",
-        u"Crear mi contraseña", web_link(VERIFY_EMAIL_PATH, raw), hours)
+        u"¡Te damos la bienvenida al Portal Vademécum de Fundación AmbLeMa! "
+        u"Para activar tu cuenta docente y crear tu contraseña de acceso, abre este enlace:",
+        u"Crear mi contraseña", web_link(VERIFY_EMAIL_PATH, raw), hours,
+        badge=u"Activación de cuenta",
+        badgeTheme="ambiente",
+        titlePrimary=u"Activa tu cuenta en el",
+        titleHighlight=u"Portal Vademécum",
+        preheader=u"Crea tu contraseña para comenzar a descargar las fichas pedagógicas.")
 
 
 def recently_sent(accountToken, lifetime):

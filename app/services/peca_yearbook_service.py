@@ -20,6 +20,9 @@ from app.models.request_content_approval_model import RequestContentApproval
 from app.helpers.handler_images import upload_image
 from resources.images import path_images
 from app.services.peca_project_service import PecaProjectService
+from app.services.yearbook_order_service import (
+    YearbookOrderService, DIAGNOSTIC_FIELD_MAP, normalize_html_description)
+from app.models.school_year_model import SchoolYear
 from app.models.peca_yearbook_grouped_section_model import PecaYearbookGroupedSection
 
 
@@ -35,14 +38,30 @@ class YearbookService():
             return image[len(server_url):]
         return image
 
-    def activity_changed(self, current, activity):
+    def activity_changed(self, current, activity, default_description=''):
         """Compares description and the images themselves (not only the count),
-        so replacing a photo or clearing the description is detected
+        so replacing a photo or clearing the description is detected.
+        If the PECA has no custom description and the submitted one matches the
+        school-year default, the description is treated as unchanged.
         """
         current_images = [self.normalize_image(img) for img in (current.images or [])]
         new_images = [self.normalize_image(img) for img in (activity.get("images") or [])]
-        return (current.description or '') != (activity.get("description") or '') \
-            or current_images != new_images
+        current_desc = normalize_html_description(current.description)
+        new_desc = normalize_html_description(activity.get("description"))
+        effective_desc = current_desc if current_desc else normalize_html_description(default_description)
+        return effective_desc != new_desc or current_images != new_images
+
+    def _prepare_activity_for_save(self, current, activity, default_description=''):
+        """Normaliza HTML vacio a '' y evita congelar la descripcion general si solo cambiaron imagenes."""
+        current_desc = normalize_html_description(current.description)
+        new_desc = normalize_html_description(activity.get("description"))
+        default_norm = normalize_html_description(default_description)
+        prepared = dict(activity)
+        if not new_desc:
+            prepared["description"] = ''
+        elif not current_desc and default_norm and new_desc == default_norm:
+            prepared["description"] = ''
+        return prepared
 
     def save(self, pecaId, userId, jsonData):
 
@@ -129,6 +148,10 @@ class YearbookService():
                 schema.validate(jsonData)
                 yearbook = peca.yearbook
                 data_save = {}
+                schoolYear = SchoolYear.objects(id=peca.schoolYear.id).only('pecaSetting').first()
+                default_descriptions = YearbookOrderService().getDescriptionsMap(
+                    schoolYear.pecaSetting if schoolYear else None)
+                diag_key_by_field = dict((v, k) for k, v in DIAGNOSTIC_FIELD_MAP.items())
                 
                 for field in jsonData.keys():
                     if field != "pecaId" and field != "userId" and field != "status" and field != "sections" and field !="requestId" and field!="comments":
@@ -176,62 +199,52 @@ class YearbookService():
                                     data_save[field]["groupedSectionsContent"] = content_list
                         elif field == "lapse1" or field == "lapse2" or field == "lapse3":
                             data_save[field] = {}
-                            if "readingDiagnosticAnalysis" in jsonData[field]:
-                                if yearbook[field]["readingDiagnosticAnalysis"] != jsonData[field]["readingDiagnosticAnalysis"]:
-                                    data_save[field]["readingDiagnosticAnalysis"] = jsonData[field]["readingDiagnosticAnalysis"]
-
-                            if "mathDiagnosticAnalysis" in jsonData[field]:
-                                if yearbook[field]["mathDiagnosticAnalysis"] != jsonData[field]["mathDiagnosticAnalysis"]:
-                                    data_save[field]["mathDiagnosticAnalysis"] = jsonData[field]["mathDiagnosticAnalysis"]
-                            
-                            if "logicDiagnosticAnalysis" in jsonData[field]:
-                                if yearbook[field]["logicDiagnosticAnalysis"] != jsonData[field]["logicDiagnosticAnalysis"]:
-                                    data_save[field]["logicDiagnosticAnalysis"] = jsonData[field]["logicDiagnosticAnalysis"]
-
-                            if "environmentalDiagnosticAnalysis" in jsonData[field]:
-                                if yearbook[field]["environmentalDiagnosticAnalysis"] != jsonData[field]["environmentalDiagnosticAnalysis"]:
-                                    data_save[field]["environmentalDiagnosticAnalysis"] = jsonData[field]["environmentalDiagnosticAnalysis"]
+                            lapse_num = field.replace("lapse", "")
+                            lapse_defaults = default_descriptions.get(lapse_num, {})
+                            for diag_field in (
+                                "readingDiagnosticAnalysis",
+                                "mathDiagnosticAnalysis",
+                                "logicDiagnosticAnalysis",
+                                "environmentalDiagnosticAnalysis",
+                            ):
+                                if diag_field in jsonData[field]:
+                                    diag_key = diag_key_by_field[diag_field]
+                                    current_val = normalize_html_description(yearbook[field][diag_field])
+                                    new_val = normalize_html_description(jsonData[field][diag_field])
+                                    default_val = normalize_html_description(lapse_defaults.get(diag_key, ''))
+                                    effective_val = current_val if current_val else default_val
+                                    if effective_val != new_val:
+                                        data_save[field][diag_field] = new_val
                             
                             if "diagnosticSummary" in jsonData[field]:
                                 data_save[field]["diagnosticSummary"] = jsonData[field]["diagnosticSummary"]
 
                             data_save[field]["activities"] = []
+                            standard_map = {
+                                'initialWorkshop': peca[field].initialWorkshop,
+                                'ambleCoins': peca[field].ambleCoins,
+                                'lapsePlanning': peca[field].lapsePlanning,
+                                'annualConvention': peca[field].annualConvention,
+                                'olympics': peca[field].olympics,
+                                'readingolympics': peca[field].readingOlympics,
+                                'specialActivity': peca[field].specialActivity,
+                            }
                             for activity in jsonData[field]['activities']:
+                                act_default = lapse_defaults.get(activity['id'], '')
                                 found = False
-                                if activity['id'] == 'initialWorkshop':
-                                    if self.activity_changed(peca[field].initialWorkshop.yearbook, activity):
-                                        data_save[field]["activities"].append(activity)
-                                        found = True
-                                elif activity['id'] == 'ambleCoins':
-                                    if self.activity_changed(peca[field].ambleCoins.yearbook, activity):
-                                        data_save[field]["activities"].append(activity)
-                                        found = True
-                                elif activity['id'] == 'lapsePlanning':
-                                    if self.activity_changed(peca[field].lapsePlanning.yearbook, activity):
-                                        data_save[field]["activities"].append(activity)
-                                        found = True
-                                elif activity['id'] == 'annualConvention':
-                                    if self.activity_changed(peca[field].annualConvention.yearbook, activity):
-                                        data_save[field]["activities"].append(activity)
-                                        found = True
-                                elif activity['id'] == 'olympics':
-                                    if self.activity_changed(peca[field].olympics.yearbook, activity):
-                                        data_save[field]["activities"].append(activity)
-                                        found = True
-                                elif activity['id'] == 'readingolympics':
-                                    if self.activity_changed(peca[field].readingOlympics.yearbook, activity):
-                                        data_save[field]["activities"].append(activity)
-                                        found = True
-                                elif activity['id'] == 'specialActivity':
-                                    if self.activity_changed(peca[field].specialActivity.yearbook, activity):
-                                        data_save[field]["activities"].append(activity)
-                                        found = True
+                                if activity['id'] in standard_map:
+                                    target = standard_map[activity['id']]
+                                    if target and self.activity_changed(target.yearbook, activity, act_default):
+                                        data_save[field]["activities"].append(
+                                            self._prepare_activity_for_save(target.yearbook, activity, act_default))
+                                    found = True
                                 
                                 if not found:
                                     for pecaAct in peca[field].activities:
                                         if activity['id'] == pecaAct.id:
-                                            if self.activity_changed(pecaAct.yearbook, activity):
-                                                data_save[field]["activities"].append(activity)
+                                            if self.activity_changed(pecaAct.yearbook, activity, act_default):
+                                                data_save[field]["activities"].append(
+                                                    self._prepare_activity_for_save(pecaAct.yearbook, activity, act_default))
                             
                         elif yearbook[field] != jsonData[field]:
                             data_save[field] = jsonData[field]

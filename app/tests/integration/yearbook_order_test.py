@@ -46,6 +46,11 @@ class YearbookOrderTest(unittest.TestCase):
         return self.client().put('/pecasetting/yearbookorder/{}'.format(lapse),
                                  data=json.dumps({"items": items}), content_type='application/json')
 
+    def put_description(self, lapse, key, description):
+        return self.client().put('/pecasetting/yearbookorder/{}/description'.format(lapse),
+                                 data=json.dumps({"key": key, "description": description}),
+                                 content_type='application/json')
+
     def test_default_order_diagnostics_then_menu_order(self):
         res = self.client().get('/pecasetting/yearbookorder')
         self.assertEqual(res.status_code, 200)
@@ -104,6 +109,47 @@ class YearbookOrderTest(unittest.TestCase):
         self.schoolYear.save()
         self.assertEqual(self.client().get('/pecasetting/yearbookorder').status_code, 404)
         self.assertEqual(self.put('1', []).status_code, 404)
+        self.assertEqual(self.put_description('1', 'ambleCoins', '<p>Hola</p>').status_code, 404)
+
+    def test_save_and_clear_description_for_activity_and_graphic(self):
+        res = self.put_description('1', 'ambleCoins', '<p><strong>General</strong> AmbLeMonedas</p>')
+        self.assertEqual(res.status_code, 200)
+        lapse1 = self.json(res)['lapse1']
+        by_key = dict((i['key'], i) for i in lapse1)
+        self.assertEqual(by_key['ambleCoins']['description'], '<p><strong>General</strong> AmbLeMonedas</p>')
+        self.assertEqual(by_key['diagnosticReading']['description'], '')
+
+        res = self.put_description('1', 'diagnosticReading', '<p>Analisis lectura general</p>')
+        self.assertEqual(res.status_code, 200)
+
+        res = self.client().get('/pecasetting/yearbookorder')
+        self.assertEqual(res.status_code, 200)
+        by_key = dict((i['key'], i) for i in self.json(res)['lapse1'])
+        self.assertEqual(by_key['ambleCoins']['description'], '<p><strong>General</strong> AmbLeMonedas</p>')
+        self.assertEqual(by_key['diagnosticReading']['description'], '<p>Analisis lectura general</p>')
+
+        # HTML vacio de Quill limpia la descripcion a ''
+        res = self.put_description('1', 'ambleCoins', '<p><br></p>')
+        self.assertEqual(res.status_code, 200)
+        by_key = dict((i['key'], i) for i in self.json(res)['lapse1'])
+        self.assertEqual(by_key['ambleCoins']['description'], '')
+
+    def test_reset_order_preserves_descriptions(self):
+        res = self.put_description('1', 'ambleCoins', '<p>Texto persistente</p>')
+        self.assertEqual(res.status_code, 200)
+        res = self.put('1', [{"key": "ambleCoins", "order": 1}])
+        self.assertEqual(res.status_code, 200)
+        res = self.put('1', [])
+        self.assertEqual(res.status_code, 200)
+        by_key = dict((i['key'], i) for i in self.json(res)['lapse1'])
+        self.assertEqual(by_key['ambleCoins']['description'], '<p>Texto persistente</p>')
+
+    def test_save_description_validations(self):
+        self.assertEqual(self.put_description('4', 'ambleCoins', '<p>x</p>').status_code, 400)
+        self.assertEqual(self.put_description('1', 'inexistente', '<p>x</p>').status_code, 400)
+        res = self.client().put('/pecasetting/yearbookorder/1/description',
+                                data=json.dumps({}), content_type='application/json')
+        self.assertEqual(res.status_code, 400)
 
 
 if __name__ == "__main__":

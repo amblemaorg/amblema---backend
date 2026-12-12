@@ -580,5 +580,24 @@ class PecaProjectService():
                         }
                     )
             lapseData['activities'] = sorted(lapseData['activities'], key=lambda d: d['order'])
+
+        # Fallback a descripciones generales configuradas en el año escolar del PECA
+        from app.services.yearbook_order_service import (
+            YearbookOrderService, DIAGNOSTIC_FIELD_MAP, normalize_html_description)
+        schoolYear = SchoolYear.objects(id=peca.schoolYear.id).only('pecaSetting').first()
+        defaults = YearbookOrderService().getDescriptionsMap(
+            schoolYear.pecaSetting if schoolYear else None)
+        for i in range(1, 4):
+            lapseStr = str(i)
+            lapseDefaults = defaults.get(lapseStr, {})
+            if not lapseDefaults:
+                continue
+            lapseData = data['lapse{}'.format(i)]
+            for diagKey, fieldName in DIAGNOSTIC_FIELD_MAP.items():
+                if not normalize_html_description(lapseData.get(fieldName)) and diagKey in lapseDefaults:
+                    lapseData[fieldName] = lapseDefaults[diagKey]
+            for act in lapseData['activities']:
+                if not normalize_html_description(act.get('description')) and act['id'] in lapseDefaults:
+                    act['description'] = lapseDefaults[act['id']]
         
         return data

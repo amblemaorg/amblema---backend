@@ -24,6 +24,15 @@ class YearbookOrderHandlerController(Resource):
         return self.service.saveSetting(lapse=lapse, jsonData=jsonData)
 
 
+class YearbookDescriptionHandlerController(Resource):
+    service = YearbookOrderService()
+
+    @jwt_required
+    def put(self, lapse):
+        jsonData = request.get_json()
+        return self.service.saveDescription(lapse=lapse, jsonData=jsonData)
+
+
 class PecaYearbookOrderController(Resource):
     service = YearbookOrderService()
 

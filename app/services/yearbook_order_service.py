@@ -1,9 +1,31 @@
 # -*- coding: utf-8 -*-
 # app/services/yearbook_order_service.py
 
+import re
+
 from app.models.school_year_model import SchoolYear
 from app.models.peca_project_model import PecaProject
-from app.models.peca_setting_model import YearbookOrder, YearbookOrderItem
+from app.models.peca_setting_model import (
+    YearbookOrder, YearbookOrderItem,
+    YearbookDescriptions, YearbookDescriptionItem,
+)
+
+# Mapeo de clave de grafico en yearbookOrder -> campo en PecaProject.yearbook.lapseN
+DIAGNOSTIC_FIELD_MAP = {
+    'diagnosticEnvironmental': 'environmentalDiagnosticAnalysis',
+    'diagnosticReading': 'readingDiagnosticAnalysis',
+    'diagnosticMath': 'mathDiagnosticAnalysis',
+    'diagnosticLogic': 'logicDiagnosticAnalysis',
+}
+
+
+def normalize_html_description(value):
+    """Devuelve '' si el HTML de Quill esta visualmente vacio (ej. '<p><br></p>')."""
+    if not value:
+        return ''
+    text = re.sub(r'<[^>]*>', '', value)
+    text = text.replace('&nbsp;', ' ').strip()
+    return value if text else ''
 
 
 # Bloques de diagnóstico (gráficos) en el orden por defecto en que se muestran hoy
@@ -64,6 +86,20 @@ class YearbookOrderService():
                 activities.append({'key': str(activity.id), 'menuOrder': activity.order})
         return sorted(activities, key=lambda a: a['menuOrder'])
 
+    def getDescriptionsMap(self, pecaSetting):
+        """Devuelve {'1': {key: html}, '2': {...}, '3': {...}} con descripciones no vacias."""
+        result = {'1': {}, '2': {}, '3': {}}
+        yearbookDescriptions = pecaSetting.yearbookDescriptions if pecaSetting else None
+        if not yearbookDescriptions:
+            return result
+        for lapse in LAPSES:
+            entries = yearbookDescriptions['lapse{}'.format(lapse)] or []
+            for entry in entries:
+                desc = normalize_html_description(entry.description)
+                if desc:
+                    result[lapse][entry.key] = desc
+        return result
+
     def resolveLapse(self, pecaSetting, lapse):
         """
         Devuelve los items del lapso ordenados para el AmbLeMario.
@@ -76,7 +112,11 @@ class YearbookOrderService():
         if settingLapse:
             items += [{'key': a['key'], 'name': a['name'], 'type': 'activity'}
                       for a in self._getActivities(settingLapse)]
-        return self._applySavedOrder(items, pecaSetting, lapse)
+        items = self._applySavedOrder(items, pecaSetting, lapse)
+        descriptions = self.getDescriptionsMap(pecaSetting).get(lapse, {})
+        for item in items:
+            item['description'] = descriptions.get(item['key'], '')
+        return items
 
     def _applySavedOrder(self, items, pecaSetting, lapse):
         saved = {}
@@ -145,6 +185,57 @@ class YearbookOrderService():
             return {'lapse{}'.format(lapse): self.resolveLapse(schoolYear.pecaSetting, lapse)}, 200
         except Exception as e:
             return {'status': 0, 'message': str(e)}, 400
+
+    def saveDescription(self, lapse, jsonData):
+        try:
+            if lapse not in LAPSES:
+                return {'status': 0, 'message': u'Lapso inválido'}, 400
+            schoolYear = SchoolYear.objects(isDeleted=False, status="1").first()
+            if not schoolYear:
+                return {'status': 0, 'message': u'No hay un año escolar activo'}, 404
+
+            data = jsonData if isinstance(jsonData, dict) else {}
+            key = data.get('key')
+            description = data.get('description')
+            if not key or 'description' not in data:
+                return {'status': 0, 'message': u'Debe enviar key y description'}, 400
+
+            validKeys = set(i['key'] for i in self.resolveLapse(schoolYear.pecaSetting, lapse))
+            if key not in validKeys:
+                return {'status': 0, 'message': u'Item inválido: {}'.format(key)}, 400
+
+            normalized = normalize_html_description(description)
+
+            if not schoolYear.pecaSetting.yearbookDescriptions:
+                schoolYear.pecaSetting.yearbookDescriptions = YearbookDescriptions()
+            lapseKey = 'lapse{}'.format(lapse)
+            currentList = list(schoolYear.pecaSetting.yearbookDescriptions[lapseKey] or [])
+            updatedList = [entry for entry in currentList if entry.key != key]
+            if normalized:
+                updatedList.append(YearbookDescriptionItem(key=key, description=normalized))
+            schoolYear.pecaSetting.yearbookDescriptions[lapseKey] = updatedList
+            schoolYear.save()
+
+            return {lapseKey: self.resolveLapse(schoolYear.pecaSetting, lapse)}, 200
+        except Exception as e:
+            return {'status': 0, 'message': str(e)}, 400
+
+    def getPecaMenuOrderMap(self, pecaSetting, lapse):
+        """
+        Devuelve (orderMap, nextOrder) para el menú PECA de un lapso a partir de yearbookOrder.
+        Excluye los gráficos de diagnóstico (Diagnóstico va fijo antes de la primera actividad).
+        Si el año escolar no tiene yearbookOrder guardado en el lapso, devuelve ({}, 1) para
+        conservar el order histórico guardado en el PECA.
+        """
+        yearbookOrder = pecaSetting.yearbookOrder if pecaSetting else None
+        if not yearbookOrder or not yearbookOrder['lapse{}'.format(lapse)]:
+            return {}, 1
+        items = self.resolveLapse(pecaSetting, lapse)
+        activityItems = [item for item in items if item.get('type') == 'activity']
+        orderMap = {}
+        for idx, item in enumerate(activityItems, 1):
+            orderMap[item['key']] = idx
+        return orderMap, len(activityItems) + 1
 
     def getPecaOrder(self, pecaId):
         """

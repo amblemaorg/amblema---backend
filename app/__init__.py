@@ -180,7 +180,8 @@ from app.controllers.peca_special_lapse_activity_controller import (
 from app.controllers.peca_yearbook_controller import PecaYearbookController
 from app.controllers.peca_yearbook_section_grouping_controller import PecaYearbookSectionGroupingController
 from app.controllers.yearbook_order_controller import (
-    YearbookOrderController, YearbookOrderHandlerController, PecaYearbookOrderController
+    YearbookOrderController, YearbookOrderHandlerController,
+    YearbookDescriptionHandlerController, PecaYearbookOrderController
 )
 from app.controllers.monitoring_activities_controller import (
     MonitoringActivitiesController
@@ -371,6 +372,8 @@ def create_app(config_instance):
     api.add_resource(YearbookOrderController, '/pecasetting/yearbookorder')
     api.add_resource(YearbookOrderHandlerController,
                      '/pecasetting/yearbookorder/<string:lapse>')
+    api.add_resource(YearbookDescriptionHandlerController,
+                     '/pecasetting/yearbookorder/<string:lapse>/description')
     api.add_resource(ReqStepApprovalController, '/requestsstepapproval')
     api.add_resource(ReqProjectApprovalController, '/requestsprojectapproval')
     api.add_resource(ReqProjectApprovalHandlerController,

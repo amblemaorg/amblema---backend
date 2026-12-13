@@ -21,6 +21,7 @@ from app.models.peca_project_model import PecaProject
 from app.models.school_user_model import SchoolUser
 from app.models.school_year_model import SchoolYear
 from app.models.state_model import State
+from app.helpers.handler_request import parse_state_ids
 from app.models.teacher_coevaluation_model import (
     TeacherCoevaluation, CoevaluationTeacher, CoevaluationCoordinator)
 from app.schemas.teacher_coevaluation_schema import (
@@ -28,7 +29,7 @@ from app.schemas.teacher_coevaluation_schema import (
 from app.helpers.coevaluation_helper import (
     get_instrument, get_level, get_level_label, school_index, sections_label,
     generate_token, hash_token, field_value, coevaluation_status, LEVELS, LEVEL_CODES,
-    N_ITEMS, STATUS_LABELS, STATUS_NOT_STARTED, STATUS_COMPLETED)
+    MIN_SCORE, MAX_SCORE, N_ITEMS, STATUS_LABELS, STATUS_NOT_STARTED, STATUS_COMPLETED)
 from app.helpers.handler_authorization import is_admin
 from app.helpers.handler_emails import send_email
 
@@ -396,8 +397,8 @@ class TeacherCoevaluationService():
               </p>
               <p style="margin: 0 0 22px 0; font-size: 14px; line-height: 1.65; color: #364f54;">
                 Lo/la invitamos a completar su parte de la <strong>Coevaluación Docente AmbLeMa HQS</strong>.
-                Este instrumento consta de <strong>15 prácticas pedagógicas</strong> valoradas en una escala de
-                <strong>0 a 5</strong>; su coordinador/a AmbLeMa realizará la misma valoración para luego
+                Este instrumento consta de <strong>{nItems} prácticas pedagógicas</strong> valoradas en una escala de
+                <strong>{minScore} a {maxScore}</strong>; su coordinador/a AmbLeMa realizará la misma valoración para luego
                 conversar juntos sobre los resultados.
               </p>
 
@@ -494,7 +495,8 @@ class TeacherCoevaluationService():
 </body>
 </html>""".format(teacher=teacherName, schoolYear=schoolYearLabel,
                   school=schoolLabel, sections=sectionsLabel,
-                  coordinator=coordinatorName, link=link)
+                  coordinator=coordinatorName, link=link,
+                  nItems=N_ITEMS, minScore=MIN_SCORE, maxScore=MAX_SCORE)
         plainTextBody = (
             u"Hola {}, complete su parte de la coevaluación docente AmbLeMa HQS ({}, {}). "
             u"Grado / Sección: {}. Coordinador/a: {}. "
@@ -602,14 +604,15 @@ class TeacherCoevaluationService():
             return _error("School year not found", 404, schoolYearId=schoolYearId)
         if level and level not in LEVEL_CODES:
             return _error("Invalid level", 400, level=level)
-        if stateId and not ObjectId.is_valid(stateId):
-            return _error("State not found", 404, stateId=stateId)
+        state_oids, invalid_state = parse_state_ids(stateId)
+        if invalid_state:
+            return _error("State not found", 404, stateId=invalid_state)
 
         pecaFilter = {"schoolYear": schoolYear.id, "isDeleted": False}
         if schoolId:
             pecaFilter["project__school__id"] = schoolId
-        if stateId:
-            pecaFilter["school__addressState"] = ObjectId(stateId)
+        if state_oids:
+            pecaFilter["school__addressState__in"] = state_oids
         # Lectura cruda (as_pymongo) y solo los campos usados: construir documentos
         # MongoEngine y dereferenciar las referencias de cada docente era el grueso del tiempo.
         pecas = list(PecaProject.objects(**pecaFilter).only(

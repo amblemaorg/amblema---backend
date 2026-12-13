@@ -478,6 +478,118 @@ class StatisticsTest(unittest.TestCase):
         self.assertEqual(2,
                          len(result['users']))
 
+    def test_user_reports_multi_state_filter(self):
+        state2 = State(name="Zulia")
+        state2.save()
+        mun2 = Municipality(state=state2, name="Maracaibo")
+        mun2.save()
+        state3 = State(name="Miranda")
+        state3.save()
+
+        coord1 = CoordinatorUser(
+            firstName="Coord1", lastName="Lara", cardType="1", cardId="20922843",
+            birthdate=datetime.utcnow(), gender="1", homePhone="02343432323",
+            addressHome="H1", email="coord1@test.com", password="12345678",
+            userType="2", phone="02322322323",
+            role=Role.objects(devName="coordinator").first(),
+            addressState=self.state, addressMunicipality=self.municipality,
+            isReferred=False)
+        coord1.save()
+        coord2 = CoordinatorUser(
+            firstName="Coord2", lastName="Zulia", cardType="1", cardId="20922844",
+            birthdate=datetime.utcnow(), gender="1", homePhone="02343432324",
+            addressHome="H2", email="coord2@test.com", password="12345678",
+            userType="2", phone="02322322324",
+            role=Role.objects(devName="coordinator").first(),
+            addressState=state2, addressMunicipality=mun2,
+            isReferred=False)
+        coord2.save()
+
+        school1 = SchoolUser(
+            name="Escuela Lara", code="1001", phone="02343432323", schoolType="1",
+            principalFirstName="Dir", principalLastName="Uno",
+            principalEmail="dir1@test.com", principalPhone="04244664646",
+            nTeachers=1, nAdministrativeStaff=1, nLaborStaff=1, nStudents=10,
+            nGrades=1, nSections=1, schoolShift="1",
+            email="esc1@test.com", password="12345678", userType="4",
+            role=Role.objects(devName="school").first(),
+            addressState=self.state, addressMunicipality=self.municipality,
+            teachers=[
+                Teacher(
+                    firstName="Doc", lastName="Lara", cardType="1", cardId="20928881",
+                    gender="1", email="doc1@test.com", phone="04242342321",
+                    addressState=self.state, addressMunicipality=self.municipality,
+                    address="C1", status="1"),
+                Teacher(
+                    firstName="Doc", lastName="Zulia", cardType="1", cardId="20928882",
+                    gender="2", email="doc2@test.com", phone="04242342322",
+                    addressState=state2, addressMunicipality=mun2,
+                    address="C2", status="1"),
+            ])
+        school1.save()
+        school2 = SchoolUser(
+            name="Escuela Zulia", code="1002", phone="02343432324", schoolType="1",
+            principalFirstName="Dir", principalLastName="Dos",
+            principalEmail="dir2@test.com", principalPhone="04244664647",
+            nTeachers=1, nAdministrativeStaff=1, nLaborStaff=1, nStudents=10,
+            nGrades=1, nSections=1, schoolShift="1",
+            email="esc2@test.com", password="12345678", userType="4",
+            role=Role.objects(devName="school").first(),
+            addressState=state2, addressMunicipality=mun2)
+        school2.save()
+
+        project = Project(code="PRJ-MS1", school=school1)
+        project.save()
+        peca = PecaProject(
+            schoolYear=self.schoolYear,
+            schoolYearName=self.schoolYear.name,
+            project={
+                "id": str(project.id),
+                "code": str(project.code),
+                "school": {"id": str(school1.id), "name": school1.name},
+            })
+        peca.save()
+
+        # Coordinadores (userType=1): 1 estado, 2 estados, estado sin datos, id inválido
+        res = self.client().get('/statistics/usersreport/1?status=1&state={}'.format(self.state.id))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(json.loads(res.data)['users']), 1)
+
+        res = self.client().get(
+            '/statistics/usersreport/1?status=1&state={},{}'.format(self.state.id, state2.id))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(json.loads(res.data)['users']), 2)
+
+        res = self.client().get('/statistics/usersreport/1?status=1&state={}'.format(state3.id))
+        self.assertEqual(len(json.loads(res.data)['users']), 0)
+
+        res = self.client().get('/statistics/usersreport/1?status=1&state=invalid-id')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(json.loads(res.data)['users']), 0)
+
+        # Escuelas (userType=2): 1 estado y 2 estados
+        res = self.client().get('/statistics/usersreport/2?status=1&state={}'.format(state2.id))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(json.loads(res.data)['users']), 1)
+
+        res = self.client().get(
+            '/statistics/usersreport/2?status=1&state={},{}'.format(self.state.id, state2.id))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(json.loads(res.data)['users']), 2)
+
+        # Docentes (userType=3): 1 estado, 2 estados, estado sin datos
+        res = self.client().get('/statistics/usersreport/3?status=1&state={}'.format(self.state.id))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(json.loads(res.data)['users']), 1)
+
+        res = self.client().get(
+            '/statistics/usersreport/3?status=1&state={},{}'.format(self.state.id, state2.id))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(json.loads(res.data)['users']), 2)
+
+        res = self.client().get('/statistics/usersreport/3?status=1&state={}'.format(state3.id))
+        self.assertEqual(len(json.loads(res.data)['users']), 0)
+
     def tearDown(self):
         """teardown all initialized variables."""
         drop_testing_database(self.db)

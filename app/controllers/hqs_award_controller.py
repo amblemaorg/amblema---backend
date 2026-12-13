@@ -18,4 +18,4 @@ class HqsAwardReportController(Resource):
         return self.service.report(
             schoolYearId,
             schoolId=request.args.get('schoolId') or None,
-            stateId=request.args.get('stateId') or None)
+            stateId=','.join(request.args.getlist('stateId')) or None)

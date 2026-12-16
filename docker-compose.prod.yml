@@ -12,6 +12,7 @@ services:
       INSTANCE: ${INSTANCE:-production}
       DB_URL: ${DB_URL}
       SERVER_URL: ${SERVER_URL}
+      WEB_URL: ${WEB_URL:-https://amblema.org}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
       SMTP_USERNAME: ${SMTP_USERNAME}
       SMTP_PASSWORD: ${SMTP_PASSWORD}

@@ -77,6 +77,11 @@ def refresh_role_permissions():
     from app.helpers.utilities_helpers import refresh_role_permissions
     return refresh_role_permissions()
 
+@app.cli.command("add_teacher_coevaluation_permission")
+def add_teacher_coevaluation_permission():
+    from app.helpers.utilities_helpers import add_teacher_coevaluation_permission
+    click.echo(add_teacher_coevaluation_permission())
+
 
 @app.cli.command("copy_steps")
 def copy_steps():

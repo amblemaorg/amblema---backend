@@ -18,6 +18,7 @@ from app.schemas.teacher_schema import TeacherSchema
 from app.models.peca_project_model import PecaProject
 from app.models.school_year_model import SchoolYear
 from app.helpers.reference_prefetch import prefetchReferences
+from app.helpers.handler_request import parse_state_ids
 from flask import current_app
 
 # Columns of the backoffice school report (table, Excel and PDF). The full
@@ -65,17 +66,32 @@ class StatisticsUserService():
 
                 if filters:
                     filterList = []
+                    invalid_state = False
                     for f in filters:
+                        if f['field'] == 'state':
+                            state_oids, bad_state = parse_state_ids(f['value'])
+                            if bad_state:
+                                invalid_state = True
+                                break
+                            if state_oids:
+                                filterList.append(Q(addressState__in=state_oids))
+                            continue
+                        value = f['value']
                         if f['field'] in boolFilters:
-                            f['value'] = f['value'].lower() == 'true'
-                        filterList.append(Q(**{f['field']: f['value']}))
-                    records = usersType[userType]['model'].objects(isDeleted=False).filter(
-                        reduce(operator.and_, filterList)).all()
+                            value = value.lower() == 'true'
+                        filterList.append(Q(**{f['field']: value}))
+                    if invalid_state:
+                        records = []
+                    elif filterList:
+                        records = usersType[userType]['model'].objects(isDeleted=False).filter(
+                            reduce(operator.and_, filterList)).all()
+                    else:
+                        records = usersType[userType]['model'].objects(isDeleted=False)
                 else:
                     records = usersType[userType]['model'].objects(
                         isDeleted=False)
 
-                if userType == '2':
+                if userType == '2' and records:
                     # project: sponsor and coordinator names, added below
                     records = list(records.only(*(SCHOOL_REPORT_FIELDS + ('project',))))
                     # State and municipality names in one query each, not one per school
@@ -89,7 +105,7 @@ class StatisticsUserService():
                 stateFilter = ""
                 schoolFilter = ""
                 schoolsIds = {}
-                filters_availables = filters.copy()
+                filters_availables = list(filters)
                 for f in filters:
                     if f['field'] == 'annualPreparationStatus' and f['field']:
                         annualPreparationFilter = f['value']
@@ -132,6 +148,9 @@ class StatisticsUserService():
                 # instead of four queries per school
                 schools = SchoolUser.objects(
                     isDeleted=False, status="1", id__in=schoolsIds.keys()).only('name','teachers', 'id').select_related(max_depth=1)
+                stateFilterIds = set(
+                    s.strip() for s in str(stateFilter).split(',') if s.strip()
+                ) if stateFilter else set()
                 for school in schools:
                     for teacher in school.teachers.filter(isDeleted=False):
                         available = True
@@ -155,8 +174,8 @@ class StatisticsUserService():
                         else:
                             iswork = True    
                         
-                        if stateFilter:
-                            if teacher.addressState and str(teacher.addressState.id) == stateFilter:
+                        if stateFilterIds:
+                            if teacher.addressState and str(teacher.addressState.id) in stateFilterIds:
                                 isstate = True
                             else:
                                 isstate = False

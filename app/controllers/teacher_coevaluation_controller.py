@@ -3,7 +3,7 @@
 
 from flask import request, current_app
 from flask_restful import Resource
-from flask_jwt_extended import verify_jwt_in_request_optional, get_jwt_identity
+from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
 
 from app.services.teacher_coevaluation_service import TeacherCoevaluationService
 from app.helpers.handler_authorization import jwt_required, admin_required, get_current_user
@@ -15,7 +15,7 @@ def _caller():
     opcional: sin cabecera Authorization devuelve None y el servicio no valida acceso.
     """
     if current_app.config.get("TESTING"):
-        verify_jwt_in_request_optional()
+        verify_jwt_in_request(optional=True)
         if not get_jwt_identity():
             return None
     return get_current_user()

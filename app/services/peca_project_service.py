@@ -212,15 +212,37 @@ class PecaProjectService():
             # status "2" en la actividad del PECA significa tanto "desactivada en la configuracion"
             # como "pendiente de aprobacion": se filtra por la configuracion del ano escolar para
             # ocultar las desactivadas sin ocultar las que esperan aprobacion.
+            from app.services.yearbook_order_service import YearbookOrderService
+            yearbookOrderService = YearbookOrderService()
+            menuStandardMap = (
+                ('initialWorkshop', 'initialWorkshop'),
+                ('ambleCoins', 'ambleCoins'),
+                ('lapsePlanning', 'lapsePlanning'),
+                ('annualConvention', 'annualConvention'),
+                ('olympics', 'olympics'),
+                ('readingOlympics', 'readingolympics'),
+                ('specialActivity', 'specialActivity'),
+            )
             for i in range(1,4):
                 settingLapse = schoolYear.pecaSetting['lapse{}'.format(i)] if schoolYear.pecaSetting else None
                 activeIds = set(
                     str(act.id) for act in (settingLapse.activities if settingLapse else [])
                     if act.status == "1" and not act.isDeleted)
+                lapseData = data["lapse{}".format(i)]
                 activities = [
-                    activity for activity in data["lapse{}".format(i)]["activities"]
+                    activity for activity in lapseData["activities"]
                     if activity["id"] in activeIds or activity["status"] in ("1", "3")]
-                data["lapse{}".format(i)]["activities"] = sorted(
+                menuOrderMap, nextOrder = yearbookOrderService.getPecaMenuOrderMap(
+                    schoolYear.pecaSetting, str(i))
+                if menuOrderMap:
+                    for fieldName, ybKey in menuStandardMap:
+                        if isinstance(lapseData.get(fieldName), dict):
+                            lapseData[fieldName]['order'] = menuOrderMap.get(ybKey, nextOrder)
+                    if isinstance(lapseData.get('annualPreparation'), dict):
+                        lapseData['annualPreparation']['order'] = nextOrder
+                    for activity in activities:
+                        activity['order'] = menuOrderMap.get(activity['id'], nextOrder)
+                lapseData["activities"] = sorted(
                     activities, key=lambda d: d['order'])
 
             sponsor = SponsorUser.objects.get(id=peca.project.sponsor.id)
@@ -580,5 +602,24 @@ class PecaProjectService():
                         }
                     )
             lapseData['activities'] = sorted(lapseData['activities'], key=lambda d: d['order'])
+
+        # Fallback a descripciones generales configuradas en el año escolar del PECA
+        from app.services.yearbook_order_service import (
+            YearbookOrderService, DIAGNOSTIC_FIELD_MAP, normalize_html_description)
+        schoolYear = SchoolYear.objects(id=peca.schoolYear.id).only('pecaSetting').first()
+        defaults = YearbookOrderService().getDescriptionsMap(
+            schoolYear.pecaSetting if schoolYear else None)
+        for i in range(1, 4):
+            lapseStr = str(i)
+            lapseDefaults = defaults.get(lapseStr, {})
+            if not lapseDefaults:
+                continue
+            lapseData = data['lapse{}'.format(i)]
+            for diagKey, fieldName in DIAGNOSTIC_FIELD_MAP.items():
+                if not normalize_html_description(lapseData.get(fieldName)) and diagKey in lapseDefaults:
+                    lapseData[fieldName] = lapseDefaults[diagKey]
+            for act in lapseData['activities']:
+                if not normalize_html_description(act.get('description')) and act['id'] in lapseDefaults:
+                    act['description'] = lapseDefaults[act['id']]
         
         return data

@@ -22,8 +22,7 @@ class AmblecoinsPecaService():
 
         if peca:
             schema = AmblecoinsPecaSchema()
-            ambleCoins = peca['lapse{}'.format(
-                lapse)].ambleCoins
+            ambleCoins = peca[f'lapse{lapse}'].ambleCoins
             return schema.dump(ambleCoins), 200
         else:
             raise RegisterNotFound(message="Record not found",
@@ -42,19 +41,17 @@ class AmblecoinsPecaService():
                 schema = AmblecoinsPecaSchema()
                 data = schema.load(jsonData)
 
-                if not peca['lapse{}'.format(lapse)].ambleCoins:
+                if not peca[f'lapse{lapse}'].ambleCoins:
                     raise RegisterNotFound(message="Record not found",
                                            status_code=404,
                                            payload={"ambleCoins lapse: ": lapse})
 
-                ambleCoins = peca['lapse{}'.format(
-                    lapse)].ambleCoins
+                ambleCoins = peca[f'lapse{lapse}'].ambleCoins
                 oldAmblecoins = copy.copy(ambleCoins)
                 for field in schema.dump(data).keys():
                     ambleCoins[field] = data[field]
                 try:
-                    peca['lapse{}'.format(
-                        lapse)].ambleCoins = ambleCoins
+                    peca[f'lapse{lapse}'].ambleCoins = ambleCoins
                     if ambleCoins.meetingDate != oldAmblecoins.meetingDate:
                         peca.scheduleActivity(
                             devName="amblecoins__meetingDate",
@@ -91,14 +88,13 @@ class AmblecoinsPecaService():
         ).first()
 
         if peca:
-            if not peca['lapse{}'.format(lapse)].ambleCoins:
+            if not peca[f'lapse{lapse}'].ambleCoins:
                 raise RegisterNotFound(message="Record not found",
                                         status_code=404,
                                         payload={"ambleCoins lapse: ": lapse})
             
             schema = AmblecoinsPecaSchema()
-            ambleCoins = peca['lapse{}'.format(
-                lapse)].ambleCoins
+            ambleCoins = peca[f'lapse{lapse}'].ambleCoins
             
             section = ambleCoins.sections.filter(id=jsonData['id']).first()
             if not section:

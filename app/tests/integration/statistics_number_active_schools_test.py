@@ -451,8 +451,7 @@ class StatisticsNumberActiveSchoolsTest(unittest.TestCase):
 
         # get statistics number active schools
         res = self.client().get(
-            '/statistics/numberactiveschools/{}/{}'.format(
-                self.schoolYear1.pk, self.schoolYear2.pk)
+            f'/statistics/numberactiveschools/{self.schoolYear1.pk}/{self.schoolYear2.pk}'
         )
         self.assertEqual(res.status_code, 200)
 

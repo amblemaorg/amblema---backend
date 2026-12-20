@@ -70,7 +70,7 @@ class SchoolYearService(GenericServices):
                 pecasettings.yearbookOrder = None
 
                 newSchoolYear = SchoolYear(
-                    name="{} - {}".format(date.year, date.year+1),
+                    name=f"{date.year} - {date.year+1}",
                     startDate=date,
                     endDate=date.replace(newYearEnds, 8, 31),
                     pecaSetting=pecasettings
@@ -95,7 +95,7 @@ class SchoolYearService(GenericServices):
             else:
                 date = datetime.datetime.now()
                 newSchoolYear = SchoolYear(
-                    name="{} - {}".format(date.year, date.year+1),
+                    name=f"{date.year} - {date.year+1}",
                     startDate=date,
                     endDate=date.replace(date.year + 1)
                 )
@@ -361,12 +361,12 @@ class CronDiagnosticosService():
                     for section in peca.school.sections.filter(isDeleted=False):
                         if section.grade != "0":
                             # Configuración del objetivo según el grado
-                            setting = schoolYear.pecaSetting.goalSetting['grade{}'.format(section.grade)]
+                            setting = schoolYear.pecaSetting.goalSetting[f'grade{section.grade}']
                             
                             # Procesar cada estudiante
                             for student in section.students.filter(isDeleted=False):
                                 for lapse in [1, 2, 3]:
-                                    diagnostic = student['lapse{}'.format(lapse)]
+                                    diagnostic = student[f'lapse{lapse}']
                                     if diagnostic:
                                         diagnostic.calculateIndex(setting)
                         

@@ -244,7 +244,7 @@ class PecaActivitiesTest(unittest.TestCase):
 
         # check activity on peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         peca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -270,7 +270,7 @@ class PecaActivitiesTest(unittest.TestCase):
 
         # check activity on peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         peca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -292,7 +292,7 @@ class PecaActivitiesTest(unittest.TestCase):
 
         # check activity on peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         peca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -321,12 +321,7 @@ class PecaActivitiesTest(unittest.TestCase):
                 b'hi everyone'), 'activityFile.pdf')
         }
         res = self.client().put(
-            '/pecaprojects/activities/{}/{}/{}?userId={}'.format(
-                self.pecaProject.id,
-                1,
-                activity1Id,
-                self.coordinator.pk
-            ),
+            f'/pecaprojects/activities/{self.pecaProject.id}/{1}/{activity1Id}?userId={self.coordinator.pk}',
             data=requestData,
             content_type='multipart/form-data')
         self.assertEqual(res.status_code, 200)
@@ -335,7 +330,7 @@ class PecaActivitiesTest(unittest.TestCase):
 
         # check activity history in peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         peca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -349,14 +344,14 @@ class PecaActivitiesTest(unittest.TestCase):
             "status": "3"
         }
         res = self.client().put(
-            '/requestscontentapproval/{}'.format(request1['id']),
+            f"/requestscontentapproval/{request1['id']}",
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check activity history in peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         peca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -379,12 +374,7 @@ class PecaActivitiesTest(unittest.TestCase):
                 b'hi everyone'), 'activityFile2.pdf')
         }
         res = self.client().put(
-            '/pecaprojects/activities/{}/{}/{}?userId={}'.format(
-                self.pecaProject.id,
-                1,
-                activity1Id,
-                self.coordinator.pk
-            ),
+            f'/pecaprojects/activities/{self.pecaProject.id}/{1}/{activity1Id}?userId={self.coordinator.pk}',
             data=requestData,
             content_type='multipart/form-data')
         self.assertEqual(res.status_code, 200)
@@ -392,7 +382,7 @@ class PecaActivitiesTest(unittest.TestCase):
         request2 = request2['approvalHistory'][1]
         # check activity history in peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         peca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -409,14 +399,14 @@ class PecaActivitiesTest(unittest.TestCase):
             "status": "2"
         }
         res = self.client().put(
-            '/requestscontentapproval/{}'.format(request2['id']),
+            f"/requestscontentapproval/{request2['id']}",
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check activity history in peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         peca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -433,19 +423,14 @@ class PecaActivitiesTest(unittest.TestCase):
             "status": "3",
         }
         res = self.client().put(
-            '/pecaprojects/activities/{}/{}/{}?userId={}'.format(
-                self.pecaProject.pk,
-                1,
-                activity3Id,
-                self.coordinator.pk
-            ),
+            f'/pecaprojects/activities/{self.pecaProject.pk}/{1}/{activity3Id}?userId={self.coordinator.pk}',
             data=requestData,
             content_type='multipart/form-data')
         self.assertEqual(res.status_code, 200)
 
         # check activity
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         peca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -469,19 +454,14 @@ class PecaActivitiesTest(unittest.TestCase):
                 b'hi everyone'), 'activityFile.pdf')
         }
         res = self.client().put(
-            '/pecaprojects/activities/{}/{}/{}?userId={}'.format(
-                self.pecaProject.pk,
-                1,
-                activity2Id,
-                self.coordinator.pk
-            ),
+            f'/pecaprojects/activities/{self.pecaProject.pk}/{1}/{activity2Id}?userId={self.coordinator.pk}',
             data=requestData,
             content_type='multipart/form-data')
         self.assertEqual(res.status_code, 200)
 
         # check activity in peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         peca = json.loads(res.data.decode('utf8').replace("'", '"'))

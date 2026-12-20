@@ -111,7 +111,7 @@ class UsersTest(unittest.TestCase):
 
     def put(self, userId, data, userType="1", headers=None):
         return self.client().put(
-            '/users/{}?userType={}'.format(userId, userType), data=json.dumps(data),
+            f'/users/{userId}?userType={userType}', data=json.dumps(data),
             content_type='application/json', headers=headers or {})
 
     # -- Alta, consulta y unicidad --
@@ -123,7 +123,7 @@ class UsersTest(unittest.TestCase):
         created = json.loads(res.data)
         self.assertNotIn('password', created)
 
-        res = self.client().get('/users/{}?userType=1'.format(created['id']))
+        res = self.client().get(f"/users/{created['id']}?userType=1")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(json.loads(res.data)['email'], "nuevo@test.com")
 
@@ -217,7 +217,7 @@ class UsersTest(unittest.TestCase):
         res = self.client().post('/users?userType=1', data=json.dumps(self.adminPayload()),
                                  content_type='application/json', headers=self.headers(self.coordinator))
         self.assertEqual(res.status_code, 403)
-        res = self.client().delete('/users/{}?userType=1'.format(self.admin.id),
+        res = self.client().delete(f'/users/{self.admin.id}?userType=1',
                                    headers=self.headers(self.coordinator))
         self.assertEqual(res.status_code, 403)
         res = self.client().get('/users?userType=1')
@@ -226,7 +226,7 @@ class UsersTest(unittest.TestCase):
     # -- Borrado --
 
     def test_delete_admin(self):
-        res = self.client().delete('/users/{}?userType=1'.format(self.admin.id))
+        res = self.client().delete(f'/users/{self.admin.id}?userType=1')
         self.assertEqual(res.status_code, 200)
         self.admin.reload()
         self.assertTrue(self.admin.isDeleted)
@@ -235,7 +235,7 @@ class UsersTest(unittest.TestCase):
         self.createActiveSchoolYear()
         project = Project(coordinator=self.coordinator)
         project.save()
-        res = self.client().delete('/users/{}?userType=2'.format(self.coordinator.id))
+        res = self.client().delete(f'/users/{self.coordinator.id}?userType=2')
         self.assertEqual(res.status_code, 419)
         self.assertEqual(json.loads(res.data)['entity'], "Project")
 
@@ -243,7 +243,7 @@ class UsersTest(unittest.TestCase):
 
     def test_resend_email_coordinator(self):
         previous = self.coordinator.password
-        res = self.client().post('/resend/email/coordinator/{}'.format(self.coordinator.id))
+        res = self.client().post(f'/resend/email/coordinator/{self.coordinator.id}')
         self.assertEqual(res.status_code, 200)
         self.coordinator.reload()
         self.assertNotEqual(self.coordinator.password, previous)

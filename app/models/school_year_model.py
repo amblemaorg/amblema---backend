@@ -96,7 +96,7 @@ class SchoolYear(Document):
                            'multiplicationsPerMin',
                            'operationsPerMin']
         for lapse in range(1, 4):
-            summary['lapse{}'.format(lapse)] = {
+            summary[f'lapse{lapse}'] = {
                 "wordsPerMinCount": 0,
                 "wordsPerMinSum": 0,
                 "wordsPerMinIndexSum": 0,
@@ -115,28 +115,25 @@ class SchoolYear(Document):
         for peca in pecas:
             for lapse in range(1, 4):
                 for diag in diagnosticsList:
-                    if peca.school.diagnostics['lapse{}'.format(lapse)][diag] is not None:
-                        summary['lapse{}'.format(
-                            lapse)]['{}Count'.format(diag)] += 1
-                        summary['lapse{}'.format(
-                            lapse)]['{}Sum'.format(diag)] += peca.school.diagnostics['lapse{}'.format(lapse)][diag]
-                        summary['lapse{}'.format(
-                            lapse)]['{}IndexSum'.format(diag)] += peca.school.diagnostics['lapse{}'.format(lapse)]['{}Index'.format(diag)]
+                    if peca.school.diagnostics[f'lapse{lapse}'][diag] is not None:
+                        summary[f'lapse{lapse}'][f'{diag}Count'] += 1
+                        summary[f'lapse{lapse}'][f'{diag}Sum'] += peca.school.diagnostics[f'lapse{lapse}'][diag]
+                        summary[f'lapse{lapse}'][f'{diag}IndexSum'] += peca.school.diagnostics[f'lapse{lapse}'][f'{diag}Index']
 
         for i in range(1, 4):
-            lapseSummary = summary['lapse{}'.format(i)]
-            lapse = self.diagnostics['lapse{}'.format(i)]
+            lapseSummary = summary[f'lapse{i}']
+            lapse = self.diagnostics[f'lapse{i}']
             for diag in diagnosticsList:
-                if lapseSummary['{}Count'.format(diag)]:
-                    avg = round(lapseSummary['{}Sum'.format(diag)] /
-                                lapseSummary['{}Count'.format(diag)], 3)
-                    avgIndex = round(lapseSummary['{}IndexSum'.format(diag)] /
-                                     lapseSummary['{}Count'.format(diag)], 3)
+                if lapseSummary[f'{diag}Count']:
+                    avg = round(lapseSummary[f'{diag}Sum'] /
+                                lapseSummary[f'{diag}Count'], 3)
+                    avgIndex = round(lapseSummary[f'{diag}IndexSum'] /
+                                     lapseSummary[f'{diag}Count'], 3)
                     lapse[diag] = avg
-                    lapse['{}Index'.format(diag)] = avgIndex
+                    lapse[f'{diag}Index'] = avgIndex
                 else:
                     lapse[diag] = None
-                    lapse['{}Index'.format(diag)] = None
+                    lapse[f'{diag}Index'] = None
 
         for diag in diagnosticsList:
             if self.diagnostics.lapse1[diag] is not None and self.diagnostics.lapse2[diag] is not None and self.diagnostics.lapse3[diag] is not None:
@@ -147,16 +144,16 @@ class SchoolYear(Document):
                         + self.diagnostics.lapse3[diag]
                     ) / 3,
                     3)
-                self.diagnostics.summary['{}Index'.format(diag)] = round(
+                self.diagnostics.summary[f'{diag}Index'] = round(
                     (
-                        self.diagnostics.lapse1['{}Index'.format(diag)]
-                        + self.diagnostics.lapse2['{}Index'.format(diag)]
-                        + self.diagnostics.lapse3['{}Index'.format(diag)]
+                        self.diagnostics.lapse1[f'{diag}Index']
+                        + self.diagnostics.lapse2[f'{diag}Index']
+                        + self.diagnostics.lapse3[f'{diag}Index']
                     ) / 3,
                     3)
             else:
                 self.diagnostics.summary[diag] = None
-                self.diagnostics.summary['{}Index'.format(diag)] = None
+                self.diagnostics.summary[f'{diag}Index'] = None
 
     def refreshOlympicsSummary(self):
         from app.models.peca_project_model import PecaProject
@@ -200,7 +197,7 @@ class SchoolYear(Document):
         for peca in pecas:
             for lapse in range(1, 4):
                 # Math
-                olympics = peca['lapse{}'.format(lapse)].olympics
+                olympics = peca[f'lapse{lapse}'].olympics
                 if olympics:
                     for student in olympics.students:
                         res['mathEnrolledCount'] += 1
@@ -230,7 +227,7 @@ class SchoolYear(Document):
                                 res['mathMedalsBronzeNational'] += 1
 
                 # Reading
-                readingOlympics = peca['lapse{}'.format(lapse)].readingOlympics
+                readingOlympics = peca[f'lapse{lapse}'].readingOlympics
                 if readingOlympics:
                     for student in readingOlympics.students:
                         res['readingEnrolledCount'] += 1

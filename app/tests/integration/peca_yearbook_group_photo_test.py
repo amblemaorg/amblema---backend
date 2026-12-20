@@ -185,8 +185,7 @@ class PecaYearbookGroupPhotoTest(unittest.TestCase):
         }
 
         res = self.client().post(
-            '/pecaprojects/yearbook/{}?userId={}'.format(
-                self.pecaProject.id, self.coordinator.id),
+            f'/pecaprojects/yearbook/{self.pecaProject.id}?userId={self.coordinator.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         
@@ -210,14 +209,14 @@ class PecaYearbookGroupPhotoTest(unittest.TestCase):
             "status": "2"
         }
         res = self.client().put(
-            '/requestscontentapproval/{}'.format(requestId),
+            f'/requestscontentapproval/{requestId}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check yearbook on peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))

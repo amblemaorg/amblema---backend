@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/hqs_award_service.py
 """
 Reporte de premios Escuela HQS por año escolar (Metodología 26-11).
@@ -12,7 +11,6 @@ Por cada PECA del año combina:
 - AmbLeMario: requisito obligatorio (yearbookDownloadEnabled).
 Las reglas de cálculo viven en app.helpers.hqs_award_helper.
 """
-from __future__ import division
 
 from bson import ObjectId
 

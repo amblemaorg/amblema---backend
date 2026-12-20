@@ -45,8 +45,7 @@ class MeView(MethodView):
             if not user:
                 return {
                     "email": [
-                        {"status": "5", "msg": "Record not found: {}".format(
-                            decoded_token['identity']['email'])}
+                        {"status": "5", "msg": f"Record not found: {decoded_token['identity']['email']}"}
                     ]
                 }, 400
 
@@ -79,8 +78,7 @@ class LoginView(MethodView):
             if not user:
                 return {
                     "email": [
-                        {"status": "5", "msg": "Record not found: {}".format(
-                            data['email'])}
+                        {"status": "5", "msg": f"Record not found: {data['email']}"}
                     ]
                 }, 400
             if not user.password_is_valid(data['password']):

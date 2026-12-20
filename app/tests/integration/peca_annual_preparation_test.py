@@ -284,7 +284,7 @@ class PecaAnnualPreparationTest(unittest.TestCase):
 
         # check annualPreparation on peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -300,7 +300,7 @@ class PecaAnnualPreparationTest(unittest.TestCase):
             ]
         }
         res = self.client().post(
-            '/pecaprojects/annualpreparation/{}'.format(self.pecaProject.id),
+            f'/pecaprojects/annualpreparation/{self.pecaProject.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -313,9 +313,7 @@ class PecaAnnualPreparationTest(unittest.TestCase):
             "annualPreparationStatus": "2"
         }
         res = self.client().put(
-            '/pecaprojects/annualpreparation/{}/{}'.format(
-                self.pecaProject.id,
-                self.school.teachers[0].id),
+            f'/pecaprojects/annualpreparation/{self.pecaProject.id}/{self.school.teachers[0].id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -328,7 +326,7 @@ class PecaAnnualPreparationTest(unittest.TestCase):
             ]
         }
         res = self.client().post(
-            '/pecaprojects/annualpreparation/{}'.format(self.pecaProject.id),
+            f'/pecaprojects/annualpreparation/{self.pecaProject.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)

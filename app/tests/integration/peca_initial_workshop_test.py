@@ -195,7 +195,7 @@ class PecaInitialWorkshopTest(unittest.TestCase):
 
         # check initial workshop on peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -208,15 +208,14 @@ class PecaInitialWorkshopTest(unittest.TestCase):
             "workshopDate": datetime.utcnow().strftime('%Y-%m-%d %H:%M:%SZ'),
         }
         res = self.client().post(
-            '/pecaprojects/initialworkshop/{}/{}?userId={}'.format(
-                self.pecaProject.id, 1, self.coordinator.id),
+            f'/pecaprojects/initialworkshop/{self.pecaProject.id}/{1}?userId={self.coordinator.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -240,15 +239,14 @@ class PecaInitialWorkshopTest(unittest.TestCase):
             ]
         }
         res = self.client().post(
-            '/pecaprojects/initialworkshop/{}/{}?userId={}'.format(
-                self.pecaProject.id, 1, self.coordinator.id),
+            f'/pecaprojects/initialworkshop/{self.pecaProject.id}/{1}?userId={self.coordinator.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -257,8 +255,7 @@ class PecaInitialWorkshopTest(unittest.TestCase):
 
         # send with pending approval
         res = self.client().post(
-            '/pecaprojects/initialworkshop/{}/{}?userId={}'.format(
-                self.pecaProject.id, 1, self.coordinator.id),
+            f'/pecaprojects/initialworkshop/{self.pecaProject.id}/{1}?userId={self.coordinator.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 400)
@@ -298,15 +295,14 @@ class PecaInitialWorkshopTest(unittest.TestCase):
             "status": "2"
         }
         res = self.client().put(
-            '/requestscontentapproval/{}'.format(
-                resultPeca['lapse1']['initialWorkshop']['approvalHistory'][0]['id']),
+            f"/requestscontentapproval/{resultPeca['lapse1']['initialWorkshop']['approvalHistory'][0]['id']}",
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -330,15 +326,14 @@ class PecaInitialWorkshopTest(unittest.TestCase):
             ]
         }
         res = self.client().post(
-            '/pecaprojects/initialworkshop/{}/{}?userId={}'.format(
-                self.pecaProject.id, 1, self.coordinator.id),
+            f'/pecaprojects/initialworkshop/{self.pecaProject.id}/{1}?userId={self.coordinator.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -350,15 +345,14 @@ class PecaInitialWorkshopTest(unittest.TestCase):
             "status": "4"
         }
         res = self.client().put(
-            '/requestscontentapproval/{}'.format(
-                resultPeca['lapse1']['initialWorkshop']['approvalHistory'][1]['id']),
+            f"/requestscontentapproval/{resultPeca['lapse1']['initialWorkshop']['approvalHistory'][1]['id']}",
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))

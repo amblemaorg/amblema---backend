@@ -39,9 +39,9 @@ class SchoolYearsProjectsTest(unittest.TestCase):
         return json.loads(res.data)
 
     def createProject(self, phase="2", code="0002", email="escuela@test.com", school=True):
-        coordinator = create_coordinator(self.state, self.municipality, email="c{}@test.com".format(code),
-                                         cardId="2{}".format(code))
-        sponsor = create_sponsor(self.state, self.municipality, email="s{}@test.com".format(code))
+        coordinator = create_coordinator(self.state, self.municipality, email=f"c{code}@test.com",
+                                         cardId=f"2{code}")
+        sponsor = create_sponsor(self.state, self.municipality, email=f"s{code}@test.com")
         schoolUser = create_school(self.state, self.municipality, email=email, code=code) if school else None
         project = Project(coordinator=coordinator, sponsor=sponsor, school=schoolUser, phase=phase)
         project.save()
@@ -55,7 +55,7 @@ class SchoolYearsProjectsTest(unittest.TestCase):
         self.assertEqual(res.status_code, 201)
         schoolYear = SchoolYear.objects(id=self.json(res)['id']).first()
         now = datetime.now()
-        self.assertEqual(schoolYear.name, "{} - {}".format(now.year, now.year + 1))
+        self.assertEqual(schoolYear.name, f"{now.year} - {now.year + 1}")
         self.assertEqual(schoolYear.status, "1")
         self.assertIsNotNone(schoolYear.pecaSetting.lapse1.readingOlympics)
 
@@ -97,14 +97,14 @@ class SchoolYearsProjectsTest(unittest.TestCase):
         res = self.client().get('/schoolyears')
         self.assertEqual([r['name'] for r in self.json(res)['dates']], ["2025 - 2026"])
 
-        res = self.client().put('/schoolyears/{}'.format(schoolYear.id), data=json.dumps({"name": "Año 25"}),
+        res = self.client().put(f'/schoolyears/{schoolYear.id}', data=json.dumps({"name": "Año 25"}),
                                 content_type='application/json')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(self.json(res)['name'], "Año 25")
 
-        res = self.client().delete('/schoolyears/{}'.format(schoolYear.id))
+        res = self.client().delete(f'/schoolyears/{schoolYear.id}')
         self.assertEqual(res.status_code, 200)
-        res = self.client().get('/schoolyears/{}'.format(schoolYear.id))
+        res = self.client().get(f'/schoolyears/{schoolYear.id}')
         self.assertEqual(res.status_code, 404)
 
     # -- Inscripción en el año activo --
@@ -116,13 +116,13 @@ class SchoolYearsProjectsTest(unittest.TestCase):
         res = self.client().get('/enrollment')
         self.assertEqual([s['projectId'] for s in self.json(res)['availableSchools']], [str(project.id)])
 
-        res = self.client().put('/enrollment/{}'.format(project.id))
+        res = self.client().put(f'/enrollment/{project.id}')
         self.assertEqual(res.status_code, 200)
         schoolYear.reload()
         self.assertEqual((schoolYear.nSchools, schoolYear.nSponsors, schoolYear.nCoordinators,
                           schoolYear.nTeachers), (1, 1, 1, 20))
 
-        res = self.client().put('/enrollment/{}'.format(project.id))
+        res = self.client().put(f'/enrollment/{project.id}')
         self.assertEqual(res.status_code, 400)
         self.assertEqual(self.json(res)['msg'], "School already enrolled in active school year")
 
@@ -130,7 +130,7 @@ class SchoolYearsProjectsTest(unittest.TestCase):
         self.assertEqual(len(self.json(res)['enrolledSchools']), 1)
         self.assertEqual(self.json(res)['availableSchools'], [])
 
-        res = self.client().put('/enrollment/{}?action=delete'.format(project.id))
+        res = self.client().put(f'/enrollment/{project.id}?action=delete')
         self.assertEqual(res.status_code, 200)
         schoolYear.reload()
         project.reload()
@@ -138,19 +138,19 @@ class SchoolYearsProjectsTest(unittest.TestCase):
         self.assertEqual(project.schoolYears, [])
         self.assertEqual(PecaProject.objects(isDeleted=False).count(), 0)
 
-        res = self.client().put('/enrollment/{}?action=delete'.format(project.id))
+        res = self.client().put(f'/enrollment/{project.id}?action=delete')
         self.assertEqual(res.status_code, 400)
 
     def test_unenroll_blocked_by_pending_request(self):
         create_school_year()
         project = self.createProject()
-        self.client().put('/enrollment/{}'.format(project.id))
+        self.client().put(f'/enrollment/{project.id}')
         peca = PecaProject.objects(isDeleted=False).first()
         # Inserción directa: el pre_save de la solicitud exige datos del tipo que aquí no importan
         RequestContentApproval._get_collection().insert_one(
             {"type": "5", "status": "1", "isDeleted": False, "detail": {"pecaId": str(peca.id)}})
 
-        res = self.client().put('/enrollment/{}?action=delete'.format(project.id))
+        res = self.client().put(f'/enrollment/{project.id}?action=delete')
         self.assertEqual(res.status_code, 419)
         self.assertEqual(self.json(res)['entity'], 'RequestContentApproval')
 
@@ -159,7 +159,7 @@ class SchoolYearsProjectsTest(unittest.TestCase):
         self.assertEqual(res.status_code, 404)
         create_school_year()
         project = self.createProject(phase="1")
-        res = self.client().put('/enrollment/{}'.format(project.id))
+        res = self.client().put(f'/enrollment/{project.id}')
         self.assertEqual(res.status_code, 404)
 
     # -- Crons de estadísticas --
@@ -167,7 +167,7 @@ class SchoolYearsProjectsTest(unittest.TestCase):
     def test_cron_update_statistics(self):
         schoolYear = create_school_year()
         project = self.createProject()
-        self.client().put('/enrollment/{}'.format(project.id))
+        self.client().put(f'/enrollment/{project.id}')
 
         res = self.client().get('/cron/statistics/schoolYear')
         self.assertEqual(res.status_code, 200)
@@ -179,7 +179,7 @@ class SchoolYearsProjectsTest(unittest.TestCase):
     def test_cron_empty_schools(self):
         create_school_year()
         project = self.createProject()
-        self.client().put('/enrollment/{}'.format(project.id))
+        self.client().put(f'/enrollment/{project.id}')
         school = SchoolUser.objects(id=project.school.id).first()
         school.nStudents = 50
         school.olympicsSummary.medalsGold = 3
@@ -205,7 +205,7 @@ class SchoolYearsProjectsTest(unittest.TestCase):
     def test_clear_approval_history_past_years_keeps_last_approved(self):
         create_school_year()
         project = self.createProject()
-        self.client().put('/enrollment/{}'.format(project.id))
+        self.client().put(f'/enrollment/{project.id}')
         peca = PecaProject.objects(isDeleted=False).first()
         SchoolYear.objects(id=peca.schoolYear.id).update(status="2")
         approvals = self.addApprovals(peca, ["2", "3", "2", "1"])
@@ -218,13 +218,13 @@ class SchoolYearsProjectsTest(unittest.TestCase):
     def test_clear_approval_history_active_year(self):
         create_school_year()
         project = self.createProject()
-        self.client().put('/enrollment/{}'.format(project.id))
+        self.client().put(f'/enrollment/{project.id}')
         peca = PecaProject.objects(isDeleted=False).first()
         old = self.addApprovals(peca, ["2"], updatedAt=datetime(datetime.now().year - 1, 1, 1))
         approvals = self.addApprovals(peca, ["2", "3", "1", "2", "3", "1"])
 
         month = datetime.now().month
-        res = self.client().get('/cron/approvalHistory/clear/1/{}'.format(month))
+        res = self.client().get(f'/cron/approvalHistory/clear/1/{month}')
         self.assertEqual(res.status_code, 200)
         remaining = [str(a.id) for a in YearbookApproval.objects(pecaId=str(peca.id)).order_by('createdAt')]
         # Pendientes del período + último aprobado + último rechazado; lo anterior al período se borra
@@ -256,10 +256,10 @@ class SchoolYearsProjectsTest(unittest.TestCase):
     def test_create_peca_is_idempotent(self):
         create_school_year()
         project = self.createProject()
-        res = self.client().get('/projectpeca/{}'.format(project.id))
+        res = self.client().get(f'/projectpeca/{project.id}')
         self.assertEqual(res.status_code, 200)
         pecaId = self.json(res)['pecaId']
-        res = self.client().get('/projectpeca/{}'.format(project.id))
+        res = self.client().get(f'/projectpeca/{project.id}')
         self.assertEqual(self.json(res)['pecaId'], pecaId)
         self.assertEqual(PecaProject.objects(isDeleted=False).count(), 1)
 
@@ -270,7 +270,7 @@ class SchoolYearsProjectsTest(unittest.TestCase):
     def test_delete_project_detaches_users(self):
         create_school_year()
         project = self.createProject(phase="1")
-        res = self.client().delete('/projects/{}'.format(project.id))
+        res = self.client().delete(f'/projects/{project.id}')
         self.assertEqual(res.status_code, 200)
         project.reload()
         self.assertTrue(project.isDeleted)
@@ -284,8 +284,8 @@ class SchoolYearsProjectsTest(unittest.TestCase):
     def test_delete_project_with_peca_is_blocked(self):
         create_school_year()
         project = self.createProject()
-        self.client().put('/enrollment/{}'.format(project.id))
-        res = self.client().delete('/projects/{}'.format(project.id))
+        self.client().put(f'/enrollment/{project.id}')
+        res = self.client().delete(f'/projects/{project.id}')
         self.assertEqual(res.status_code, 419)
         self.assertEqual(self.json(res)['entity'], 'PecaProject')
 

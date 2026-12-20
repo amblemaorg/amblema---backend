@@ -81,7 +81,7 @@ class StatisticsOlympicsService():
         }
         for i in range(1, 4):
             for field in ('section', 'statusRegional', 'result', 'statusNational', 'resultNational'):
-                projection['lapse{}.{}.students.{}'.format(i, olympicsField, field)] = 1
+                projection[f'lapse{i}.{olympicsField}.students.{field}'] = 1
         pecas = PecaProject._get_collection().find(
             {'schoolYear': {'$in': [period['schoolYear'].id for period in periods.values()]},
              'isDeleted': False},
@@ -114,7 +114,7 @@ class StatisticsOlympicsService():
             }
             grades = {}
             for i in range(1, 4):
-                olympics = (peca.get('lapse{}'.format(i)) or {}).get(olympicsField)
+                olympics = (peca.get(f'lapse{i}') or {}).get(olympicsField)
 
                 if olympics:
                     for student in olympics.get('students') or []:

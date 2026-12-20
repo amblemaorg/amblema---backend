@@ -213,14 +213,14 @@ class PecaProjectService():
             # como "pendiente de aprobacion": se filtra por la configuracion del ano escolar para
             # ocultar las desactivadas sin ocultar las que esperan aprobacion.
             for i in range(1,4):
-                settingLapse = schoolYear.pecaSetting['lapse{}'.format(i)] if schoolYear.pecaSetting else None
+                settingLapse = schoolYear.pecaSetting[f'lapse{i}'] if schoolYear.pecaSetting else None
                 activeIds = set(
                     str(act.id) for act in (settingLapse.activities if settingLapse else [])
                     if act.status == "1" and not act.isDeleted)
                 activities = [
-                    activity for activity in data["lapse{}".format(i)]["activities"]
+                    activity for activity in data[f"lapse{i}"]["activities"]
                     if activity["id"] in activeIds or activity["status"] in ("1", "3")]
-                data["lapse{}".format(i)]["activities"] = sorted(
+                data[f"lapse{i}"]["activities"] = sorted(
                     activities, key=lambda d: d['order'])
 
             sponsor = SponsorUser.objects.get(id=peca.project.sponsor.id)
@@ -270,18 +270,18 @@ class PecaProjectService():
             isDeleted=False, status="1").only('pecaSetting').first()
 
         for i in range(1, 4):
-            peca['lapse{}'.format(i)] = Lapse()
-            pecaSettingLapse = schoolYear.pecaSetting['lapse{}'.format(i)]
+            peca[f'lapse{i}'] = Lapse()
+            pecaSettingLapse = schoolYear.pecaSetting[f'lapse{i}']
 
             if pecaSettingLapse.initialWorkshop.status == "1":
-                peca['lapse{}'.format(i)].initialWorkshop = InitialWorkshopPeca(
+                peca[f'lapse{i}'].initialWorkshop = InitialWorkshopPeca(
                     order=pecaSettingLapse.initialWorkshop.order
                 )
             else:
-                peca['lapse{}'.format(i)].initialWorkshop = None
+                peca[f'lapse{i}'].initialWorkshop = None
 
             if pecaSettingLapse.ambleCoins.status == "1":
-                peca['lapse{}'.format(i)].ambleCoins = AmblecoinsPeca(
+                peca[f'lapse{i}'].ambleCoins = AmblecoinsPeca(
                     teachersMeetingFile=pecaSettingLapse.ambleCoins.teachersMeetingFile,
                     teachersMeetingDescription=pecaSettingLapse.ambleCoins.teachersMeetingDescription,
                     piggyBankDescription=pecaSettingLapse.ambleCoins.piggyBankDescription,
@@ -289,20 +289,20 @@ class PecaProjectService():
                     order=pecaSettingLapse.ambleCoins.order
                 )
             else:
-                peca['lapse{}'.format(i)].ambleCoins = None
+                peca[f'lapse{i}'].ambleCoins = None
             
             if pecaSettingLapse.lapsePlanning.status == "1":
-                peca['lapse{}'.format(i)].lapsePlanning = LapsePlanningPeca(
+                peca[f'lapse{i}'].lapsePlanning = LapsePlanningPeca(
                     proposalFundationFile=pecaSettingLapse.lapsePlanning.proposalFundationFile,
                     proposalFundationDescription=pecaSettingLapse.lapsePlanning.proposalFundationDescription,
                     meetingDescription=pecaSettingLapse.lapsePlanning.meetingDescription,
                     order=pecaSettingLapse.lapsePlanning.order
                 )
             else:
-                peca['lapse{}'.format(i)].lapsePlanning = None
+                peca[f'lapse{i}'].lapsePlanning = None
 
             if pecaSettingLapse.mathOlympic.status == "1":
-                peca['lapse{}'.format(i)].olympics = Olympics(
+                peca[f'lapse{i}'].olympics = Olympics(
                     file = pecaSettingLapse.mathOlympic.file,
                     description = pecaSettingLapse.mathOlympic.description,
                     date = pecaSettingLapse.mathOlympic.date,
@@ -317,11 +317,11 @@ class PecaProjectService():
                             description=pecaSettingLapse.mathOlympic.description
                         )
             else:
-                peca['lapse{}'.format(i)].olympics = None
+                peca[f'lapse{i}'].olympics = None
 
             # Años escolares creados antes de las olimpíadas de lectura no tienen readingOlympics
             if pecaSettingLapse.readingOlympics and pecaSettingLapse.readingOlympics.status == "1":
-                peca['lapse{}'.format(i)].readingOlympics = Olympics(
+                peca[f'lapse{i}'].readingOlympics = Olympics(
                     file = pecaSettingLapse.readingOlympics.file,
                     description = pecaSettingLapse.readingOlympics.description,
                     date = pecaSettingLapse.readingOlympics.date,
@@ -336,10 +336,10 @@ class PecaProjectService():
                             description=pecaSettingLapse.readingOlympics.description
                         )
             else:
-                peca['lapse{}'.format(i)].readingOlympics = None
+                peca[f'lapse{i}'].readingOlympics = None
 
             if pecaSettingLapse.annualPreparation.status == "1":
-                peca['lapse{}'.format(i)].annualPreparation = AnnualPreparationPeca(
+                peca[f'lapse{i}'].annualPreparation = AnnualPreparationPeca(
                     step1Description=pecaSettingLapse.annualPreparation.step1Description,
                     step2Description=pecaSettingLapse.annualPreparation.step2Description,
                     step3Description=pecaSettingLapse.annualPreparation.step3Description,
@@ -347,7 +347,7 @@ class PecaProjectService():
                     order=pecaSettingLapse.annualPreparation.order
                 )
             else:
-                peca['lapse{}'.format(i)].annualPreparation = None
+                peca[f'lapse{i}'].annualPreparation = None
 
             if pecaSettingLapse.annualConvention.status == "1":
                 annualConvention = AnnualConventionPeca(
@@ -360,17 +360,17 @@ class PecaProjectService():
                             name=element.name,
                             checked=False
                         ))
-                peca['lapse{}'.format(i)].annualConvention = annualConvention
+                peca[f'lapse{i}'].annualConvention = annualConvention
             else:
-                peca['lapse{}'.format(i)].annualConvention = None
+                peca[f'lapse{i}'].annualConvention = None
 
             if pecaSettingLapse.specialLapseActivity.status == "1":
                 specialActivity = SpecialActivityPeca(
                     order=pecaSettingLapse.specialLapseActivity.order
                 )
-                peca['lapse{}'.format(i)].specialActivity = specialActivity
+                peca[f'lapse{i}'].specialActivity = specialActivity
             else:
-                peca['lapse{}'.format(i)].specialActivity = None
+                peca[f'lapse{i}'].specialActivity = None
 
             for activity in pecaSettingLapse.activities.filter(isDeleted=False):
                 if activity.status == "1":
@@ -398,7 +398,7 @@ class PecaProjectService():
                         for check in activity.checklist:
                             actPeca.checklist.append(
                                 CheckElement(name=check.name, id=check.id))
-                    peca['lapse{}'.format(i)].activities.append(
+                    peca[f'lapse{i}'].activities.append(
                         actPeca
                     )
             if schoolYear.pecaSetting.environmentalProject and schoolYear.pecaSetting.environmentalProject.name:
@@ -443,19 +443,19 @@ class PecaProjectService():
 
             summary = section.diagnostics
             for i in range(1, 4):
-                data['lapse{}'.format(i)]['diagnosticSummary'].append(
+                data[f'lapse{i}']['diagnosticSummary'].append(
                     {
                         'grade': section.grade,
                         'name': section.name,
-                        'wordsPerMin': summary['lapse{}'.format(i)]['wordsPerMin'],
-                        'wordsPerMinIndex': summary['lapse{}'.format(i)]['wordsPerMinIndex'],
-                        'wordsPerMinCount': summary['lapse{}'.format(i)]['wordsPerMinCount'],
-                        'multiplicationsPerMin': summary['lapse{}'.format(i)]['multiplicationsPerMin'],
-                        'multiplicationsPerMinIndex': summary['lapse{}'.format(i)]['multiplicationsPerMinIndex'],
-                        'multiplicationsPerMinCount': summary['lapse{}'.format(i)]['multiplicationsPerMinCount'],
-                        'operationsPerMin': summary['lapse{}'.format(i)]['operationsPerMin'],
-                        'operationsPerMinIndex': summary['lapse{}'.format(i)]['operationsPerMinIndex'],
-                        'operationsPerMinCount': summary['lapse{}'.format(i)]['operationsPerMinCount']
+                        'wordsPerMin': summary[f'lapse{i}']['wordsPerMin'],
+                        'wordsPerMinIndex': summary[f'lapse{i}']['wordsPerMinIndex'],
+                        'wordsPerMinCount': summary[f'lapse{i}']['wordsPerMinCount'],
+                        'multiplicationsPerMin': summary[f'lapse{i}']['multiplicationsPerMin'],
+                        'multiplicationsPerMinIndex': summary[f'lapse{i}']['multiplicationsPerMinIndex'],
+                        'multiplicationsPerMinCount': summary[f'lapse{i}']['multiplicationsPerMinCount'],
+                        'operationsPerMin': summary[f'lapse{i}']['operationsPerMin'],
+                        'operationsPerMinIndex': summary[f'lapse{i}']['operationsPerMinIndex'],
+                        'operationsPerMinCount': summary[f'lapse{i}']['operationsPerMinCount']
                     }
                 )
         from app.models.environmental_diagnostic_model import EnvironmentalDiagnosticEvaluator
@@ -481,7 +481,7 @@ class PecaProjectService():
         ).all()
 
         for i in range(1, 4):
-            lapse_key = 'lapse{}'.format(i)
+            lapse_key = f'lapse{i}'
             lapse_evals = [e for e in evaluators if str(e.lapse) == str(i)]
             if lapse_evals:
                 avg1 = round(sum(get_ind_val(e.results.get('cleanlinessAndCareOfSpaces')) for e in lapse_evals) / len(lapse_evals), 2)
@@ -494,8 +494,8 @@ class PecaProjectService():
                 data[lapse_key]['environmentalSummary'] = [0, 0, 0, 0, 0]
 
         for i in range(1, 4):
-            lapse = peca['lapse{}'.format(i)]
-            lapseData = data['lapse{}'.format(i)]
+            lapse = peca[f'lapse{i}']
+            lapseData = data[f'lapse{i}']
 
             if lapse.initialWorkshop:
                 lapseData['activities'].append(
@@ -562,7 +562,7 @@ class PecaProjectService():
                 lapseData['activities'].append(
                     {
                         'id': 'specialActivity',
-                        'name': 'Actividad especial de lapso {}'.format(i),
+                        'name': f'Actividad especial de lapso {i}',
                         'description': lapse.specialActivity.yearbook.description,
                         'images': serialize_links(lapse.specialActivity.yearbook.images),
                         'order': lapse.specialActivity.order

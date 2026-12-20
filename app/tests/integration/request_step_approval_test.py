@@ -140,7 +140,7 @@ class StepApprovalTest(unittest.TestCase):
         self.assertEqual(res.status_code, 201)
 
         res = self.client().put(
-            '/requestscontentapproval/{}'.format(approval_request['id']),
+            f"/requestscontentapproval/{approval_request['id']}",
             data=json.dumps({"status": "2"}),
             content_type="application/json")
         self.assertEqual(res.status_code, 200)

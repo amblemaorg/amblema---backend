@@ -43,7 +43,7 @@ class YearbookOrderTest(unittest.TestCase):
         return [item['key'] for item in items]
 
     def put(self, lapse, items):
-        return self.client().put('/pecasetting/yearbookorder/{}'.format(lapse),
+        return self.client().put(f'/pecasetting/yearbookorder/{lapse}',
                                  data=json.dumps({"items": items}), content_type='application/json')
 
     def test_default_order_diagnostics_then_menu_order(self):
@@ -90,7 +90,7 @@ class YearbookOrderTest(unittest.TestCase):
         peca = PecaProject.objects(isDeleted=False).first()
         self.put('1', [{"key": "olympics", "order": 1}])
 
-        res = self.client().get('/pecaprojects/yearbook/order/{}'.format(peca.id))
+        res = self.client().get(f'/pecaprojects/yearbook/order/{peca.id}')
         self.assertEqual(res.status_code, 200)
         lapse1 = self.json(res)['lapse1']
         self.assertEqual(lapse1[0], 'olympics')

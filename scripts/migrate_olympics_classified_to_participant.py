@@ -6,7 +6,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 # Load .env
 env_file = '.env'
 if os.path.exists(env_file):
-    print("Loading {0}".format(env_file))
+    print(f"Loading {env_file}")
     with open(env_file) as f:
         for line in f:
             if line.strip() and not line.startswith('#'):
@@ -27,14 +27,14 @@ try:
     from app.models.school_user_model import SchoolUser
     from app.models.school_year_model import SchoolYear
 except ImportError as e:
-    print("Import Error: {0}".format(e))
+    print(f"Import Error: {e}")
     sys.exit(1)
 
 try:
-    print("Creating app with config: {0}".format(os.getenv('INSTANCE')))
+    print(f"Creating app with config: {os.getenv('INSTANCE')}")
     app = create_app(os.getenv('INSTANCE'))
 except Exception as e:
-    print("Failed to create app: {0}".format(e))
+    print(f"Failed to create app: {e}")
     import traceback
     traceback.print_exc()
     sys.exit(1)
@@ -44,7 +44,7 @@ print("App created. Entering app context...")
 with app.app_context():
     try:
         pecas = PecaProject.objects(isDeleted=False)
-        print("Found {0} PecaProjects.".format(len(pecas)))
+        print(f"Found {len(pecas)} PecaProjects.")
 
         modified_pecas_count = 0
         modified_students_count = 0
@@ -53,7 +53,7 @@ with app.app_context():
             peca_modified = False
             for lapse in range(1, 4):
                 # Math Olympics
-                math_olympics = getattr(peca, 'lapse{0}'.format(lapse)).olympics
+                math_olympics = getattr(peca, f'lapse{lapse}').olympics
                 if math_olympics and math_olympics.students:
                     for student in math_olympics.students:
                         if student.statusRegional == "2":
@@ -66,7 +66,7 @@ with app.app_context():
                             modified_students_count += 1
 
                 # Reading Olympics
-                reading_olympics = getattr(peca, 'lapse{0}'.format(lapse)).readingOlympics
+                reading_olympics = getattr(peca, f'lapse{lapse}').readingOlympics
                 if reading_olympics and reading_olympics.students:
                     for student in reading_olympics.students:
                         if student.statusRegional == "2":
@@ -81,10 +81,10 @@ with app.app_context():
             if peca_modified:
                 peca.save()
                 modified_pecas_count += 1
-                print("Updated student statuses in PecaProject: {0}".format(peca.id))
+                print(f"Updated student statuses in PecaProject: {peca.id}")
 
-        print("Total PecaProjects updated: {0}".format(modified_pecas_count))
-        print("Total student statuses migrated: {0}".format(modified_students_count))
+        print(f"Total PecaProjects updated: {modified_pecas_count}")
+        print(f"Total student statuses migrated: {modified_students_count}")
 
         # Now recalculate all school summaries
         print("Recalculating school summaries...")
@@ -116,7 +116,7 @@ with app.app_context():
 
             for lapse in range(1, 4):
                 # Math Olympics
-                math_olympics = getattr(peca, 'lapse{0}'.format(lapse)).olympics
+                math_olympics = getattr(peca, f'lapse{lapse}').olympics
                 if math_olympics and math_olympics.students:
                     for student in math_olympics.students:
                         math_summary['inscribed'] += 1
@@ -146,7 +146,7 @@ with app.app_context():
                                 math_summary['medalsBronzeNational'] += 1
 
                 # Reading Olympics
-                reading_olympics = getattr(peca, 'lapse{0}'.format(lapse)).readingOlympics
+                reading_olympics = getattr(peca, f'lapse{lapse}').readingOlympics
                 if reading_olympics and reading_olympics.students:
                     for student in reading_olympics.students:
                         reading_summary['inscribed'] += 1
@@ -181,7 +181,7 @@ with app.app_context():
                 setattr(school.olympicsReadingSummary, k, v)
             school.save()
 
-        print("Recalculated {0} school summaries.".format(schools_count))
+        print(f"Recalculated {schools_count} school summaries.")
 
         # Recalculate SchoolYear summaries
         print("Recalculating SchoolYear summaries...")
@@ -189,12 +189,12 @@ with app.app_context():
         for sy in school_years:
             sy.refreshOlympicsSummary()
             sy.save()
-            print("Recalculated SchoolYear: {0}".format(sy.name))
+            print(f"Recalculated SchoolYear: {sy.name}")
 
         print("Migration and recalculation completed successfully!")
 
     except Exception as e:
-        print("Error during migration: {0}".format(e))
+        print(f"Error during migration: {e}")
         import traceback
         traceback.print_exc()
         sys.exit(1)

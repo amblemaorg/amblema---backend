@@ -76,7 +76,7 @@ class CoordinatorContact(Document):
                     id=document.id, status=oldRequest.status).update(set__status='2')
                 if not updated:
                     current_app.logger.warning(
-                        "CoordinatorContact {0} already approved; skipping duplicate approval processing.".format(document.id))
+                        f"CoordinatorContact {document.id} already approved; skipping duplicate approval processing.")
                     return
                 try:
                     cls.approve(document)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/peca_activities_service.py
 
 import copy
@@ -29,7 +28,7 @@ class ActivitiesPecaService():
         ).first()
 
         if peca:
-            activity = peca['lapse{}'.format(lapse)].activities.filter(
+            activity = peca[f'lapse{lapse}'].activities.filter(
                 id=activityId, isDeleted=False).first()
             if activity:
                 schema = ActivityPecaSchema()
@@ -64,14 +63,14 @@ class ActivitiesPecaService():
                                            status_code=404,
                                            payload={"userId":  userId})
 
-                activity = peca['lapse{}'.format(lapse)].activities.filter(
+                activity = peca[f'lapse{lapse}'].activities.filter(
                     id=activityId).first()
                 oldActivity = copy.copy(activity)
                 newActivity = copy.copy(activity)
                 if not activity:
                     raise RegisterNotFound(message="Record not found",
                                            status_code=404,
-                                           payload={"activityId":  "{} lapse: {}".format(activityId, lapse)})
+                                           payload={"activityId":  f"{activityId} lapse: {lapse}"})
 
                 jsonData['name'] = activity.name
                 jsonData['devName'] = activity.devName
@@ -97,12 +96,7 @@ class ActivitiesPecaService():
                 documentFiles = getFileFields(ActivityFields)
                 if files and documentFiles:
                     validFiles = validate_files(files, documentFiles)
-                    folder = "school_years/{}/pecas/{}/{}/{}".format(
-                        peca.schoolYear.pk,
-                        peca.pk,
-                        self.filesPath,
-                        activityId
-                    )
+                    folder = f"school_years/{peca.schoolYear.pk}/pecas/{peca.pk}/{self.filesPath}/{activityId}"
                     uploadedfiles = upload_files(validFiles, folder)
                     jsonData.update(uploadedfiles)
                 data = schema.load(jsonData)
@@ -152,8 +146,7 @@ class ActivitiesPecaService():
                             if activity.hasDate and 'date' in jsonData and jsonData['date']:
                                 schAct = schema.load(jsonData)
                                 peca.scheduleActivity(
-                                    devName="activities__{}".format(
-                                        activityId),
+                                    devName=f"activities__{activityId}",
                                     activityId=str(activityId),
                                     subject=activity.name,
                                     startTime=schAct['date'],
@@ -183,7 +176,7 @@ class ActivitiesPecaService():
                         activity.checkStatus()
                         if activity.hasDate and activity.date != oldActivity.date:
                             peca.scheduleActivity(
-                                devName="activities__{}".format(activityId),
+                                devName=f"activities__{activityId}",
                                 activityId=str(activityId),
                                 subject=activity.name,
                                 startTime=activity.date,
@@ -214,7 +207,7 @@ class CronPecaActivitiesService():
                 isDeleted=False, schoolYear=schoolYear.id).count()
             for peca in pecas:
                 for i in range(1, 4):
-                    for activity in peca['lapse{}'.format(i)].activities:
+                    for activity in peca[f'lapse{i}'].activities:
                         # if activity.approvalType == "5":
                         if activity.hasChecklist:
                             percent = 0
@@ -248,7 +241,7 @@ class ReportActivityService():
         """Actividades activas del pecaSetting del año escolar para un lapso (1..3)."""
         if not schoolYear.pecaSetting:
             return []
-        lapseSetting = schoolYear.pecaSetting['lapse{}'.format(lapse)]
+        lapseSetting = schoolYear.pecaSetting[f'lapse{lapse}']
         if not lapseSetting:
             return []
         return [a for a in lapseSetting.activities
@@ -367,7 +360,7 @@ class ReportActivityService():
 
             pecaPercents = {}
             for lapse in lapses:
-                for activity in ((peca.get("lapse{}".format(lapse)) or {}).get("activities") or []):
+                for activity in ((peca.get(f"lapse{lapse}") or {}).get("activities") or []):
                     pecaPercents[(lapse, activity.get("devName"))] = activity.get("percent")
             percents.append(pecaPercents)
 

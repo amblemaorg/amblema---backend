@@ -65,7 +65,7 @@ class RequestsTest(unittest.TestCase):
                           sponsor=create_sponsor(self.state, self.municipality),
                           school=create_school(self.state, self.municipality), phase="2")
         project.save()
-        self.client().put('/enrollment/{}'.format(project.id))
+        self.client().put(f'/enrollment/{project.id}')
         return PecaProject.objects(isDeleted=False).first()
 
     # -- Notificaciones pendientes --
@@ -90,7 +90,7 @@ class RequestsTest(unittest.TestCase):
 
     def test_paginated_filters_and_numeric_sort(self):
         for code in ("9", "10", "2"):
-            self.contentRequest(code, projectCode="00{}".format(code))
+            self.contentRequest(code, projectCode=f"00{code}")
         self.contentRequest("11", status="2")
         self.contentRequest("12", type="7")
         self.contentRequest("13", createdAt=datetime(2025, 1, 1))  # año escolar anterior
@@ -154,7 +154,7 @@ class RequestsTest(unittest.TestCase):
         RequestContentApproval._get_collection().update_one(
             {'_id': requestId}, {'$set': {'detail': {'pecaId': str(peca.id), 'lapse': '1', 'id': activity.id}}})
 
-        res = self.client().delete('/requestscontentapproval/{}'.format(requestId))
+        res = self.client().delete(f'/requestscontentapproval/{requestId}')
         self.assertEqual(res.status_code, 200)
         peca.reload()
         saved = peca.lapse1.activities[0]
@@ -168,7 +168,7 @@ class RequestsTest(unittest.TestCase):
         requestId = self.contentRequest("1", type="7", detail={"pecaId": str(peca.id)})
         YearbookApproval(pecaId=str(peca.id), approval=Approval(id=str(requestId), status="1")).save()
 
-        res = self.client().delete('/requestscontentapproval/{}'.format(requestId))
+        res = self.client().delete(f'/requestscontentapproval/{requestId}')
         self.assertEqual(res.status_code, 200)
         peca.reload()
         self.assertFalse(peca.yearbook.isInApproval)

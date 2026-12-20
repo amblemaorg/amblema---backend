@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Puebla la BD local con datos de prueba para todos los escenarios de la
 Metodología AmbLeMa HQS (26-11):
@@ -17,8 +16,6 @@ Uso (dentro del contenedor del backend):
   docker exec amblema_development_back sh -c 'cd /home && python scripts/seed_hqs_scenarios.py'
   docker exec amblema_development_back sh -c 'cd /home && python scripts/seed_hqs_scenarios.py --apply --confirm-db amblema'
 """
-from __future__ import print_function
-from __future__ import division
 
 import argparse
 import os
@@ -45,7 +42,7 @@ from app.services.teacher_coevaluation_service import TeacherCoevaluationService
 
 
 def normalize(name):
-    return re.sub(u"[\\s\\-–—]+", u"", name or u"")
+    return re.sub("[\\s\\-–—]+", "", name or "")
 
 
 def find_school_year(name):
@@ -78,8 +75,8 @@ def create_iaa_evaluators(peca_id, target_raw_index):
         ev = EnvironmentalDiagnosticEvaluator(
             pecaId=peca_id,
             lapse="3",
-            name=u"Evaluador HQS {}".format(i),
-            email="eval_hqs_{}@test.local".format(i),
+            name=f"Evaluador HQS {i}",
+            email=f"eval_hqs_{i}@test.local",
             phone="04140000000",
             token=uuid.uuid4().hex,
             hasEvaluated=True,
@@ -134,7 +131,7 @@ def write_diagnostics_lapse3(peca_col, peca_doc, ppm_by_grade, m2m_by_grade, lm_
             totals["operationsPerMin"][0] += lm * count
             totals["operationsPerMin"][1] += count
 
-        updates["school.sections.{}.diagnostics.lapse3".format(idx)] = lapse3
+        updates[f"school.sections.{idx}.diagnostics.lapse3"] = lapse3
 
     school_lapse3 = {}
     for key, (weighted_sum, total_count) in totals.items():
@@ -245,7 +242,7 @@ def main():
         db = get_db()
         print("Base de datos:", db.name)
         if args.apply and args.confirm_db != db.name:
-            print("ABORTADO: --confirm-db debe ser '{}'.".format(db.name))
+            print(f"ABORTADO: --confirm-db debe ser '{db.name}'.")
             return 1
 
         school_year = find_school_year(args.school_year)
@@ -262,7 +259,7 @@ def main():
         if not args.apply:
             from collections import Counter
             print("Distribución planificada:", dict(Counter(scenarios)))
-            print("Simulación: use --apply --confirm-db {} para escribir.".format(db.name))
+            print(f"Simulación: use --apply --confirm-db {db.name} para escribir.")
             return 0
 
         peca_ids = [str(p.id) for p in pecas]
@@ -376,7 +373,7 @@ def main():
         # Consultar el reporte real para verificar todos los escenarios
         report, status = HqsAwardService().report(str(school_year.id))
         print("-" * 70)
-        print("Reporte Premios HQS generado (HTTP {}):".format(status))
+        print(f"Reporte Premios HQS generado (HTTP {status}):")
         print("Conteos:", report["counts"])
         print("Muestra de escuelas por escenario:")
         shown = set()
@@ -385,14 +382,7 @@ def main():
             if key in shown:
                 continue
             shown.add(key)
-            print("  * {:35s} | Int={:<6} Doc={:<6} Coord={:<6} Global={:<6} YB={} | {} {}".format(
-                (s["name"] or "")[:35],
-                str(s["integralIndex"]), str(s["teacherIndex"]),
-                str(s["coordinatorIndex"]), str(s["finalIndex"]),
-                "Si" if s["yearbookDownloadEnabled"] else "No",
-                s["awardLabel"],
-                ("(falta: " + ", ".join(s["missingLabels"]) + ")") if s["missingLabels"] else ""
-            ))
+            print(f'  * {(s["name"] or "")[:35]:35s} | Int={str(s["integralIndex"]):<6} Doc={str(s["teacherIndex"]):<6} Coord={str(s["coordinatorIndex"]):<6} Global={str(s["finalIndex"]):<6} YB={("Si" if s["yearbookDownloadEnabled"] else "No")} | {s["awardLabel"]} {(("(falta: " + ", ".join(s["missingLabels"]) + ")") if s["missingLabels"] else "")}')
     return 0
 
 

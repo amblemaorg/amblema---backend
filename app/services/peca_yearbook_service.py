@@ -65,15 +65,9 @@ class YearbookService():
                                            status_code=404,
                                            payload={"userId":  userId})
 
-                folder = "school_years/{}/pecas/{}/{}".format(
-                    peca.schoolYear.pk,
-                    peca.pk,
-                    self.filesPath
-                )
+                folder = f"school_years/{peca.schoolYear.pk}/pecas/{peca.pk}/{self.filesPath}"
                 DIR = path_images + '/' + folder
-                folder = folder + \
-                    '/{}'.format(len([name for name in os.listdir(DIR)]) + 1
-                                 if os.path.exists(DIR) else 1)
+                folder = f"{folder}/{len(os.listdir(DIR)) + 1 if os.path.exists(DIR) else 1}"
                 if 'historicalReview' in jsonData and str(jsonData['historicalReview']['image']).startswith('data'):
                     jsonData['historicalReview']['image'] = upload_image(
                         jsonData['historicalReview']['image'], folder, None)
@@ -108,7 +102,7 @@ class YearbookService():
                                 section['image'], folder, None)
                 img_msg = []
                 for lapse in [1, 2, 3]:
-                    lapse_key = 'lapse{}'.format(lapse)
+                    lapse_key = f'lapse{lapse}'
                     if lapse_key in jsonData:
                         for activity in range(len(jsonData[lapse_key]['activities'])):
                             act = jsonData[lapse_key]['activities'][activity]
@@ -171,7 +165,7 @@ class YearbookService():
 
                                     for section in selected_sections:
                                         grade_name = GRADE_MAP.get(section.grade, section.grade)
-                                        content_list.append("{} Sección {}".format(grade_name, section.name))
+                                        content_list.append(f"{grade_name} Sección {section.name}")
                                         
                                     data_save[field]["groupedSectionsContent"] = content_list
                         elif field == "lapse1" or field == "lapse2" or field == "lapse3":

@@ -21,9 +21,8 @@ class AnnualPreparationService():
         if peca:
             schema = AnnualPreparationSchema()
             for i in range(1, 4):
-                if peca['lapse{}'.format(i)].annualPreparation:
-                    annualPreparation = peca['lapse{}'.format(
-                        i)].annualPreparation
+                if peca[f'lapse{i}'].annualPreparation:
+                    annualPreparation = peca[f'lapse{i}'].annualPreparation
                     data = schema.dump(annualPreparation)
                     return schema.dump(data), 200
         else:
@@ -54,9 +53,8 @@ class AnnualPreparationService():
                 else:
                     teachers.append(teacher)
             for i in range(1, 4):
-                if peca['lapse{}'.format(i)].annualPreparation:
-                    annualPreparation = peca['lapse{}'.format(
-                        i)].annualPreparation
+                if peca[f'lapse{i}'].annualPreparation:
+                    annualPreparation = peca[f'lapse{i}'].annualPreparation
 
                     enrolledTeachersIds = [] 
                     for enrl in annualPreparation.teachers:
@@ -102,9 +100,8 @@ class AnnualPreparationService():
                 data = schema.load(jsonData, partial=True)
 
                 for i in range(1, 4):
-                    if peca['lapse{}'.format(i)].annualPreparation:
-                        annualPreparation = peca['lapse{}'.format(
-                            i)].annualPreparation
+                    if peca[f'lapse{i}'].annualPreparation:
+                        annualPreparation = peca[f'lapse{i}'].annualPreparation
                         record = annualPreparation.teachers.filter(
                             id=teacherId).first()
                         if not record:
@@ -123,8 +120,7 @@ class AnnualPreparationService():
                                     teacher = record
                                     break
                             try:
-                                peca['lapse{}'.format(
-                                    i)].annualPreparation = annualPreparation
+                                peca[f'lapse{i}'].annualPreparation = annualPreparation
                                 peca.save()
                             except Exception as e:
                                 return {'status': 0, 'message': str(e)}, 400

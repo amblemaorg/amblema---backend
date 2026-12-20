@@ -101,7 +101,7 @@ def send_email_gmail(body, plainTextBody, subject, to):
         # 4. Send the message
         send_url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
         headers = {
-            'Authorization': 'Bearer {0}'.format(access_token),
+            'Authorization': f'Bearer {access_token}',
             'Content-Type': 'application/json'
         }
         send_payload = {'raw': raw_message}
@@ -109,7 +109,7 @@ def send_email_gmail(body, plainTextBody, subject, to):
         r_send = requests.post(send_url, headers=headers, json=send_payload, timeout=15)
         
         if r_send.status_code == 200:
-            current_app.logger.info("Email sent successfully to {0} via Gmail API".format(to))
+            current_app.logger.info(f"Email sent successfully to {to} via Gmail API")
             return True
         else:
             current_app.logger.error("Gmail API Send Error: " + str(r_send.text))
@@ -159,7 +159,7 @@ def send_email_smtp(body, plainTextBody, subject, to):
                 server.starttls(context=context)
                 server.login(SMTP_USERNAME, SMTP_PASSWORD)
                 server.sendmail(SMTP_FROM, [t.strip() for t in to.split(',')], msg.as_string())
-        current_app.logger.info("Email sent successfully to {0} via SMTP".format(to))
+        current_app.logger.info(f"Email sent successfully to {to} via SMTP")
         return True
     except Exception as e:
         current_app.logger.error("SMTP Exception: " + str(e))

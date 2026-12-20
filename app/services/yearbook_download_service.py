@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/yearbook_download_service.py
 
 from bson import ObjectId

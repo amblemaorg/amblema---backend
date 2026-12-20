@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/unitary/resources_views_test.py
 
 import os

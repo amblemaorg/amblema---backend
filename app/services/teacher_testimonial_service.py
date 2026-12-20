@@ -60,14 +60,9 @@ class TeacherTestimonialService():
                     return {"status": "0", "msg": "Record has a pending approval request"}, 400
 
                 if 'testimonials' in jsonData:
-                    folder = "schools/{}/{}".format(
-                        schoolId,
-                        self.filesFolder
-                    )
+                    folder = f"schools/{schoolId}/{self.filesFolder}"
                     DIR = path_images + '/' + folder
-                    folder = folder + \
-                        '/{}'.format(len([name for name in os.listdir(DIR)]) + 1
-                                     if os.path.exists(DIR) else 1)
+                    folder = f"{folder}/{len(os.listdir(DIR)) + 1 if os.path.exists(DIR) else 1}"
                     testimonials = copy.copy(jsonData['testimonials'])
                     jsonData["testimonials"] = []
                 

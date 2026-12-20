@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import os
 import sys
 
@@ -14,15 +13,15 @@ with app.app_context():
     
     if peca.yearbook.approvalHistory:
         approval = peca.yearbook.approvalHistory[-1]
-        print("Approval ID: {}".format(approval.id))
+        print(f"Approval ID: {approval.id}")
         if 'sections' in approval.detail:
             sections = approval.detail['sections']
-            print("Number of sections in snapshot: {}".format(len(sections)))
+            print(f"Number of sections in snapshot: {len(sections)}")
             if sections:
                 first_section = sections[0]
-                print("Fields in section snapshot: {}".format(first_section.keys()))
+                print(f"Fields in section snapshot: {first_section.keys()}")
                 if 'students' in first_section:
-                    print("Number of students in first section: {}".format(len(first_section['students'])))
+                    print(f"Number of students in first section: {len(first_section['students'])}")
                 else:
                     print("No 'students' field in section snapshot.")
         else:

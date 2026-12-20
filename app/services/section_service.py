@@ -33,9 +33,9 @@ def normalize_student_text(text):
 def _import_text(value):
     """Texto unicode sin acentos (Python 2 y 3); valores del Excel pueden llegar como número."""
     if value is None:
-        return u""
-    text = unicodedata.normalize("NFD", u"{}".format(value))
-    return u"".join(c for c in text if unicodedata.category(c) != "Mn").strip()
+        return ""
+    text = unicodedata.normalize("NFD", f"{value}")
+    return "".join(c for c in text if unicodedata.category(c) != "Mn").strip()
 
 
 # Mismas reglas que normalizeImportGrade/normalizeImportSection del front (form-block)
@@ -160,8 +160,8 @@ def is_same_student_record(s_fn, s_ln, s_bd, s_gen, s_card, t_fn, t_ln, t_bd, t_
 
     # 5. Same birthdate + high full name similarity
     if same_bd:
-        full_s = "{0} {1}".format(n_s_fn, n_s_ln)
-        full_t = "{0} {1}".format(n_t_fn, n_t_ln)
+        full_s = f"{n_s_fn} {n_s_ln}"
+        full_t = f"{n_t_fn} {n_t_ln}"
         if difflib.SequenceMatcher(None, full_s, full_t).ratio() >= 0.8:
             return True
 
@@ -204,18 +204,17 @@ class SectionService():
                 if self.checkForDuplicated(peca, section):
                     raise ValidationError(
                         {"name": [{"status": "5",
-                                   "msg": "Duplicated record found: {}".format(section.name)}]}
+                                   "msg": f"Duplicated record found: {section.name}"}]}
                     )
                 try:
                     schoolYear = peca.schoolYear.fetch()
                     if section.grade != "0":
-                        section.goals = schoolYear.pecaSetting.goalSetting['grade{}'.format(
-                            section.grade)]
+                        section.goals = schoolYear.pecaSetting.goalSetting[f'grade{section.grade}']
                     peca.school.sections.append(section)
 
                     for i in range(1, 4):
-                        if peca['lapse{}'.format(i)].ambleCoins:
-                            peca['lapse{}'.format(i)].ambleCoins.sections.append(
+                        if peca[f'lapse{i}'].ambleCoins:
+                            peca[f'lapse{i}'].ambleCoins.sections.append(
                                 AmbleSection(
                                     id=str(section.id),
                                     name=section.name,
@@ -283,19 +282,19 @@ class SectionService():
                             section[field] = data[field]
                             if field == 'grade':
                                 section.goals = peca.schoolYear.fetch(
-                                ).pecaSetting.goalSetting['grade{}'.format(section.grade)]
+                                ).pecaSetting.goalSetting[f'grade{section.grade}']
                     if self.checkForDuplicated(peca, section):
                         raise ValidationError(
                             {"name": [{"status": "5",
-                                       "msg": "Duplicated record found: {}".format(section.name)}]}
+                                       "msg": f"Duplicated record found: {section.name}"}]}
                         )
                     try:
                         for oldSection in peca.school.sections:
                             if str(oldSection.id) == sectionId:
                                 oldSection = section
                         for i in range(1, 4):
-                            if peca['lapse{}'.format(i)].ambleCoins:
-                                for oldSection in peca['lapse{}'.format(i)].ambleCoins.sections:
+                            if peca[f'lapse{i}'].ambleCoins:
+                                for oldSection in peca[f'lapse{i}'].ambleCoins.sections:
                                     if oldSection.id == sectionId:
                                         oldSection.name = section.name
                                         oldSection.grade = section.grade
@@ -344,10 +343,10 @@ class SectionService():
                     section.isDeleted = True
 
                     for i in range(1, 4):
-                        if peca['lapse{}'.format(i)].ambleCoins:
-                            for oldSection in peca['lapse{}'.format(i)].ambleCoins.sections:
+                        if peca[f'lapse{i}'].ambleCoins:
+                            for oldSection in peca[f'lapse{i}'].ambleCoins.sections:
                                 if oldSection.id == sectionId:
-                                    peca['lapse{}'.format(i)].ambleCoins.sections.remove(
+                                    peca[f'lapse{i}'].ambleCoins.sections.remove(
                                         oldSection)
                     peca.school.nSections -= 1
                     grades = []
@@ -461,8 +460,7 @@ class SectionsImportExport():
                             section_id = str(student.get("section") or "") if isinstance(student, dict) else ""
                             if section_id not in active_sections:
                                 row = student.get("fila") if isinstance(student, dict) else None
-                                errors.append("Fila {}: el grado y la sección no están registrados en el año escolar".format(
-                                    row if row else idx + 1))
+                                errors.append(f"Fila {(row if row else idx + 1)}: el grado y la sección no están registrados en el año escolar")
                                 continue
                             grouped.setdefault(section_id, []).append(student)
 
@@ -499,11 +497,10 @@ class SectionsImportExport():
             grade = student.get("grado")
             section = student.get("seccion")
             if not grade or not section:
-                errors.append(u"Fila {}: falta el grado o la sección".format(row))
+                errors.append(f"Fila {row}: falta el grado o la sección")
             elif (normalize_import_grade(grade) != section_peca.grade or
                   normalize_import_section(section) != expected_section):
-                errors.append(u"Fila {}: indica \"{}\" sección \"{}\", que no corresponde a la sección seleccionada".format(
-                    row, grade, section))
+                errors.append(f"Fila {row}: indica \"{grade}\" sección \"{section}\", que no corresponde a la sección seleccionada")
         return errors
 
     def _importStudentsIntoSection(self, peca, school, section_peca, students):
@@ -700,7 +697,7 @@ class SectionsImportExport():
             for field in schema.dump(data).keys():
                 student_save[field] = data[field]
             for i in range(3):
-                student_save['lapse{}'.format(i+1)] = Diagnostic()
+                student_save[f'lapse{i+1}'] = Diagnostic()
 
             if student_in_section:
                 # Existing student in section
@@ -808,7 +805,7 @@ class SectionsImportExport():
             """
             changed = False
             for i in [1, 2, 3]:
-                lapse = 'lapse{}'.format(i)
+                lapse = f'lapse{i}'
                 source = student[lapse]
                 if source is None:
                     continue
@@ -825,7 +822,7 @@ class SectionsImportExport():
                         target[diag] = source[diag]
                         target[dateField] = source[dateField]
                     source[diag] = None
-                    source['{}Index'.format(diag)] = None
+                    source[f'{diag}Index'] = None
                     source[dateField] = None
                     changed = True
                 if changed and setting:
@@ -842,7 +839,7 @@ class SectionsImportExport():
                 target = sections[targetId]
                 targetStudent = target.students.filter(isDeleted=False, id=student.id).first()
                 if targetStudent:
-                    setting = goalSetting['grade{}'.format(target.grade)] if goalSetting else None
+                    setting = goalSetting[f'grade{target.grade}'] if goalSetting else None
                     if mergeDiagnostics(student, targetStudent, setting):
                         movedDiagnostics = True
                 student.isDeleted = True
@@ -853,7 +850,7 @@ class SectionsImportExport():
 
         # Olimpíadas: la inscripción sigue al estudiante a su nueva sección
         for i in [1, 2, 3]:
-            lapse = peca['lapse{}'.format(i)]
+            lapse = peca[f'lapse{i}']
             if lapse is None:
                 continue
             for olympics in [lapse.olympics, lapse.readingOlympics]:

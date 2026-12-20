@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 
 def refresh_projects():
@@ -278,4 +277,4 @@ def add_teacher_coevaluation_permission():
         action.allowed = True
         role.save()
         enabled.append(role.devName)
-    return "ok: enabled for {}".format(", ".join(sorted(enabled)))
+    return f'ok: enabled for {", ".join(sorted(enabled))}'

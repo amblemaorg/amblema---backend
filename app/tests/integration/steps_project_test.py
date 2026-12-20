@@ -36,9 +36,9 @@ class InitialSteps(unittest.TestCase):
         self.generalSteps = []
         for i in range(2):
             generalStep = Step(
-                name="step {}".format(str(i)),
+                name=f"step {str(i)}",
                 hasText=True,
-                text="step description {}".format(str(i)),
+                text=f"step description {str(i)}",
                 tag="1",
                 approvalType="1"
             )
@@ -46,27 +46,27 @@ class InitialSteps(unittest.TestCase):
             self.generalSteps.append(generalStep)
         for i in range(5):
             schoolStep = Step(
-                name="step {}".format(str(i)),
+                name=f"step {str(i)}",
                 hasText=True,
-                text="step description {}".format(str(i)),
+                text=f"step description {str(i)}",
                 tag="2",
                 approvalType="1"
             )
             schoolStep.save()
         for i in range(4):
             sponsorStep = Step(
-                name="step {}".format(str(i)),
+                name=f"step {str(i)}",
                 hasText=True,
-                text="step description {}".format(str(i)),
+                text=f"step description {str(i)}",
                 tag="3",
                 approvalType="1"
             )
             sponsorStep.save()
         for i in range(5):
             coordinatorStep = Step(
-                name="step {}".format(str(i)),
+                name=f"step {str(i)}",
                 hasText=True,
-                text="step description {}".format(str(i)),
+                text=f"step description {str(i)}",
                 tag="4",
                 approvalType="1"
             )

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Normaliza las imágenes antiguas de resources/images (subidas antes de que
 handler_images.py limitara el tamaño): aplica la orientación EXIF, limita el lado
@@ -12,7 +11,7 @@ fotos de 4000+ px.
 - Una imagen redimensionada se reemplaza si no queda más pesada; una que solo
   necesita corregir la orientación, si ahorra al menos --min-saving %.
 - Escritura atómica (archivo temporal + rename) conservando permisos y dueño.
-- Compatible con Python 2.7 + Pillow 6 (producción) y 3.6 + Pillow 8 (Docker local).
+- Compatible con Python 3 y Pillow 10+.
 
 Uso:
   python scripts/normalize_legacy_images.py                                # simulación, no escribe
@@ -23,8 +22,6 @@ Uso:
 Con --apply cada original se copia a --backup-dir (misma ruta relativa) antes de
 reemplazarlo, y se registra en <backup-dir>/manifest.tsv. --restore lo revierte.
 """
-from __future__ import division, print_function, unicode_literals
-
 import argparse
 import errno
 import io
@@ -35,8 +32,6 @@ import tempfile
 import time
 
 from PIL import Image
-
-PY2 = sys.version_info[0] < 3
 
 ROOT_DEFAULT = os.path.abspath(
     os.path.join(os.path.dirname(__file__), '..', 'resources', 'images'))
@@ -61,16 +56,11 @@ LANCZOS = getattr(Image, 'LANCZOS', getattr(Image, 'ANTIALIAS', None))
 
 
 def out(msg=''):
-    # py2 + stdout redirected (log file) defaults to ascii; force utf-8
-    if PY2:
-        sys.stdout.write((msg + '\n').encode('utf-8'))
-    else:
-        print(msg)
-    sys.stdout.flush()
+    print(msg, flush=True)
 
 
 def human(size):
-    return '{:.1f} MB'.format(size / 1e6)
+    return f'{size / 1e6:.1f} MB'
 
 
 def get_orientation(image):
@@ -93,9 +83,9 @@ def normalize(path, fmt, max_side, quality):
         image = Image.open(io.BytesIO(f.read()))
     real_fmt = str(image.format).upper()
     if fmt == 'JPEG' and real_fmt not in ('JPEG', 'MPO'):
-        return None, 'formato real {} con extensión JPEG'.format(real_fmt)
+        return None, f'formato real {real_fmt} con extensión JPEG'
     if fmt == 'PNG' and real_fmt != 'PNG':
-        return None, 'formato real {} con extensión PNG'.format(real_fmt)
+        return None, f'formato real {real_fmt} con extensión PNG'
     if not needs_processing(image, max_side):
         return None, 'ya normalizada'
 
@@ -171,7 +161,7 @@ def backup(path, root, backup_dir, manifest):
     rel = os.path.relpath(path, root)
     target = os.path.join(backup_dir, rel)
     if os.path.exists(target):
-        raise RuntimeError('ya existe en el respaldo: {}'.format(target))
+        raise RuntimeError(f'ya existe en el respaldo: {target}')
     makedirs(os.path.dirname(target))
     shutil.copy2(path, target)
     manifest.write((rel + '\n').encode('utf-8'))
@@ -181,21 +171,20 @@ def backup(path, root, backup_dir, manifest):
 def run(args):
     root = os.path.abspath(args.root)
     if not os.path.isdir(root):
-        out('No existe el directorio: {}'.format(root))
+        out(f'No existe el directorio: {root}')
         return 1
 
     manifest = None
     if args.apply:
         backup_dir = os.path.abspath(args.backup_dir)
         if backup_dir == root or backup_dir.startswith(root + os.sep):
-            out('El respaldo no puede estar dentro de {}'.format(root))
+            out(f'El respaldo no puede estar dentro de {root}')
             return 1
         makedirs(backup_dir)
         manifest = io.open(os.path.join(backup_dir, MANIFEST), 'ab')
 
     mode = 'APLICANDO' if args.apply else 'SIMULACIÓN (no escribe; usa --apply)'
-    out('{} | raíz: {} | lado máx: {} px | calidad JPEG: {}'.format(
-        mode, root, args.max_side, args.quality))
+    out(f'{mode} | raíz: {root} | lado máx: {args.max_side} px | calidad JPEG: {args.quality}')
 
     scanned = changed = skipped = errors = 0
     before = after = 0
@@ -212,7 +201,7 @@ def run(args):
                     if result != 'ya normalizada':
                         skipped += 1
                         if args.verbose:
-                            out('  omitida ({}): {}'.format(result, path))
+                            out(f'  omitida ({result}): {path}')
                     continue
                 # Oversized files are replaced whenever they don't grow: the dimensions are
                 # what costs decoding time. Orientation-only fixes must save --min-saving.
@@ -220,7 +209,7 @@ def run(args):
                 if len(content) > limit:
                     skipped += 1
                     if args.verbose:
-                        out('  omitida (no ahorra lo suficiente): {}'.format(path))
+                        out(f'  omitida (no ahorra lo suficiente): {path}')
                     continue
                 if args.apply:
                     backup(path, root, backup_dir, manifest)
@@ -229,25 +218,22 @@ def run(args):
                 before += size
                 after += len(content)
                 if args.verbose:
-                    out('  {} -> {}  {}'.format(human(size), human(len(content)), path))
+                    out(f'  {human(size)} -> {human(len(content))}  {path}')
             except Exception as e:
                 errors += 1
-                out('  ERROR {}: {}'.format(path, e))
+                out(f'  ERROR {path}: {e}')
             if scanned % 500 == 0:
-                out('  ... {} revisadas, {} a normalizar, {:.0f}s'.format(
-                    scanned, changed, time.time() - started))
+                out(f'  ... {scanned} revisadas, {changed} a normalizar, {time.time() - started:.0f}s')
     finally:
         if manifest:
             manifest.close()
 
     out('')
-    out('Revisadas: {} | normalizadas{}: {} | omitidas: {} | errores: {}'.format(
-        scanned, '' if args.apply else ' (simulado)', changed, skipped, errors))
-    out('Tamaño de esas imágenes: {} -> {} (ahorro {})'.format(
-        human(before), human(after), human(before - after)))
-    out('Tiempo: {:.0f}s'.format(time.time() - started))
+    out(f"Revisadas: {scanned} | normalizadas{('' if args.apply else ' (simulado)')}: {changed} | omitidas: {skipped} | errores: {errors}")
+    out(f'Tamaño de esas imágenes: {human(before)} -> {human(after)} (ahorro {human(before - after)})')
+    out(f'Tiempo: {time.time() - started:.0f}s')
     if args.apply:
-        out('Respaldo: {} (restaurar con --restore {})'.format(backup_dir, backup_dir))
+        out(f'Respaldo: {backup_dir} (restaurar con --restore {backup_dir})')
     return 1 if errors else 0
 
 
@@ -256,7 +242,7 @@ def restore(args):
     backup_dir = os.path.abspath(args.restore)
     manifest_path = os.path.join(backup_dir, MANIFEST)
     if not os.path.exists(manifest_path):
-        out('No se encontró {}'.format(manifest_path))
+        out(f'No se encontró {manifest_path}')
         return 1
     restored = errors = 0
     with io.open(manifest_path, 'r', encoding='utf-8') as manifest:
@@ -271,8 +257,8 @@ def restore(args):
                 restored += 1
             except Exception as e:
                 errors += 1
-                out('  ERROR {}: {}'.format(rel, e))
-    out('Restauradas: {} | errores: {}'.format(restored, errors))
+                out(f'  ERROR {rel}: {e}')
+    out(f'Restauradas: {restored} | errores: {errors}')
     return 1 if errors else 0
 
 

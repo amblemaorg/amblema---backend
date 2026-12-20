@@ -56,15 +56,9 @@ class SchoolService():
                 newSchool = copy.copy(school)
 
                 if 'slider' in jsonData:
-                    folder = "school_years/{}/pecas/{}/{}".format(
-                        peca.schoolYear.pk,
-                        peca.pk,
-                        self.filesFolder
-                    )
+                    folder = f"school_years/{peca.schoolYear.pk}/pecas/{peca.pk}/{self.filesFolder}"
                     DIR = path_images + '/' + folder
-                    folder = folder + \
-                        '/{}'.format(len([name for name in os.listdir(DIR)]) + 1
-                                     if os.path.exists(DIR) else 1)
+                    folder = f"{folder}/{len(os.listdir(DIR)) + 1 if os.path.exists(DIR) else 1}"
                     for image in jsonData['slider']:
                         if str(image['image']).startswith('data'):
                             image['image'] = upload_image(

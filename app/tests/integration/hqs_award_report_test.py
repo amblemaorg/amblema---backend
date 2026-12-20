@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/hqs_award_report_test.py
 
 import json
@@ -55,7 +54,7 @@ class HqsAwardReportTest(unittest.TestCase):
             project={
                 "id": str(self.project.id),
                 "code": str(self.project.code),
-                "coordinator": {"id": str(self.coordinator.id), "name": u"Ana Pérez"},
+                "coordinator": {"id": str(self.coordinator.id), "name": "Ana Pérez"},
                 "sponsor": {"id": str(self.sponsor.id), "name": self.sponsor.name},
                 "school": {"id": str(self.school.id), "name": self.school.name,
                            "code": self.school.code},
@@ -100,11 +99,11 @@ class HqsAwardReportTest(unittest.TestCase):
         return evaluation
 
     def get(self, schoolId=None, stateId=None):
-        url = '/statistics/hqsawardsreport/{}'.format(self.schoolYear.id)
+        url = f'/statistics/hqsawardsreport/{self.schoolYear.id}'
         if schoolId:
-            url += '?schoolId={}'.format(schoolId)
+            url += f'?schoolId={schoolId}'
         if stateId:
-            url += '{}stateId={}'.format('&' if schoolId else '?', stateId)
+            url += f"{('&' if schoolId else '?')}stateId={stateId}"
         res = self.client().get(url)
         return res.status_code, json.loads(res.data)
 
@@ -130,7 +129,7 @@ class HqsAwardReportTest(unittest.TestCase):
         self.assertEqual(s["finalIndex"], 93.0)
         self.assertEqual(s["status"], "awarded")
         self.assertEqual(s["award"], "gold")
-        self.assertEqual(s["awardLabel"], u"Escuela HQS – Nivel ORO")
+        self.assertEqual(s["awardLabel"], "Escuela HQS – Nivel ORO")
         self.assertEqual(data["counts"]["gold"], 1)
 
     def test_grade_adjustment_under_40_from_sections(self):
@@ -188,7 +187,7 @@ class HqsAwardReportTest(unittest.TestCase):
         self.assertEqual(s["finalIndex"], 100.0)
         self.assertEqual(s["status"], "incomplete")
         self.assertEqual(s["missing"], ["yearbook"])
-        self.assertEqual(s["missingLabels"], [u"AmbLeMario"])
+        self.assertEqual(s["missingLabels"], ["AmbLeMario"])
         self.assertIsNone(s["award"])
 
     def test_missing_coordinator_evaluation_is_incomplete(self):
@@ -200,7 +199,7 @@ class HqsAwardReportTest(unittest.TestCase):
         self.assertIsNone(s["coordinatorIndex"])
         self.assertIsNone(s["finalIndex"])
         self.assertEqual(s["missing"], ["coordinatorIndex"])
-        self.assertEqual(s["missingLabels"], [u"Valoración general de la escuela"])
+        self.assertEqual(s["missingLabels"], ["Valoración general de la escuela"])
         self.assertEqual(s["status"], "incomplete")
 
     def test_missing_lapse3_is_incomplete(self):
@@ -212,10 +211,10 @@ class HqsAwardReportTest(unittest.TestCase):
         self.assertIsNone(s["integralIndex"])
         self.assertIsNone(s["finalIndex"])
         self.assertEqual(s["missing"], ["multiplicationsPerMin", "operationsPerMin"])
-        self.assertEqual(s["missingLabels"], [u"M2M", u"60LM"])
+        self.assertEqual(s["missingLabels"], ["M2M", "60LM"])
         self.assertEqual(s["status"], "incomplete")
         self.assertIsNone(s["award"])
-        self.assertEqual(s["awardLabel"], u"Datos incompletos")
+        self.assertEqual(s["awardLabel"], "Datos incompletos")
 
     def test_no_completed_coevaluation_is_incomplete(self):
         peca = self.newPeca(lapse3={"wordsPerMinIndex": 90.0, "multiplicationsPerMinIndex": 90.0,
@@ -239,7 +238,7 @@ class HqsAwardReportTest(unittest.TestCase):
         # 20*0.4 + 20*0.4 + 0*0.2 = 16.0
         self.assertEqual(s["finalIndex"], 16.0)
         self.assertEqual(s["status"], "none")
-        self.assertEqual(s["awardLabel"], u"Sin premio")
+        self.assertEqual(s["awardLabel"], "Sin premio")
         self.assertIs(s["yearbookDownloadEnabled"], True)
 
     def test_row_reports_yearbook_download_flag(self):
@@ -252,7 +251,7 @@ class HqsAwardReportTest(unittest.TestCase):
         self.assertEqual(self.get()[1]["schools"], [])
         self.assertEqual(self.client().get('/statistics/hqsawardsreport/abc').status_code, 404)
         self.assertEqual(self.client().get(
-            '/statistics/hqsawardsreport/{}'.format("0" * 24)).status_code, 404)
+            f'/statistics/hqsawardsreport/{"0" * 24}').status_code, 404)
         self.newPeca()
         self.assertEqual(len(self.get(schoolId=str(self.school.id))[1]["schools"]), 1)
         self.assertEqual(self.get(schoolId="0" * 24)[1]["schools"], [])
@@ -270,7 +269,7 @@ class HqsAwardReportTest(unittest.TestCase):
         self.assertEqual(len(data["schools"]), 1)
         self.assertEqual(self.get(stateId=str(other.id))[1]["schools"], [])
         # Múltiples estados separados por coma
-        status, data = self.get(stateId="{},{}".format(self.state.id, other.id))
+        status, data = self.get(stateId=f"{self.state.id},{other.id}")
         self.assertEqual(status, 200)
         self.assertEqual(len(data["schools"]), 1)
         # El filtro de estado se combina con el de escuela.
@@ -280,7 +279,7 @@ class HqsAwardReportTest(unittest.TestCase):
         status, data = self.get(stateId="abc")
         self.assertEqual(status, 404)
         self.assertEqual(data["message"], "State not found")
-        status, data = self.get(stateId="{},abc".format(self.state.id))
+        status, data = self.get(stateId=f"{self.state.id},abc")
         self.assertEqual(status, 404)
         self.assertEqual(data["message"], "State not found")
 

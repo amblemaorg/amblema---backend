@@ -63,7 +63,7 @@ class RolesEntitiesTest(unittest.TestCase):
 
     def test_delete_standard_role_is_rejected(self):
         role = Role.objects(devName="admin").first()
-        res = self.client().delete('/roles/{}'.format(role.id))
+        res = self.client().delete(f'/roles/{role.id}')
         self.assertEqual(res.status_code, 400)
 
     def test_delete_role_in_use_is_blocked(self):
@@ -77,14 +77,14 @@ class RolesEntitiesTest(unittest.TestCase):
             firstName="A", lastName="B", cardType="1", cardId="1", function="x",
             email="a@test.com", password="12345678", userType="1", phone="0212",
             role=role, addressState=state, addressMunicipality=municipality).save()
-        res = self.client().delete('/roles/{}'.format(role.id))
+        res = self.client().delete(f'/roles/{role.id}')
         self.assertEqual(res.status_code, 419)
         self.assertEqual(self.json(res)['entity'], 'AdminUser')
 
     def test_delete_unused_role(self):
         role = Role(name="Revisor", devName="revisor")
         role.save()
-        res = self.client().delete('/roles/{}'.format(role.id))
+        res = self.client().delete(f'/roles/{role.id}')
         self.assertEqual(res.status_code, 200)
         role.reload()
         self.assertTrue(role.isDeleted)
@@ -102,17 +102,17 @@ class RolesEntitiesTest(unittest.TestCase):
         self.assertEqual(res.status_code, 201)
         entityId = self.json(res)['id']
 
-        res = self.client().get('/entities/{}'.format(entityId))
+        res = self.client().get(f'/entities/{entityId}')
         self.assertEqual(self.json(res)['name'], "Escuelas")
 
-        res = self.client().put('/entities/{}'.format(entityId), data=json.dumps({"name": "Planteles"}),
+        res = self.client().put(f'/entities/{entityId}', data=json.dumps({"name": "Planteles"}),
                                 content_type='application/json')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(self.json(res)['name'], "Planteles")
 
-        res = self.client().delete('/entities/{}'.format(entityId))
+        res = self.client().delete(f'/entities/{entityId}')
         self.assertEqual(res.status_code, 200)
-        res = self.client().get('/entities/{}'.format(entityId))
+        res = self.client().get(f'/entities/{entityId}')
         self.assertEqual(res.status_code, 404)
 
 

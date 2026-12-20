@@ -1,7 +1,6 @@
 # app/models/peca_student_model.py
 
 # Python 2.7 (prod): sin esto, int / int trunca y calculateIndex da 0 bajo la meta
-from __future__ import division
 
 from datetime import datetime
 from bson import ObjectId
@@ -69,7 +68,7 @@ class Student(EmbeddedDocument):
         ]
         for i in [1, 2, 3]:
             for diag in diags:
-                if self['lapse{}'.format(i)][diag]:
+                if self[f'lapse{i}'][diag]:
                     return True
         return False
 
@@ -86,8 +85,8 @@ class Student(EmbeddedDocument):
         }
         for i in lapses:
             for diag in diags:
-                self['lapse{}'.format(i)][diag] = None
-                self['lapse{}'.format(i)][dates[diag]] = None
+                self[f'lapse{i}'][diag] = None
+                self[f'lapse{i}'][dates[diag]] = None
 
 class SectionClass(EmbeddedDocument):
     id = fields.ObjectIdField(default=fields.ObjectId)

@@ -198,14 +198,14 @@ class PecaAmblecoinsTest(unittest.TestCase):
             "name": "A"
         }
         res = self.client().post(
-            '/pecaprojects/sections/{}'.format(self.pecaProject.id),
+            f'/pecaprojects/sections/{self.pecaProject.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check section on ambleCoins
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -222,14 +222,14 @@ class PecaAmblecoinsTest(unittest.TestCase):
             ]
         }
         res = self.client().put(
-            '/pecaprojects/amblecoins/{}/{}'.format(self.pecaProject.id, 1),
+            f'/pecaprojects/amblecoins/{self.pecaProject.id}/{1}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check peca schedule
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -272,15 +272,14 @@ class PecaAmblecoinsTest(unittest.TestCase):
             "meetingDate": "2020-07-17T00:00:00.000Z"
         }
         res = self.client().post(
-            '/pecaprojects/lapseplanning/{}/{}?userId={}'.format(
-                self.pecaProject.id, 1, self.coordinator.id),
+            f'/pecaprojects/lapseplanning/{self.pecaProject.id}/{1}?userId={self.coordinator.id}',
             data=requestData,
             content_type='multipart/form-data')
         self.assertEqual(res.status_code, 200)
 
         # check peca schedule
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -343,7 +342,7 @@ class PecaAmblecoinsTest(unittest.TestCase):
         activity2Id = result['id']
 
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         peca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -362,12 +361,7 @@ class PecaAmblecoinsTest(unittest.TestCase):
                 b'hi everyone'), 'activityFile.pdf')
         }
         res = self.client().put(
-            '/pecaprojects/activities/{}/{}/{}?userId={}'.format(
-                self.pecaProject.id,
-                1,
-                activity1Id,
-                self.coordinator.pk
-            ),
+            f'/pecaprojects/activities/{self.pecaProject.id}/{1}/{activity1Id}?userId={self.coordinator.pk}',
             data=requestData,
             content_type='multipart/form-data')
         self.assertEqual(res.status_code, 200)
@@ -376,7 +370,7 @@ class PecaAmblecoinsTest(unittest.TestCase):
 
         # check activity on schedule
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         peca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -402,19 +396,14 @@ class PecaAmblecoinsTest(unittest.TestCase):
                 b'hi everyone'), 'activityFile.pdf')
         }
         res = self.client().put(
-            '/pecaprojects/activities/{}/{}/{}?userId={}'.format(
-                self.pecaProject.pk,
-                1,
-                activity2Id,
-                self.coordinator.pk
-            ),
+            f'/pecaprojects/activities/{self.pecaProject.pk}/{1}/{activity2Id}?userId={self.coordinator.pk}',
             data=requestData,
             content_type='multipart/form-data')
         self.assertEqual(res.status_code, 200)
 
         # check activity on schedule
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         peca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -453,7 +442,7 @@ class PecaAmblecoinsTest(unittest.TestCase):
 
         # check peca schedule
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -480,7 +469,7 @@ class PecaAmblecoinsTest(unittest.TestCase):
 
          # check peca schedule
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))

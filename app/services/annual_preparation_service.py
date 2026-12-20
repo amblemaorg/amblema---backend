@@ -21,8 +21,7 @@ class AnnualPreparationService():
 
         if schoolYear:
             schema = AnnualPreparationSchema()
-            annualPreparation = schoolYear.pecaSetting['lapse{}'.format(
-                lapse)].annualPreparation
+            annualPreparation = schoolYear.pecaSetting[f'lapse{lapse}'].annualPreparation
             return schema.dump(annualPreparation), 200
 
     def save(self, lapse, jsonData, files=None):
@@ -43,8 +42,7 @@ class AnnualPreparationService():
 
                 if not schoolYear.pecaSetting:
                     schoolYear.initFirstPecaSetting()
-                annualPreparation = schoolYear.pecaSetting['lapse{}'.format(
-                    lapse)].annualPreparation
+                annualPreparation = schoolYear.pecaSetting[f'lapse{lapse}'].annualPreparation
                 for field in schema.dump(data).keys():
                     annualPreparation[field] = data[field]
                 try:
@@ -52,8 +50,7 @@ class AnnualPreparationService():
                     if annualPreparation.status == "1":
                         bulk_operations = []
                         for peca in PecaProject.objects(schoolYear=schoolYear.id, isDeleted=False):
-                            annualPreparationPeca = peca['lapse{}'.format(
-                                lapse)].annualPreparation
+                            annualPreparationPeca = peca[f'lapse{lapse}'].annualPreparation
                             annualPreparationPeca.step1Description = annualPreparation.step1Description
                             annualPreparationPeca.step2Description = annualPreparation.step2Description
                             annualPreparationPeca.step3Description = annualPreparation.step3Description

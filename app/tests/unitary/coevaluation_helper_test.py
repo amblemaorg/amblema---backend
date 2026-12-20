@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/unitary/coevaluation_helper_test.py
 
 import unittest
@@ -26,8 +25,8 @@ class CoevaluationHelperTest(unittest.TestCase):
         self.assertEqual(N_ITEMS, 15)
         self.assertEqual(MAX_TOTAL, 105)
         self.assertEqual([item["number"] for item in ITEMS], list(range(1, 16)))
-        self.assertEqual(ITEMS[10]["title"], u"Asistencia")
-        self.assertEqual(ITEMS[14]["title"], u"Feria AmbLeMa")
+        self.assertEqual(ITEMS[10]["title"], "Asistencia")
+        self.assertEqual(ITEMS[14]["title"], "Feria AmbLeMa")
         instrument = get_instrument()
         self.assertEqual(len(instrument["scale"]), 8)
         self.assertEqual([d["code"] for d in instrument["dimensions"]], ["A", "B", "C"])
@@ -90,8 +89,8 @@ class CoevaluationHelperTest(unittest.TestCase):
             Section("5", "A", TeacherLink("t1"), True),
             Section("6", "A", None, False),
         ]
-        self.assertEqual(sections_label(sections, "t1"), u"3er Grado A, 4to Grado B")
-        self.assertEqual(sections_label(sections, "t9"), u"")
+        self.assertEqual(sections_label(sections, "t1"), "3er Grado A, 4to Grado B")
+        self.assertEqual(sections_label(sections, "t9"), "")
 
     def test_token_is_random_and_hash_is_stable(self):
         a, b = generate_token(), generate_token()

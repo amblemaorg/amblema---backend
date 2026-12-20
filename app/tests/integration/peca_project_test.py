@@ -122,7 +122,7 @@ class SchoolPecaTest(unittest.TestCase):
     def test_create_peca_project(self):
 
         res = self.client().get(
-            '/projectpeca/{}'.format(self.project.id))
+            f'/projectpeca/{self.project.id}')
         self.assertEqual(res.status_code, 200)
 
         result = json.loads(res.data.decode('utf8').replace("'", '"'))

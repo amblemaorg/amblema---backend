@@ -41,7 +41,7 @@ def upload_image(imageBase64, folder, size=None, is_yearbook=False):
             raise ValidationError(
                 {
                     "status": "13",
-                    "msg": "Invalid image size. Max allowed {} KB".format(size)
+                    "msg": f"Invalid image size. Max allowed {size} KB"
                 }
             )
         try:

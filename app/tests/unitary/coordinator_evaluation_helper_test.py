@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/unitary/coordinator_evaluation_helper_test.py
 
 import unittest
@@ -36,8 +35,8 @@ class CoordinatorEvaluationHelperTest(unittest.TestCase):
         self.assertAlmostEqual(option_raw_score("rarely"), 25.0 * 1 / 3)
         self.assertEqual(option_raw_score("never"), 0.0)
         self.assertIsNone(option_raw_score("unknown"))
-        self.assertEqual(get_option_label("always"), u"Siempre")
-        self.assertEqual(get_option_label("never"), u"Nunca")
+        self.assertEqual(get_option_label("always"), "Siempre")
+        self.assertEqual(get_option_label("never"), "Nunca")
         self.assertIsNone(get_option_label("unknown"))
 
     def test_compute_results_matches_excel_example(self):

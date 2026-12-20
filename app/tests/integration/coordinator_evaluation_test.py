@@ -1,14 +1,10 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/coordinator_evaluation_test.py
 
 import json
 import unittest
 from types import SimpleNamespace
 
-try:
-    from unittest import mock
-except ImportError:  # Python 2.7
-    import mock
+from unittest import mock
 
 from flask_jwt_extended import create_access_token
 from mongoengine.errors import NotUniqueError
@@ -60,7 +56,7 @@ class CoordinatorEvaluationTest(unittest.TestCase):
             project={
                 "id": str(self.project.id),
                 "code": str(self.project.code),
-                "coordinator": {"id": str(self.coordinator.id), "name": u"Ana Pérez"},
+                "coordinator": {"id": str(self.coordinator.id), "name": "Ana Pérez"},
                 "sponsor": {"id": str(self.sponsor.id), "name": self.sponsor.name},
                 "school": {"id": str(self.school.id), "name": self.school.name,
                            "code": self.school.code},
@@ -72,7 +68,7 @@ class CoordinatorEvaluationTest(unittest.TestCase):
         drop_testing_database(self.db)
 
     def url(self, pecaId=None):
-        return '/pecaprojects/{}/coordinator-evaluation'.format(pecaId or self.peca.id)
+        return f'/pecaprojects/{pecaId or self.peca.id}/coordinator-evaluation'
 
     def headers(self, user):
         token = create_access_token({"id": str(user.id), "email": user.email})
@@ -113,7 +109,7 @@ class CoordinatorEvaluationTest(unittest.TestCase):
         self.assertFalse(data["canEvaluate"])
         self.assertEqual(data["totalScore"], 66.67)
         self.assertEqual([a["score"] for a in data["answers"]], [16.67, 16.67, 8.33, 25.0])
-        self.assertEqual(data["answers"][3]["optionLabel"], u"Siempre")
+        self.assertEqual(data["answers"][3]["optionLabel"], "Siempre")
         self.assertIsNotNone(data["submittedAt"])
 
         # Segundo envío bloqueado (409)
@@ -213,9 +209,8 @@ class CoordinatorEvaluationTest(unittest.TestCase):
         self.assertIsNone(ev.totalScore)
 
     def report_url(self, schoolYearId=None, query=""):
-        base = '/statistics/coordinatorevaluationsreport/{}'.format(
-            schoolYearId or self.schoolYear.id)
-        return '{}?{}'.format(base, query) if query else base
+        base = f'/statistics/coordinatorevaluationsreport/{schoolYearId or self.schoolYear.id}'
+        return f'{base}?{query}' if query else base
 
     def test_report_lists_completed_and_pending_with_filters(self):
         from app.models.state_model import State
@@ -236,7 +231,7 @@ class CoordinatorEvaluationTest(unittest.TestCase):
             project={
                 "id": str(self.project.id),
                 "code": "P-002",
-                "coordinator": {"id": str(otherCoord.id), "name": u"Luis Ramos"},
+                "coordinator": {"id": str(otherCoord.id), "name": "Luis Ramos"},
                 "sponsor": {"id": str(self.sponsor.id), "name": self.sponsor.name},
                 "school": {"id": str(otherSchool.id), "name": otherSchool.name,
                            "code": otherSchool.code},
@@ -265,22 +260,22 @@ class CoordinatorEvaluationTest(unittest.TestCase):
         first, second = data["records"]
         self.assertEqual(first["status"], "completed")
         self.assertEqual(first["totalScore"], 66.67)
-        self.assertEqual(first["coordinator"]["name"], u"Ana Pérez")
+        self.assertEqual(first["coordinator"]["name"], "Ana Pérez")
         self.assertEqual(first["state"]["id"], str(self.state.id))
-        self.assertEqual(first["answers"][3]["optionLabel"], u"Siempre")
+        self.assertEqual(first["answers"][3]["optionLabel"], "Siempre")
         self.assertEqual(first["answers"][3]["score"], 25.0)
         self.assertIsNotNone(first["submittedAt"])
 
         self.assertEqual(second["status"], "not_started")
         self.assertIsNone(second["totalScore"])
         self.assertIsNone(second["submittedAt"])
-        self.assertEqual(second["coordinator"]["name"], u"Luis Ramos")
+        self.assertEqual(second["coordinator"]["name"], "Luis Ramos")
         self.assertEqual(second["state"]["id"], str(otherState.id))
         self.assertTrue(all(a["option"] is None for a in second["answers"]))
 
         # Filtro por coordinatorId
         resCoord = self.client().get(
-            self.report_url(query="coordinatorId={}".format(otherCoord.id)))
+            self.report_url(query=f"coordinatorId={otherCoord.id}"))
         self.assertEqual(resCoord.status_code, 200)
         coordData = json.loads(resCoord.data)
         self.assertEqual(coordData["counts"], {
@@ -289,16 +284,16 @@ class CoordinatorEvaluationTest(unittest.TestCase):
 
         # Filtro por schoolId
         resSchool = self.client().get(
-            self.report_url(query="schoolId={}".format(self.school.id)))
+            self.report_url(query=f"schoolId={self.school.id}"))
         self.assertEqual(len(json.loads(resSchool.data)["records"]), 1)
 
         # Filtro por stateId (uno y múltiples)
         resState = self.client().get(
-            self.report_url(query="stateId={}".format(otherState.id)))
+            self.report_url(query=f"stateId={otherState.id}"))
         self.assertEqual(
             json.loads(resState.data)["records"][0]["schoolId"], str(otherSchool.id))
         resMultiState = self.client().get(
-            self.report_url(query="stateId={},{}".format(self.state.id, otherState.id)))
+            self.report_url(query=f"stateId={self.state.id},{otherState.id}"))
         self.assertEqual(len(json.loads(resMultiState.data)["records"]), 2)
 
         # Filtro por status

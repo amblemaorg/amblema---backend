@@ -46,9 +46,9 @@ class PecaGradeService():
                 olympicsType = jsonData.get('olympicsType', 'math')
 
                 if olympicsType == 'reading':
-                    olympics_lapse = peca['lapse{}'.format(jsonData["lapse"])].readingOlympics
+                    olympics_lapse = peca[f'lapse{jsonData["lapse"]}'].readingOlympics
                 else:
-                    olympics_lapse = peca['lapse{}'.format(jsonData["lapse"])].olympics
+                    olympics_lapse = peca[f'lapse{jsonData["lapse"]}'].olympics
 
                 if not olympics_lapse:
                     raise RegisterNotFound(message="Record not found",
@@ -92,9 +92,9 @@ class PecaGradeService():
                                     olympics['students'].append(student)
                         try:
                             if olympicsType == 'reading':
-                                peca['lapse{}'.format(jsonData["lapse"])].readingOlympics = olympics
+                                peca[f'lapse{jsonData["lapse"]}'].readingOlympics = olympics
                             else:
-                                peca['lapse{}'.format(jsonData["lapse"])].olympics = olympics
+                                peca[f'lapse{jsonData["lapse"]}'].olympics = olympics
                             peca.save()
                             peca.reload()
                             
@@ -102,9 +102,9 @@ class PecaGradeService():
                             return {'status': 0, 'message': str(e)},400
                         
                         if olympicsType == 'reading':
-                            olympics_data = peca['lapse{}'.format(jsonData["lapse"])].readingOlympics
+                            olympics_data = peca[f'lapse{jsonData["lapse"]}'].readingOlympics
                         else:
-                            olympics_data = peca['lapse{}'.format(jsonData["lapse"])].olympics
+                            olympics_data = peca[f'lapse{jsonData["lapse"]}'].olympics
                         
                         school = SchoolUser.objects(
                             id=peca.project.school.id, isDeleted=False).first()
@@ -167,9 +167,9 @@ class PecaGradeService():
                 olympicsType = jsonData.get('olympicsType', 'math')
 
                 if olympicsType == 'reading':
-                    olympics_lapse = peca['lapse{}'.format(jsonData["lapse"])].readingOlympics
+                    olympics_lapse = peca[f'lapse{jsonData["lapse"]}'].readingOlympics
                 else:
-                    olympics_lapse = peca['lapse{}'.format(jsonData["lapse"])].olympics
+                    olympics_lapse = peca[f'lapse{jsonData["lapse"]}'].olympics
 
                 if not olympics_lapse:
                     raise RegisterNotFound(message="Record not found",
@@ -196,9 +196,9 @@ class PecaGradeService():
                      return {'status': 0, 'message': str(e)},400
 
                 if olympicsType == 'reading':
-                    olympics_data = peca['lapse{}'.format(jsonData["lapse"])].readingOlympics
+                    olympics_data = peca[f'lapse{jsonData["lapse"]}'].readingOlympics
                 else:
-                    olympics_data = peca['lapse{}'.format(jsonData["lapse"])].olympics
+                    olympics_data = peca[f'lapse{jsonData["lapse"]}'].olympics
                 
                 school = SchoolUser.objects(
                     id=peca.project.school.id, isDeleted=False).first()
@@ -260,9 +260,9 @@ class PecaGradeService():
                 olympicsType = jsonData.get('olympicsType', 'math')
 
                 if olympicsType == 'reading':
-                    olympics_lapse = peca['lapse{}'.format(jsonData["lapse"])].readingOlympics
+                    olympics_lapse = peca[f'lapse{jsonData["lapse"]}'].readingOlympics
                 else:
-                    olympics_lapse = peca['lapse{}'.format(jsonData["lapse"])].olympics
+                    olympics_lapse = peca[f'lapse{jsonData["lapse"]}'].olympics
 
                 if not olympics_lapse:
                     raise RegisterNotFound(message="Record not found",
@@ -279,9 +279,9 @@ class PecaGradeService():
                 peca.reload()
                 
                 if olympicsType == 'reading':
-                     olympics_data = peca['lapse{}'.format(jsonData["lapse"])].readingOlympics
+                     olympics_data = peca[f'lapse{jsonData["lapse"]}'].readingOlympics
                 else:
-                     olympics_data = peca['lapse{}'.format(jsonData["lapse"])].olympics
+                     olympics_data = peca[f'lapse{jsonData["lapse"]}'].olympics
 
                 school = SchoolUser.objects(
                     id=peca.project.school.id, isDeleted=False).first()

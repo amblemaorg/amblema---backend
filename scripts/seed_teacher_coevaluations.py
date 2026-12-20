@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Genera coevaluaciones docentes de PRUEBA para todos los PECA de un año escolar,
 para revisar el reporte "Coevaluación docentes HQS" con datos.
@@ -34,7 +33,6 @@ Opciones:
   --beginning-ratio 0.20        proporción global de docentes en "En inicio"
   --reset                       borra antes las coevaluaciones del año escolar
 """
-from __future__ import print_function
 
 import argparse
 import math
@@ -65,7 +63,7 @@ BEGINNING_MAX_TOTAL = 41  # "Fase inicial": < 42 pts
 
 def normalize(name):
     """'2026 - 2027' == '2026-2027' == '2026 – 2027'."""
-    return re.sub(u"[\\s\\-–—]+", u"", name or u"")
+    return re.sub("[\\s\\-–—]+", "", name or "")
 
 
 def total_of(teacherScores, coordinatorScores):
@@ -170,21 +168,21 @@ def main():
     app = create_app(os.getenv('INSTANCE'))
     with app.app_context():
         dbName = get_db().name
-        print("Base de datos: {0}".format(dbName))
+        print(f"Base de datos: {dbName}")
         if args.apply and args.confirm_db != dbName:
-            print("ABORTADO: --confirm-db debe ser '{0}' para escribir.".format(dbName))
+            print(f"ABORTADO: --confirm-db debe ser '{dbName}' para escribir.")
             return 1
-        print("Modo: {0}".format("ESCRITURA" if args.apply else "SIMULACION (use --apply para escribir)"))
+        print(f'Modo: {("ESCRITURA" if args.apply else "SIMULACION (use --apply para escribir)")}')
 
         schoolYear = find_school_year(args.school_year)
         if not schoolYear:
-            print("No se encontró el año escolar '{0}'.".format(args.school_year))
+            print(f"No se encontró el año escolar '{args.school_year}'.")
             return 1
-        print("Año escolar: {0} ({1})".format(schoolYear.name, schoolYear.id))
+        print(f"Año escolar: {schoolYear.name} ({schoolYear.id})")
 
         existingCount = TeacherCoevaluation.objects(schoolYearId=str(schoolYear.id)).count()
         if args.reset:
-            print("Coevaluaciones actuales del año escolar a BORRAR: {0}".format(existingCount))
+            print(f"Coevaluaciones actuales del año escolar a BORRAR: {existingCount}")
             if args.apply:
                 TeacherCoevaluation.objects(schoolYearId=str(schoolYear.id)).delete()
                 print("Borradas.")
@@ -220,13 +218,11 @@ def main():
             args.strong_fraction, args.beginning_ratio)
         total = sum(len(v) for v in groups.values())
         print("-" * 50)
-        print("Coevaluaciones a generar: {0} | de excelencia: {1} ({2:.1f} %)".format(
-            total, len(excellent), (len(excellent) * 100.0 / total) if total else 0))
-        print("En inicio planificados: {0} ({1:.1f} %)".format(
-            len(beginning), (len(beginning) * 100.0 / total) if total else 0))
-        print("Escuelas fuertes (excelencia): {0}".format(len(strong)))
+        print(f"Coevaluaciones a generar: {total} | de excelencia: {len(excellent)} ({((len(excellent) * 100.0 / total) if total else 0):.1f} %)")
+        print(f"En inicio planificados: {len(beginning)} ({((len(beginning) * 100.0 / total) if total else 0):.1f} %)")
+        print(f"Escuelas fuertes (excelencia): {len(strong)}")
         if len(strong) < args.strong_schools:
-            print("AVISO: solo hay {0} escuelas con docentes activos.".format(len(strong)))
+            print(f"AVISO: solo hay {len(strong)} escuelas con docentes activos.")
 
         levels = Counter()
         strongRows = []
@@ -279,19 +275,19 @@ def main():
 
         print("Escuelas fuertes (escuela: excelencia / docentes):")
         for name, nExc, n in sorted(strongRows):
-            print("  - {0}: {1} / {2}".format(name.encode("utf-8") if str is bytes else name, nExc, n))
+            print(f'  - {(name.encode("utf-8") if str is bytes else name)}: {nExc} / {n}')
         if args.apply:
             print("Por nivel: " + ", ".join(
-                "{0}={1}".format(code, levels.get(code, 0)) for code in LEVEL_CODES))
-        print("PECA procesados:             {0}".format(stats["pecas"]))
-        print("PECA sin escuela:            {0}".format(stats["noSchool"]))
-        print("Coevaluaciones creadas:      {0}".format(stats["created"]))
-        print("Ya completas (respetadas):   {0}".format(stats["skipped"]))
-        print("Docentes inactivos omitidos: {0}".format(stats["inactive"]))
-        print("Docentes sin correo (sin rastro de envío): {0}".format(stats["noEmail"]))
+                f"{code}={levels.get(code, 0)}" for code in LEVEL_CODES))
+        print(f'PECA procesados:             {stats["pecas"]}')
+        print(f'PECA sin escuela:            {stats["noSchool"]}')
+        print(f'Coevaluaciones creadas:      {stats["created"]}')
+        print(f'Ya completas (respetadas):   {stats["skipped"]}')
+        print(f'Docentes inactivos omitidos: {stats["inactive"]}')
+        print(f'Docentes sin correo (sin rastro de envío): {stats["noEmail"]}')
         if not args.apply:
             print("Por perfil (plan): " + ", ".join(
-                "{0}={1}".format(k, v) for k, v in sorted(levels.items())))
+                f"{k}={v}" for k, v in sorted(levels.items())))
             print("Simulación: no se escribió ni se borró nada.")
     return 0
 

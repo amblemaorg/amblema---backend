@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/helpers/coordinator_evaluation_helper.py
 """
 Instrumento de Valoración / Opinión del Coordinador AmbLeMa HQS (versión 1).
@@ -7,7 +6,6 @@ Fuente única de las 4 preguntas cerradas, la escala de frecuencia y el cálculo
 del puntaje (base 100 puntos, 25 pts por pregunta).
 """
 
-from __future__ import division
 
 
 INSTRUMENT_VERSION = 1
@@ -17,8 +15,8 @@ MAX_TOTAL = 100.0
 OPTIONS = [
     {
         "code": "always",
-        "label": u"Siempre",
-        "description": u"Ocurrió de forma constante.",
+        "label": "Siempre",
+        "description": "Ocurrió de forma constante.",
         "numerator": 3,
         "denominator": 3,
         "score": 25.0,
@@ -26,8 +24,8 @@ OPTIONS = [
     },
     {
         "code": "frequently",
-        "label": u"Con frecuencia",
-        "description": u"Ocurrió la mayor parte del tiempo.",
+        "label": "Con frecuencia",
+        "description": "Ocurrió la mayor parte del tiempo.",
         "numerator": 2,
         "denominator": 3,
         "score": 16.67,
@@ -35,8 +33,8 @@ OPTIONS = [
     },
     {
         "code": "rarely",
-        "label": u"Pocas veces",
-        "description": u"Ocurrió ocasionalmente.",
+        "label": "Pocas veces",
+        "description": "Ocurrió ocasionalmente.",
         "numerator": 1,
         "denominator": 3,
         "score": 8.33,
@@ -44,8 +42,8 @@ OPTIONS = [
     },
     {
         "code": "never",
-        "label": u"Nunca",
-        "description": u"No ocurrió.",
+        "label": "Nunca",
+        "description": "No ocurrió.",
         "numerator": 0,
         "denominator": 3,
         "score": 0.0,
@@ -56,23 +54,23 @@ OPTIONS = [
 QUESTIONS = [
     {
         "number": 1,
-        "dimension": u"Recepción y uso de AmbLeMa",
-        "question": u"AmbLeMa fue asumida como una herramienta de apoyo para el desarrollo general de la escuela.",
+        "dimension": "Recepción y uso de AmbLeMa",
+        "question": "AmbLeMa fue asumida como una herramienta de apoyo para el desarrollo general de la escuela.",
     },
     {
         "number": 2,
-        "dimension": u"Planificación vs. improvisación",
-        "question": u"La planificación de las actividades de AmbLeMa se realizó de manera ordenada y permitió cumplir con lo programado.",
+        "dimension": "Planificación vs. improvisación",
+        "question": "La planificación de las actividades de AmbLeMa se realizó de manera ordenada y permitió cumplir con lo programado.",
     },
     {
         "number": 3,
-        "dimension": u"Relación con familias y representantes",
-        "question": u"Se promovió una buena relación con los representantes y se favoreció su incorporación a la dinámica escuela-familia-AmbLeMa.",
+        "dimension": "Relación con familias y representantes",
+        "question": "Se promovió una buena relación con los representantes y se favoreció su incorporación a la dinámica escuela-familia-AmbLeMa.",
     },
     {
         "number": 4,
-        "dimension": u"Acceso, comunicación y seguimiento",
-        "question": u"Durante las visitas a la escuela hubo comunicación fluida con los directivos, acceso oportuno a salones y docentes, y condiciones favorables para el desarrollo de las actividades de AmbLeMa.",
+        "dimension": "Acceso, comunicación y seguimiento",
+        "question": "Durante las visitas a la escuela hubo comunicación fluida con los directivos, acceso oportuno a salones y docentes, y condiciones favorables para el desarrollo de las actividades de AmbLeMa.",
     },
 ]
 
@@ -83,8 +81,8 @@ OPTIONS_BY_CODE = dict((opt["code"], opt) for opt in OPTIONS)
 STATUS_NOT_STARTED = "not_started"
 STATUS_COMPLETED = "completed"
 STATUS_LABELS = {
-    STATUS_NOT_STARTED: u"Pendiente",
-    STATUS_COMPLETED: u"Completada",
+    STATUS_NOT_STARTED: "Pendiente",
+    STATUS_COMPLETED: "Completada",
 }
 
 

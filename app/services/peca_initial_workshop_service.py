@@ -31,8 +31,7 @@ class InitialWorkshopService():
 
         if peca:
             schema = InitialWorkshopPecaSchema()
-            initialWorkshop = peca['lapse{}'.format(
-                lapse)].initialWorkshop
+            initialWorkshop = peca[f'lapse{lapse}'].initialWorkshop
             return schema.dump(initialWorkshop), 200
         else:
             raise RegisterNotFound(message="Record not found",
@@ -50,7 +49,7 @@ class InitialWorkshopService():
             try:
                 schema = InitialWorkshopPecaSchema()
 
-                if not peca['lapse{}'.format(lapse)].initialWorkshop:
+                if not peca[f'lapse{lapse}'].initialWorkshop:
                     raise RegisterNotFound(message="Record not found",
                                            status_code=404,
                                            payload={"initialWorkshop lapse: ": lapse})
@@ -61,8 +60,7 @@ class InitialWorkshopService():
                                            status_code=404,
                                            payload={"userId":  userId})
 
-                initialWorkshop = peca['lapse{}'.format(
-                    lapse)].initialWorkshop
+                initialWorkshop = peca[f'lapse{lapse}'].initialWorkshop
                 oldInitialWorkshop = copy.copy(initialWorkshop)
 
                 if initialWorkshop.isInApproval and ('description' in jsonData or 'images' in jsonData):
@@ -72,15 +70,9 @@ class InitialWorkshopService():
                     }, 400
 
                 if 'images' in jsonData:
-                    folder = "school_years/{}/pecas/{}/{}".format(
-                        peca.schoolYear.pk,
-                        peca.pk,
-                        self.filesFolder
-                    )
+                    folder = f"school_years/{peca.schoolYear.pk}/pecas/{peca.pk}/{self.filesFolder}"
                     DIR = path_images + '/' + folder
-                    folder = folder + \
-                        '/{}'.format(len([name for name in os.listdir(DIR)]) + 1
-                                     if os.path.exists(DIR) else 1)
+                    folder = f"{folder}/{len(os.listdir(DIR)) + 1 if os.path.exists(DIR) else 1}"
                     for image in jsonData['images']:
                         if str(image['image']).startswith('data'):
                             image['image'] = upload_image(
@@ -121,8 +113,7 @@ class InitialWorkshopService():
                             startTime=initialWorkshop.workshopDate,
                             description="Fecha del taller"
                         )
-                    peca['lapse{}'.format(
-                        lapse)].initialWorkshop = initialWorkshop
+                    peca[f'lapse{lapse}'].initialWorkshop = initialWorkshop
                     peca.save()
                     return schema.dump(initialWorkshop), 200
                 except Exception as e:

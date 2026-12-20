@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/yearbook_download_test.py
 
 import json
@@ -49,7 +48,7 @@ class YearbookDownloadTest(unittest.TestCase):
             project={
                 "id": str(self.project.id),
                 "code": str(self.project.code),
-                "coordinator": {"id": str(self.coordinator.id), "name": u"Ana Pérez"},
+                "coordinator": {"id": str(self.coordinator.id), "name": "Ana Pérez"},
                 "sponsor": {"id": str(self.sponsor.id), "name": self.sponsor.name},
                 "school": {"id": str(self.school.id), "name": self.school.name,
                            "code": self.school.code},
@@ -59,7 +58,7 @@ class YearbookDownloadTest(unittest.TestCase):
         return peca
 
     def url(self, pecaId=None):
-        return '/pecaprojects/{}/yearbook-download'.format(pecaId or self.peca.id)
+        return f'/pecaprojects/{pecaId or self.peca.id}/yearbook-download'
 
     def get(self, url):
         return self.client().get(url)

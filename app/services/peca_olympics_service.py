@@ -23,11 +23,9 @@ class OlympicsService():
         if peca:
             schema = OlympicsSchema()
             if olympicsType == 'reading':
-                olympics = peca['lapse{}'.format(
-                lapse)].readingOlympics
+                olympics = peca[f'lapse{lapse}'].readingOlympics
             else:
-                olympics = peca['lapse{}'.format(
-                    lapse)].olympics
+                olympics = peca[f'lapse{lapse}'].olympics
             return schema.dump(olympics), 200
         else:
             raise RegisterNotFound(message="Record not found",
@@ -47,8 +45,8 @@ class OlympicsService():
                 schema = StudentSchema()
 
                 # Igual que updateStudent y deleteStudent: se valida la olimpiada del tipo pedido
-                lapseOlympics = peca['lapse{}'.format(lapse)].readingOlympics if olympicsType == 'reading' \
-                    else peca['lapse{}'.format(lapse)].olympics
+                lapseOlympics = peca[f'lapse{lapse}'].readingOlympics if olympicsType == 'reading' \
+                    else peca[f'lapse{lapse}'].olympics
                 if not lapseOlympics:
                     raise RegisterNotFound(message="Record not found",
                                            status_code=404,
@@ -69,11 +67,9 @@ class OlympicsService():
                                                status_code=404,
                                                payload={"student: ": jsonData["student"]})
                     if olympicsType == 'reading':
-                         olympics = peca['lapse{}'.format(
-                            lapse)].readingOlympics
+                         olympics = peca[f'lapse{lapse}'].readingOlympics
                     else:
-                        olympics = peca['lapse{}'.format(
-                            lapse)].olympics
+                        olympics = peca[f'lapse{lapse}'].olympics
 
                     for enrolledStudent in olympics.students:
                         if enrolledStudent.id == str(student.id):
@@ -102,17 +98,17 @@ class OlympicsService():
                     olympics['students'].append(student)
                     try:
                         if olympicsType == 'reading':
-                            peca['lapse{}'.format(lapse)].readingOlympics = olympics
+                            peca[f'lapse{lapse}'].readingOlympics = olympics
                         else:
-                            peca['lapse{}'.format(lapse)].olympics = olympics
+                            peca[f'lapse{lapse}'].olympics = olympics
                         peca.save()
                         school = SchoolUser.objects(
                             id=peca.project.school.id, isDeleted=False).first()
                         if olympicsType == 'reading':
-                            students_data = peca['lapse{}'.format(lapse)].readingOlympics.students
+                            students_data = peca[f'lapse{lapse}'].readingOlympics.students
                             summary = school.olympicsReadingSummary
                         else:
-                            students_data = peca['lapse{}'.format(lapse)].olympics.students
+                            students_data = peca[f'lapse{lapse}'].olympics.students
                             summary = school.olympicsSummary
 
                         summary.inscribed = len(students_data)
@@ -161,23 +157,21 @@ class OlympicsService():
             try:
                 schema = StudentSchema()
                 if olympicsType == 'reading':
-                     if not peca['lapse{}'.format(lapse)].readingOlympics:
+                     if not peca[f'lapse{lapse}'].readingOlympics:
                         raise RegisterNotFound(message="Record not found",
                                             status_code=404,
                                             payload={"readingOlympics lapse: ": lapse})
                 else:
-                    if not peca['lapse{}'.format(lapse)].olympics:
+                    if not peca[f'lapse{lapse}'].olympics:
                         raise RegisterNotFound(message="Record not found",
                                             status_code=404,
                                             payload={"olympics lapse: ": lapse})
 
                 data = schema.load(jsonData, partial=True)
                 if olympicsType == 'reading':
-                     record = peca['lapse{}'.format(
-                        lapse)].readingOlympics.students.filter(id=studentId).first()
+                     record = peca[f'lapse{lapse}'].readingOlympics.students.filter(id=studentId).first()
                 else:
-                    record = peca['lapse{}'.format(
-                        lapse)].olympics.students.filter(id=studentId).first()
+                    record = peca[f'lapse{lapse}'].olympics.students.filter(id=studentId).first()
                 oldRecord = copy.copy(record)
                 if not record:
                     raise RegisterNotFound(message="Record not found",
@@ -208,9 +202,9 @@ class OlympicsService():
 
                 if has_changed:
                     if olympicsType == 'reading':
-                         students_list = peca['lapse{}'.format(lapse)].readingOlympics.students
+                         students_list = peca[f'lapse{lapse}'].readingOlympics.students
                     else:
-                        students_list = peca['lapse{}'.format(lapse)].olympics.students
+                        students_list = peca[f'lapse{lapse}'].olympics.students
 
                     for student in students_list:
                         if student.id == studentId:
@@ -221,10 +215,10 @@ class OlympicsService():
                                     id=peca.project.school.id, isDeleted=False).first()
                                 
                                 if olympicsType == 'reading':
-                                    students_data = peca['lapse{}'.format(lapse)].readingOlympics.students
+                                    students_data = peca[f'lapse{lapse}'].readingOlympics.students
                                     summary = school.olympicsReadingSummary
                                 else:
-                                    students_data = peca['lapse{}'.format(lapse)].olympics.students
+                                    students_data = peca[f'lapse{lapse}'].olympics.students
                                     summary = school.olympicsSummary
 
                                 summary.inscribed = len(students_data)
@@ -289,39 +283,35 @@ class OlympicsService():
 
         if peca:
             if olympicsType == 'reading':
-                 if not peca['lapse{}'.format(lapse)].readingOlympics:
+                 if not peca[f'lapse{lapse}'].readingOlympics:
                     raise RegisterNotFound(message="Record not found",
                                            status_code=404,
                                            payload={"readingOlympics lapse: ": lapse})
-                 record = peca['lapse{}'.format(
-                    lapse)].readingOlympics.students.filter(id=studentId).first()
+                 record = peca[f'lapse{lapse}'].readingOlympics.students.filter(id=studentId).first()
             else:
-                if not peca['lapse{}'.format(lapse)].olympics:
+                if not peca[f'lapse{lapse}'].olympics:
                     raise RegisterNotFound(message="Record not found",
                                         status_code=404,
                                         payload={"olympics lapse: ": lapse})
 
-                record = peca['lapse{}'.format(
-                    lapse)].olympics.students.filter(id=studentId).first()
+                record = peca[f'lapse{lapse}'].olympics.students.filter(id=studentId).first()
             if not record:
                 raise RegisterNotFound(message="Record not found",
                                        status_code=404,
                                        payload={"olympics lapse: ": lapse})
             found = False
             if olympicsType == 'reading':
-                students_list = peca['lapse{}'.format(lapse)].readingOlympics.students
+                students_list = peca[f'lapse{lapse}'].readingOlympics.students
             else:
-                students_list = peca['lapse{}'.format(lapse)].olympics.students
+                students_list = peca[f'lapse{lapse}'].olympics.students
 
             for student in students_list:
                 if student.id == studentId:
                     found = True
                     if olympicsType == 'reading':
-                        peca['lapse{}'.format(
-                        lapse)].readingOlympics.students.remove(student)
+                        peca[f'lapse{lapse}'].readingOlympics.students.remove(student)
                     else:
-                        peca['lapse{}'.format(
-                            lapse)].olympics.students.remove(student)
+                        peca[f'lapse{lapse}'].olympics.students.remove(student)
                     break
 
             if found:
@@ -331,10 +321,10 @@ class OlympicsService():
                         id=peca.project.school.id, isDeleted=False).first()
                     
                     if olympicsType == 'reading':
-                        students_data = peca['lapse{}'.format(lapse)].readingOlympics.students
+                        students_data = peca[f'lapse{lapse}'].readingOlympics.students
                         summary = school.olympicsReadingSummary
                     else:
-                        students_data = peca['lapse{}'.format(lapse)].olympics.students
+                        students_data = peca[f'lapse{lapse}'].olympics.students
                         summary = school.olympicsSummary
 
                     summary.inscribed = len(students_data)

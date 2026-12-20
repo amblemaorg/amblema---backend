@@ -46,15 +46,9 @@ class ActivitiesSliderService():
                         "msg": "Record has a pending approval request"
                     }, 400
 
-                folder = "school_years/{}/pecas/{}/{}".format(
-                    peca.schoolYear.pk,
-                    peca.pk,
-                    self.filesPath
-                )
+                folder = f"school_years/{peca.schoolYear.pk}/pecas/{peca.pk}/{self.filesPath}"
                 DIR = path_images + '/' + folder
-                folder = folder + \
-                    '/{}'.format(len([name for name in os.listdir(DIR)]) + 1
-                                 if os.path.exists(DIR) else 1)
+                folder = f"{folder}/{len(os.listdir(DIR)) + 1 if os.path.exists(DIR) else 1}"
                 if 'slider' in jsonData:
                     for i in range(len(jsonData['slider'])):
                         if jsonData['slider'][i].startswith('data'):

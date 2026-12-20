@@ -28,11 +28,11 @@ def _sortText(value):
     the n with tilde between n and o, as in Spanish ('{' sorts after 'z').
     """
     if value is None:
-        return u''
+        return ''
     if isinstance(value, bytes):
         value = value.decode('utf-8', 'ignore')
-    value = value.strip().lower().replace(u'\u00f1', u'n{')
-    return u''.join(c for c in unicodedata.normalize('NFKD', value)
+    value = value.strip().lower().replace('\u00f1', 'n{')
+    return ''.join(c for c in unicodedata.normalize('NFKD', value)
                     if not unicodedata.combining(c))
 
 

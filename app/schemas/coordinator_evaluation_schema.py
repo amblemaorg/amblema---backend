@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/schemas/coordinator_evaluation_schema.py
 
 from marshmallow import Schema, EXCLUDE, validates_schema, ValidationError, validate
@@ -29,7 +28,7 @@ class CoordinatorAnswersSchema(Schema):
         numbers = [item["number"] for item in data.get("answers", [])]
         if sorted(numbers) != list(range(1, N_QUESTIONS + 1)):
             raise ValidationError(
-                [{"status": "4", "msg": "All {} questions must be answered exactly once".format(N_QUESTIONS)}],
+                [{"status": "4", "msg": f"All {N_QUESTIONS} questions must be answered exactly once"}],
                 "answers")
 
 

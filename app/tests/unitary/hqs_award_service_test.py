@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/unitary/hqs_award_service_test.py
 
 import unittest

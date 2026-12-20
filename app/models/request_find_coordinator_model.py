@@ -74,7 +74,7 @@ class RequestFindCoordinator(Document):
                     id=document.id, status='1').update(set__status='2')
                 if updated_count == 0:
                     current_app.logger.warning(
-                        "RequestFindCoordinator {0} already updated or not in pending status; skipping duplicate approval processing.".format(document.id)
+                        f"RequestFindCoordinator {document.id} already updated or not in pending status; skipping duplicate approval processing."
                     )
                     return
 

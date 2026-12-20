@@ -110,7 +110,7 @@ class RequestContentApproval(Document):
                     fields = ['date', 'uploadedFile', 'checklist']
                     peca = PecaProject.objects(
                         id=document.detail['pecaId']).first()
-                    for activity in peca['lapse{}'.format(document.detail['lapse'])]['activities']:
+                    for activity in peca[f"lapse{document.detail['lapse']}"]['activities']:
                         if str(activity.id) == document.detail['id']:
                             for history in activity.approvalHistory:
                                 if str(history.id) == str(document.id):
@@ -171,8 +171,7 @@ class RequestContentApproval(Document):
                 elif document.type == "5":
                     peca = PecaProject.objects(
                         id=document.detail['pecaId']).first()
-                    initialWorkshop = peca['lapse{}'.format(
-                        document.detail['lapse'])].initialWorkshop
+                    initialWorkshop = peca[f"lapse{document.detail['lapse']}"].initialWorkshop
                     for history in initialWorkshop.approvalHistory:
                         if history.id == str(document.id):
                             history.status = document.status
@@ -184,16 +183,14 @@ class RequestContentApproval(Document):
                                 data = schema.load(document.detail)
                                 for field in schema.dump(data).keys():
                                     initialWorkshop[field] = data[field]
-                            peca['lapse{}'.format(
-                                document.detail['lapse'])].initialWorkshop = initialWorkshop
+                            peca[f"lapse{document.detail['lapse']}"].initialWorkshop = initialWorkshop
                             peca.save()
                             break
                 # specialActivity
                 elif document.type == "6":
                     peca = PecaProject.objects(
                         id=document.detail['pecaId']).first()
-                    specialActivity = peca['lapse{}'.format(
-                        document.detail['lapse'])].specialActivity
+                    specialActivity = peca[f"lapse{document.detail['lapse']}"].specialActivity
                     for history in specialActivity.approvalHistory:
                         if history.id == str(document.id):
                             history.status = document.status
@@ -258,40 +255,33 @@ class RequestContentApproval(Document):
 
                         for lapse in [1, 2, 3]:
                             # La solicitud solo trae los campos modificados: puede faltar el lapso o sus actividades
-                            lapseDetail = document.detail.get('lapse{}'.format(lapse)) or {}
+                            lapseDetail = document.detail.get(f'lapse{lapse}') or {}
                             for activity in lapseDetail.get('activities', []):
                                 found = False
                                 yearActivity = ActivityYearbookSchema().load(activity)
                                 if activity['id'] == 'initialWorkshop':
-                                    peca['lapse{}'.format(
-                                        lapse)].initialWorkshop.yearbook = yearActivity
+                                    peca[f'lapse{lapse}'].initialWorkshop.yearbook = yearActivity
                                     found = True
                                 elif activity['id'] == 'ambleCoins':
-                                    peca['lapse{}'.format(
-                                        lapse)].ambleCoins.yearbook = yearActivity
+                                    peca[f'lapse{lapse}'].ambleCoins.yearbook = yearActivity
                                     found = True
                                 elif activity['id'] == 'lapsePlanning':
-                                    peca['lapse{}'.format(
-                                        lapse)].lapsePlanning.yearbook = yearActivity
+                                    peca[f'lapse{lapse}'].lapsePlanning.yearbook = yearActivity
                                     found = True
                                 elif activity['id'] == 'annualConvention':
-                                    peca['lapse{}'.format(
-                                        lapse)].annualConvention.yearbook = yearActivity
+                                    peca[f'lapse{lapse}'].annualConvention.yearbook = yearActivity
                                     found = True
                                 elif activity['id'] == 'olympics':
-                                    peca['lapse{}'.format(
-                                        lapse)].olympics.yearbook = yearActivity
+                                    peca[f'lapse{lapse}'].olympics.yearbook = yearActivity
                                     found = True
                                 elif activity['id'] == 'readingolympics':
-                                    peca['lapse{}'.format(
-                                        lapse)].readingOlympics.yearbook = yearActivity
+                                    peca[f'lapse{lapse}'].readingOlympics.yearbook = yearActivity
                                     found = True
                                 elif activity['id'] == 'specialActivity':
-                                    peca['lapse{}'.format(
-                                        lapse)].specialActivity.yearbook = yearActivity
+                                    peca[f'lapse{lapse}'].specialActivity.yearbook = yearActivity
                                     found = True
                                 if not found:
-                                    for pecaAct in peca['lapse{}'.format(lapse)].activities:
+                                    for pecaAct in peca[f'lapse{lapse}'].activities:
                                         if activity['id'] == pecaAct.id:
                                             pecaAct.yearbook = yearActivity
 
@@ -320,8 +310,7 @@ class RequestContentApproval(Document):
                 elif document.type == "8":
                     peca = PecaProject.objects(
                         id=document.detail['pecaId']).first()
-                    lapsePlanning = peca['lapse{}'.format(
-                        document.detail['lapse'])].lapsePlanning
+                    lapsePlanning = peca[f"lapse{document.detail['lapse']}"].lapsePlanning
                     for history in lapsePlanning.approvalHistory:
                         if history.id == str(document.id):
                             history.status = document.status
@@ -494,7 +483,7 @@ class RequestContentApproval(Document):
                     fields = ['date', 'uploadedFile', 'checklist']
                     peca = PecaProject.objects(
                         id=document.detail['pecaId']).first()
-                    for activity in peca['lapse{}'.format(document.detail['lapse'])]['activities']:
+                    for activity in peca[f"lapse{document.detail['lapse']}"]['activities']:
                         if str(activity.id) == document.detail['id']:
                             for history in activity.approvalHistory:
                                 if str(history.id) == str(document.id):
@@ -522,14 +511,12 @@ class RequestContentApproval(Document):
                 if document.isDeleted:
                     peca = PecaProject.objects(
                         id=document.detail['pecaId']).first()
-                    initialWorkshop = peca['lapse{}'.format(
-                        document.detail['lapse'])].initialWorkshop
+                    initialWorkshop = peca[f"lapse{document.detail['lapse']}"].initialWorkshop
                     for history in initialWorkshop.approvalHistory:
                         if history.id == str(document.id):
                             history.status = "4"
                             initialWorkshop.isInApproval = False
-                            peca['lapse{}'.format(
-                                document.detail['lapse'])].initialWorkshop = initialWorkshop
+                            peca[f"lapse{document.detail['lapse']}"].initialWorkshop = initialWorkshop
                             peca.save()
                             break
             # specialActivity
@@ -537,8 +524,7 @@ class RequestContentApproval(Document):
                 if document.isDeleted:
                     peca = PecaProject.objects(
                         id=document.detail['pecaId']).first()
-                    specialActivity = peca['lapse{}'.format(
-                        document.detail['lapse'])].specialActivity
+                    specialActivity = peca[f"lapse{document.detail['lapse']}"].specialActivity
                     for history in specialActivity.approvalHistory:
                         if history.id == str(document.id):
                             history.status = "4"
@@ -565,8 +551,7 @@ class RequestContentApproval(Document):
                 if document.isDeleted:
                     peca = PecaProject.objects(
                         id=document.detail['pecaId']).first()
-                    lapsePlanning = peca['lapse{}'.format(
-                        document.detail['lapse'])].lapsePlanning
+                    lapsePlanning = peca[f"lapse{document.detail['lapse']}"].lapsePlanning
                     for history in lapsePlanning.approvalHistory:
                         if history.id == str(document.id):
                             history.status = "4"

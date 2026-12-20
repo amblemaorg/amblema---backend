@@ -6,7 +6,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 # Load .env
 env_file = '.env'
 if os.path.exists(env_file):
-    print("Loading {0}".format(env_file))
+    print(f"Loading {env_file}")
     with open(env_file) as f:
         for line in f:
             if line.strip() and not line.startswith('#'):
@@ -27,14 +27,14 @@ try:
     from app.models.school_user_model import SchoolUser
     from app.models.peca_project_model import PecaProject
 except ImportError as e:
-    print("Import Error: {0}".format(e))
+    print(f"Import Error: {e}")
     sys.exit(1)
 
 try:
-    print("Creating app with config: {0}".format(os.getenv('INSTANCE')))
+    print(f"Creating app with config: {os.getenv('INSTANCE')}")
     app = create_app(os.getenv('INSTANCE'))
 except Exception as e:
-    print("Failed to create app: {0}".format(e))
+    print(f"Failed to create app: {e}")
     import traceback
     traceback.print_exc()
     sys.exit(1)
@@ -48,7 +48,7 @@ with app.app_context():
             print("No active school year found.")
             sys.exit(0)
 
-        print("Recalculating olympics summaries for SchoolYear: {0} ({1})".format(active_sy.name, active_sy.id))
+        print(f"Recalculating olympics summaries for SchoolYear: {active_sy.name} ({active_sy.id})")
 
         pecas = PecaProject.objects(schoolYear=active_sy.id, isDeleted=False)
 
@@ -64,7 +64,7 @@ with app.app_context():
                 continue
             
             count += 1
-            print("Processing School: {0}".format(school.name))
+            print(f"Processing School: {school.name}")
 
             math_summary = {
                 'inscribed': 0, 'participant': 0, 'classified': 0,
@@ -84,7 +84,7 @@ with app.app_context():
 
             for lapse in range(1, 4):
                 # Math Olympics
-                olympics = getattr(peca, 'lapse{0}'.format(lapse)).olympics
+                olympics = getattr(peca, f'lapse{lapse}').olympics
                 if olympics and olympics.students:
                     for student in olympics.students:
                         math_summary['inscribed'] += 1
@@ -114,7 +114,7 @@ with app.app_context():
                                 math_summary['medalsBronzeNational'] += 1
 
                 # Reading Olympics
-                reading_olympics = getattr(peca, 'lapse{0}'.format(lapse)).readingOlympics
+                reading_olympics = getattr(peca, f'lapse{lapse}').readingOlympics
                 if reading_olympics and reading_olympics.students:
                     for student in reading_olympics.students:
                         reading_summary['inscribed'] += 1
@@ -152,7 +152,7 @@ with app.app_context():
             
             school.save()
 
-        print("Total Schools Processed: {0}".format(count))
+        print(f"Total Schools Processed: {count}")
 
         print("Recalculating SchoolYear olympics summary...")
         active_sy.refreshOlympicsSummary()
@@ -160,6 +160,6 @@ with app.app_context():
         print("Done!")
 
     except Exception as e:
-        print("Error during recalculation: {0}".format(e))
+        print(f"Error during recalculation: {e}")
         import traceback
         traceback.print_exc()

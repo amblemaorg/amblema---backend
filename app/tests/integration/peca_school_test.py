@@ -175,8 +175,7 @@ class PecaSchoolTest(unittest.TestCase):
             ]
         }
         res = self.client().put(
-            '/pecaprojects/school/{}?userId={}'.format(
-                self.pecaProject.id, self.coordinator.id),
+            f'/pecaprojects/school/{self.pecaProject.id}?userId={self.coordinator.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -188,7 +187,7 @@ class PecaSchoolTest(unittest.TestCase):
                          result['approvalHistory'][0]['detail']['slider'][0]['description'])
 
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id))
+            f'/pecaprojects/{self.pecaProject.id}')
         result = json.loads(res.data.decode('utf8').replace("'", '"'))
         self.assertEqual("new Name",
                          result['school']['approvalHistory'][0]['detail']['subPrincipalFirstName'])
@@ -206,8 +205,7 @@ class PecaSchoolTest(unittest.TestCase):
             ]
         }
         res = self.client().put(
-            '/pecaprojects/school/{}?userId={}'.format(
-                self.pecaProject.id, self.coordinator.id),
+            f'/pecaprojects/school/{self.pecaProject.id}?userId={self.coordinator.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 400)

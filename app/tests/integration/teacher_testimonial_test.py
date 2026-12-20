@@ -208,8 +208,7 @@ class TeacherTestimonialTest(unittest.TestCase):
             ]
         }
         res = self.client().post(
-            '/schools/teacherstestimonials/{}?userId={}'.format(
-                self.school.pk, self.coordinator.id),
+            f'/schools/teacherstestimonials/{self.school.pk}?userId={self.coordinator.id}',
             data=json.dumps(requestData),
             content_type='application/json'
         )
@@ -234,16 +233,14 @@ class TeacherTestimonialTest(unittest.TestCase):
         requestData = {
             "status": "2"
         }
-        res = self.client().put('/requestscontentapproval/{}'.format(
-            testimonials['approvalHistory'][0]['id']),
+        res = self.client().put(f"/requestscontentapproval/{testimonials['approvalHistory'][0]['id']}",
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # get all teacher testimonials access peca
         res = self.client().get(
-            '/schools/teacherstestimonials/{}?access={}'.format(
-                self.school.pk, "peca")
+            f'/schools/teacherstestimonials/{self.school.pk}?access={"peca"}'
         )
         self.assertEqual(res.status_code, 200)
 
@@ -284,8 +281,7 @@ class TeacherTestimonialTest(unittest.TestCase):
             ]
         }
         res = self.client().post(
-            '/schools/teacherstestimonials/{}?userId={}'.format(
-                self.school.pk, self.coordinator.id),
+            f'/schools/teacherstestimonials/{self.school.pk}?userId={self.coordinator.id}',
             data=json.dumps(requestData),
             content_type='application/json'
         )
@@ -308,16 +304,14 @@ class TeacherTestimonialTest(unittest.TestCase):
         requestData = {
             "status": "4"
         }
-        res = self.client().put('/requestscontentapproval/{}'.format(
-            testimonials['approvalHistory'][1]['id']),
+        res = self.client().put(f"/requestscontentapproval/{testimonials['approvalHistory'][1]['id']}",
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # get all teacher testimonials access web
         res = self.client().get(
-            '/schools/teacherstestimonials/{}?access={}'.format(
-                self.school.pk, "web")
+            f'/schools/teacherstestimonials/{self.school.pk}?access={"web"}'
         )
         self.assertEqual(res.status_code, 200)
 
@@ -363,8 +357,7 @@ class TeacherTestimonialTest(unittest.TestCase):
             ]
         }
         res = self.client().post(
-            '/schools/teacherstestimonials/{}?userId={}'.format(
-                self.school.pk, self.coordinator.id),
+            f'/schools/teacherstestimonials/{self.school.pk}?userId={self.coordinator.id}',
             data=json.dumps(requestData),
             content_type='application/json'
         )

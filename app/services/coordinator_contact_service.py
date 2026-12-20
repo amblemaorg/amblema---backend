@@ -42,7 +42,7 @@ class CoordinatorContactService(GenericServices):
                     for field in isDuplicated:
                         raise ValidationError(
                             {field["field"]: [{"status": "5",
-                                               "msg": "Duplicated record found: {}".format(field["value"])}]}
+                                               "msg": f'Duplicated record found: {field["value"]}'}]}
                         )
 
                 record.save()

@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 """
 Sincroniza el `order` de las actividades de los PECAs del año escolar activo con el
 configurado en pecaSetting (los PECAs creados antes del fix quedaban con order=100).
 
-Solo toca campos `order`. Compatible con Python 2.7 (producción) y 3.6 (Docker local).
+Solo toca campos `order`. Compatible con Python 3.
 
 Uso:
   python scripts/fix_peca_activity_order.py                      # simulación, no escribe
@@ -13,8 +12,6 @@ Uso:
 
 Conexión: variable de entorno DB_URL, --db-url, o DB_URL en el .env del repositorio.
 """
-from __future__ import print_function, unicode_literals
-
 import argparse
 import io
 import json
@@ -24,8 +21,6 @@ from datetime import datetime
 
 from bson import ObjectId
 from pymongo import MongoClient
-
-PY2 = sys.version_info[0] < 3
 
 # pecaSetting key -> key in the PECA lapse
 FIXED_ACTIVITIES = [
@@ -42,12 +37,7 @@ LAPSES = ('lapse1', 'lapse2', 'lapse3')
 
 
 def out(msg=''):
-    # py2 + stdout redirected (supervisor/log file) defaults to ascii; force utf-8
-    if PY2:
-        sys.stdout.write((msg + '\n').encode('utf-8'))
-    else:
-        print(msg)
-    sys.stdout.flush()
+    print(msg, flush=True)
 
 
 def read_db_url(cli_value):
@@ -84,7 +74,7 @@ def compute_changes(peca, setting):
             current = pecaLapse.get(pecaKey)
             expected = (settingLapse.get(settingKey) or {}).get('order')
             if isinstance(current, dict) and expected is not None and current.get('order') != expected:
-                path = '{}.{}.order'.format(lapse, pecaKey)
+                path = f'{lapse}.{pecaKey}.order'
                 changes.append(({}, path, current.get('order'), expected))
 
         expectedById = {}
@@ -96,8 +86,8 @@ def compute_changes(peca, setting):
             expected = expectedById.get(str(activity.get('id')))
             if expected is not None and activity.get('order') != expected:
                 # Guard the positional path with the id, in case the array changed meanwhile
-                guard = {'{}.activities.{}.id'.format(lapse, i): activity.get('id')}
-                path = '{}.activities.{}.order'.format(lapse, i)
+                guard = {f'{lapse}.activities.{i}.id': activity.get('id')}
+                path = f'{lapse}.activities.{i}.order'
                 changes.append((guard, path, activity.get('order'), expected))
     return changes
 
@@ -106,8 +96,8 @@ def activity_label(peca, path):
     parts = path.split('.')
     if parts[1] == 'activities':
         activity = peca[parts[0]]['activities'][int(parts[2])]
-        return '{} / {}'.format(parts[0], activity.get('name') or activity.get('id'))
-    return '{} / {}'.format(parts[0], parts[1])
+        return f"{parts[0]} / {activity.get('name') or activity.get('id')}"
+    return f'{parts[0]} / {parts[1]}'
 
 
 def restore(db, backup_path):
@@ -119,7 +109,7 @@ def restore(db, backup_path):
         query.update(entry['guard'])
         result = db.peca_project.update_one(query, {'$set': {entry['path']: entry['old']}})
         restored += result.modified_count
-    out('Restaurados {} de {} valores desde {}'.format(restored, len(entries), backup_path))
+    out(f'Restaurados {restored} de {len(entries)} valores desde {backup_path}')
 
 
 def main():
@@ -153,9 +143,9 @@ def main():
     projection = {'school.name': 1, 'lapse1': 1, 'lapse2': 1, 'lapse3': 1}
     pecas = list(db.peca_project.find(query, projection))
 
-    out('Año escolar activo: {}'.format(schoolYear.get('name')))
-    out('Modo: {}'.format('APLICAR' if args.apply else 'SIMULACIÓN (no escribe)'))
-    out('PECAs revisados: {}'.format(len(pecas)))
+    out(f"Año escolar activo: {schoolYear.get('name')}")
+    out(f"Modo: {('APLICAR' if args.apply else 'SIMULACIÓN (no escribe)')}")
+    out(f'PECAs revisados: {len(pecas)}')
     out()
 
     backup = []
@@ -165,26 +155,24 @@ def main():
         if not changes:
             continue
         pecasWithChanges += 1
-        out('{} ({})'.format((peca.get('school') or {}).get('name', '').strip(), peca['_id']))
+        out(f"{(peca.get('school') or {}).get('name', '').strip()} ({peca['_id']})")
         for guard, path, old, new in changes:
-            out('   {}: {} -> {}'.format(activity_label(peca, path), old, new))
+            out(f'   {activity_label(peca, path)}: {old} -> {new}')
             backup.append({'pecaId': str(peca['_id']), 'guard': guard, 'path': path, 'old': old, 'new': new})
 
     out()
-    out('PECAs con desorden: {} | valores a corregir: {}'.format(pecasWithChanges, len(backup)))
+    out(f'PECAs con desorden: {pecasWithChanges} | valores a corregir: {len(backup)}')
 
     if not args.apply or not backup:
         if not args.apply and backup:
             out('Nada escrito. Ejecuta con --apply para corregir.')
         return
 
-    backup_path = os.path.abspath('peca_order_backup_{}.json'.format(datetime.now().strftime('%Y%m%d_%H%M%S')))
+    backup_path = os.path.abspath(f"peca_order_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json")
     content = json.dumps(backup, ensure_ascii=False, indent=2)
-    if PY2 and isinstance(content, bytes):  # py2 returns str when everything is ascii
-        content = content.decode('utf-8')
     with io.open(backup_path, 'w', encoding='utf-8') as backup_file:
         backup_file.write(content)
-    out('Respaldo: {}'.format(backup_path))
+    out(f'Respaldo: {backup_path}')
 
     updated = 0
     for entry in backup:
@@ -192,7 +180,7 @@ def main():
         query.update(entry['guard'])
         result = db.peca_project.update_one(query, {'$set': {entry['path']: entry['new']}})
         updated += result.modified_count
-    out('Valores actualizados: {} de {}'.format(updated, len(backup)))
+    out(f'Valores actualizados: {updated} de {len(backup)}')
     if updated != len(backup):
         out('Aviso: algunos valores no se actualizaron (el PECA cambió durante la ejecución). Vuelve a simular.')
 

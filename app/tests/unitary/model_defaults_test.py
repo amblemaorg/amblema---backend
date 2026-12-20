@@ -14,7 +14,7 @@ import app.blueprints.web_content.models
 def _load_models():
     for package in (app.models, app.blueprints.web_content.models):
         for module in pkgutil.iter_modules(package.__path__):
-            importlib.import_module('{}.{}'.format(package.__name__, module.name))
+            importlib.import_module(f'{package.__name__}.{module.name}')
 
 
 class ModelDefaultsTest(unittest.TestCase):
@@ -32,7 +32,7 @@ class ModelDefaultsTest(unittest.TestCase):
             document = get_document(name)
             for fieldName, field in document._fields.items():
                 if isinstance(field.default, BaseDocument):
-                    shared.append('{}.{}'.format(name, fieldName))
+                    shared.append(f'{name}.{fieldName}')
         self.assertEqual(shared, [])
 
     def test_new_documents_get_their_own_instances(self):

@@ -1,11 +1,10 @@
-# -*- coding: utf-8 -*-
 # /instance/config.py
 
 import os
 from datetime import timedelta
 
 
-class Config(object):
+class Config:
     """Parent configuration class."""
     DEBUG = True
     CSRF_ENABLED = True
@@ -101,6 +100,5 @@ def assert_testing_database(host):
     name = testing_database_name(host)
     if not name or not name.endswith(TestingConfig.TESTING_DB_SUFFIX):
         raise RuntimeError(
-            "TESTING_DB_URL debe apuntar a una base que termine en '{}' (actual: {})".format(
-                TestingConfig.TESTING_DB_SUFFIX, name))
+            f"TESTING_DB_URL debe apuntar a una base que termine en '{TestingConfig.TESTING_DB_SUFFIX}' (actual: {name})")
     return name

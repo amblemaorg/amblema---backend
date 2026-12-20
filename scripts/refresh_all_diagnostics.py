@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import os
 import sys
 
@@ -40,8 +39,8 @@ with app.app_context():
             schoolYear.save(validate=False)
             
             count += 1
-            print("Processed {count}/{total}".format(count=count, total=total)) 
+            print(f"Processed {count}/{total}") 
         except Exception as e:
-            print("Error processing PecaProject {peca_id}: {e}".format(peca_id=peca.id, e=e))
+            print(f"Error processing PecaProject {peca.id}: {e}")
             
-    print("Finished processing {count}/{total} PecaProjects!".format(count=count, total=total))
+    print(f"Finished processing {count}/{total} PecaProjects!")

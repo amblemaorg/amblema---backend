@@ -20,9 +20,8 @@ class AnnualConventionService():
         if peca:
             schema = AnnualConventionSchema()
             for i in range(1, 4):
-                if peca['lapse{}'.format(i)].annualConvention:
-                    annualConvention = peca['lapse{}'.format(
-                        i)].annualConvention
+                if peca[f'lapse{i}'].annualConvention:
+                    annualConvention = peca[f'lapse{i}'].annualConvention
                     data = schema.dump(annualConvention)
                     return schema.dump(data), 200
         else:
@@ -42,8 +41,8 @@ class AnnualConventionService():
             try:
                 data = schema.load(jsonData)
                 for i in range(1, 4):
-                    if peca['lapse{}'.format(i)].annualConvention:
-                        record = peca['lapse{}'.format(i)].annualConvention
+                    if peca[f'lapse{i}'].annualConvention:
+                        record = peca[f'lapse{i}'].annualConvention
                         has_changed = False
                         for field in data.keys():
                             if data[field] != record[field]:
@@ -52,8 +51,7 @@ class AnnualConventionService():
                         if has_changed:
 
                             try:
-                                peca['lapse{}'.format(
-                                    i)].annualConvention = record
+                                peca[f'lapse{i}'].annualConvention = record
                                 peca.save()
                             except Exception as e:
                                 return {'status': 0, 'message': str(e)}, 400

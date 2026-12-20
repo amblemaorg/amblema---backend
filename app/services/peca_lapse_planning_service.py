@@ -31,8 +31,7 @@ class LapsePlanningService():
 
         if peca:
             schema = LapsePlanningPecaSchema()
-            lapsePlanning = peca['lapse{}'.format(
-                lapse)].lapsePlanning
+            lapsePlanning = peca[f'lapse{lapse}'].lapsePlanning
             return schema.dump(lapsePlanning), 200
         else:
             raise RegisterNotFound(message="Record not found",
@@ -50,7 +49,7 @@ class LapsePlanningService():
             try:
                 schema = LapsePlanningPecaSchema()
 
-                if not peca['lapse{}'.format(lapse)].lapsePlanning:
+                if not peca[f'lapse{lapse}'].lapsePlanning:
                     raise RegisterNotFound(message="Record not found",
                                            status_code=404,
                                            payload={"lapsePlanning lapse: ": lapse})
@@ -61,8 +60,7 @@ class LapsePlanningService():
                                            status_code=404,
                                            payload={"userId":  userId})
 
-                lapsePlanning = peca['lapse{}'.format(
-                    lapse)].lapsePlanning
+                lapsePlanning = peca[f'lapse{lapse}'].lapsePlanning
                 oldLapsePlanning = copy.copy(lapsePlanning)
 
                 if files and lapsePlanning.isInApproval:
@@ -74,15 +72,9 @@ class LapsePlanningService():
                 documentFiles = getFileFields(LapsePlanningPeca)
                 if files and documentFiles:
                     validFiles = validate_files(files, documentFiles)
-                    folder = "school_years/{}/pecas/{}/{}".format(
-                        peca.schoolYear.pk,
-                        peca.pk,
-                        self.filesFolder
-                    )
+                    folder = f"school_years/{peca.schoolYear.pk}/pecas/{peca.pk}/{self.filesFolder}"
                     DIR = files_path + '/' + folder
-                    folder = folder + \
-                        '/{}'.format(len([name for name in os.listdir(DIR)]) + 1
-                                     if os.path.exists(DIR) else 1)
+                    folder = f"{folder}/{len(os.listdir(DIR)) + 1 if os.path.exists(DIR) else 1}"
                     uploadedfiles = upload_files(validFiles, folder)
                     jsonData.update(uploadedfiles)
 
@@ -120,7 +112,7 @@ class LapsePlanningService():
                         peca.scheduleActivity(
                             devName="lapseplanning__meetingDate",
                             activityId="lapsePlanning",
-                            subject="Planificación de lapso {}".format(lapse),
+                            subject=f"Planificación de lapso {lapse}",
                             startTime=lapsePlanning.meetingDate,
                             description="Fecha de reunión"
                         )

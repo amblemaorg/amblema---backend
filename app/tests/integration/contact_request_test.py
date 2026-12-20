@@ -253,7 +253,7 @@ class ContactRequestTest(unittest.TestCase):
         self.assertEqual(res.status_code, 201)
 
         res = self.client().put(
-            '/sponsorscontacts/{}'.format(json_res['id']),
+            f"/sponsorscontacts/{json_res['id']}",
             data=json.dumps({'status': '2'}),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -389,7 +389,7 @@ class ContactRequestTest(unittest.TestCase):
         self.assertEqual(res.status_code, 201)
 
         res = self.client().put(
-            '/coordinatorscontacts/{}'.format(json_res['id']),
+            f"/coordinatorscontacts/{json_res['id']}",
             data=json.dumps({'status': '2'}),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/controllers/teacher_coevaluation_controller.py
 
 from flask import request, current_app

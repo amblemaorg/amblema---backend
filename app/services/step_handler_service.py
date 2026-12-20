@@ -45,7 +45,7 @@ class StepHandlerService(GenericServices):
             if isDuplicated:
                 raise ValidationError(
                     {"name": [{"status": "5",
-                               "msg": "Duplicated record found: {}".format(record["name"])}]}
+                               "msg": f'Duplicated record found: {record["name"]}'}]}
                 )
 
             record.save()
@@ -86,7 +86,7 @@ class StepHandlerService(GenericServices):
                 if isDuplicated:
                     raise ValidationError(
                         {'name': [{"status": "5",
-                                   "msg": "Duplicated record found: {}".format(record['name'])}]}
+                                   "msg": f"Duplicated record found: {record['name']}"}]}
                     )
 
                 files_list = []

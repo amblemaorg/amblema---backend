@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/schemas/teacher_coevaluation_schema.py
 
 from marshmallow import Schema, EXCLUDE, validates_schema, ValidationError, validate
@@ -29,7 +28,7 @@ class CoevaluationScoresSchema(Schema):
         numbers = [item["number"] for item in data.get("scores", [])]
         if sorted(numbers) != list(range(1, N_ITEMS + 1)):
             raise ValidationError(
-                [{"status": "4", "msg": "All {} items must be scored exactly once".format(N_ITEMS)}],
+                [{"status": "4", "msg": f"All {N_ITEMS} items must be scored exactly once"}],
                 "scores")
 
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import os
 import sys
 
@@ -22,18 +21,15 @@ def refresh_all_diagnostics():
             return
 
         # Cambio de f-string a .format()
-        print("Refreshing diagnostics for school year: {0}".format(school_year.name))
+        print(f"Refreshing diagnostics for school year: {school_year.name}")
 
         # Corregido: se agregaron comas en el método .only()
         pecas = PecaProject.objects(schoolYear=school_year.id, isDeleted=False).only("id", "project", "school")
-        print("Found {0} Pecas".format(len(pecas)))
+        print(f"Found {len(pecas)} Pecas")
 
         for peca in pecas:
             # Cambio de f-string a .format()
-            print("Refreshing Peca for school: {0} ({1})".format(
-                peca.project.school.name, 
-                peca.id
-            ))
+            print(f"Refreshing Peca for school: {peca.project.school.name} ({peca.id})")
             
             # Refresh each section
             for section in peca.school.sections:
@@ -49,7 +45,7 @@ def refresh_all_diagnostics():
             if school_user:
                 school_user.diagnostics = peca.school.diagnostics
                 school_user.save()
-                print("Updated SchoolUser {0}".format(school_user.name))
+                print(f"Updated SchoolUser {school_user.name}")
 
         # Also refresh school year summary
         school_year.refreshDiagnosticsSummary()

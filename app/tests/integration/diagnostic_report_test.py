@@ -343,9 +343,7 @@ class SchoolPecaTest(unittest.TestCase):
     def test_diagnostic_report(self):
 
         res = self.client().get(
-            '/statistics/diagnosticsreport/{}/{}?diagnostics=math,reading,logic'.format(
-                self.schoolYear.id,
-                self.pecaProject.project.school.id))
+            f'/statistics/diagnosticsreport/{self.schoolYear.id}/{self.pecaProject.project.school.id}?diagnostics=math,reading,logic')
         self.assertEqual(res.status_code, 200)
 
         result = json.loads(res.data.decode('utf8').replace("'", '"'))

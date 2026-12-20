@@ -21,8 +21,7 @@ class MathOlympicService():
 
         if schoolYear:
             schema = MathOlympicSchema()
-            mathOlympic = schoolYear.pecaSetting['lapse{}'.format(
-                lapse)].mathOlympic
+            mathOlympic = schoolYear.pecaSetting[f'lapse{lapse}'].mathOlympic
             return schema.dump(mathOlympic), 200
 
     def save(self, lapse, jsonData, files=None):
@@ -43,8 +42,7 @@ class MathOlympicService():
 
                 if not schoolYear.pecaSetting:
                     schoolYear.initFirstPecaSetting()
-                mathOlympic = schoolYear.pecaSetting['lapse{}'.format(
-                    lapse)].mathOlympic
+                mathOlympic = schoolYear.pecaSetting[f'lapse{lapse}'].mathOlympic
                 for field in schema.dump(data).keys():
                     mathOlympic[field] = data[field]
                 try:
@@ -52,8 +50,7 @@ class MathOlympicService():
                     if mathOlympic.status == "1":
                         bulk_operations = []
                         for peca in PecaProject.objects(schoolYear=schoolYear.id, isDeleted=False):
-                            olympicsPeca = peca['lapse{}'.format(
-                                lapse)].olympics
+                            olympicsPeca = peca[f'lapse{lapse}'].olympics
                             olympicsPeca.description = mathOlympic.description
                             olympicsPeca.file = mathOlympic.file
                             if mathOlympic.date and mathOlympic.date != olympicsPeca.date:

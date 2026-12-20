@@ -318,35 +318,26 @@ class TeacherTestimonialTest(unittest.TestCase):
             "result": "1"  # gold medal
         }
         res = self.client().post(
-            '/pecaprojects/olympics/{}/{}'.format(self.pecaProject.id, 1),
+            f'/pecaprojects/olympics/{self.pecaProject.id}/{1}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # test delete student
         res = self.client().delete(
-            '/pecaprojects/students/{}/{}/{}'.format(
-                self.pecaProject.pk,
-                self.pecaProject.school.sections[0].id,
-                self.pecaProject.school.sections[0].students[0].id))
+            f'/pecaprojects/students/{self.pecaProject.pk}/{self.pecaProject.school.sections[0].id}/{self.pecaProject.school.sections[0].students[0].id}')
         self.assertEqual(res.status_code, 419)
 
         # delete student from olympics
         res = self.client().delete(
-            '/pecaprojects/olympics/{}/{}/{}'.format(
-                self.pecaProject.id,
-                1,
-                self.pecaProject.school.sections[0].students[0].id),
+            f'/pecaprojects/olympics/{self.pecaProject.id}/{1}/{self.pecaProject.school.sections[0].students[0].id}',
             data=requestData,
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # test delete student
         res = self.client().delete(
-            '/pecaprojects/students/{}/{}/{}'.format(
-                self.pecaProject.pk,
-                self.pecaProject.school.sections[0].id,
-                self.pecaProject.school.sections[0].students[0].id))
+            f'/pecaprojects/students/{self.pecaProject.pk}/{self.pecaProject.school.sections[0].id}/{self.pecaProject.school.sections[0].students[0].id}')
         self.assertEqual(res.status_code, 200)
 
         '''
@@ -354,22 +345,17 @@ class TeacherTestimonialTest(unittest.TestCase):
         '''
         # try delete (with student)
         res = self.client().delete(
-            '/pecaprojects/sections/{}/{}'.format(
-                self.pecaProject.pk, self.pecaProject.school.sections[0].id))
+            f'/pecaprojects/sections/{self.pecaProject.pk}/{self.pecaProject.school.sections[0].id}')
         self.assertEqual(res.status_code, 419)
 
         # test delete student
         res = self.client().delete(
-            '/pecaprojects/students/{}/{}/{}'.format(
-                self.pecaProject.pk,
-                self.pecaProject.school.sections[0].id,
-                self.pecaProject.school.sections[0].students[1].id))
+            f'/pecaprojects/students/{self.pecaProject.pk}/{self.pecaProject.school.sections[0].id}/{self.pecaProject.school.sections[0].students[1].id}')
         self.assertEqual(res.status_code, 200)
 
         # try delete (without students)
         res = self.client().delete(
-            '/pecaprojects/sections/{}/{}'.format(
-                self.pecaProject.pk, self.pecaProject.school.sections[0].id))
+            f'/pecaprojects/sections/{self.pecaProject.pk}/{self.pecaProject.school.sections[0].id}')
         self.assertEqual(res.status_code, 200)
 
         '''
@@ -383,7 +369,7 @@ class TeacherTestimonialTest(unittest.TestCase):
             "teacher": str(self.school.teachers[0].id)
         }
         res = self.client().post(
-            '/pecaprojects/sections/{}'.format(self.pecaProject.id),
+            f'/pecaprojects/sections/{self.pecaProject.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -391,20 +377,17 @@ class TeacherTestimonialTest(unittest.TestCase):
 
         # delete teacher
         res = self.client().delete(
-            '/schools/teachers/{}/{}'.format(
-                self.school.pk, self.school.teachers[0].id))
+            f'/schools/teachers/{self.school.pk}/{self.school.teachers[0].id}')
         self.assertEqual(res.status_code, 419)
 
         # delete section
         res = self.client().delete(
-            '/pecaprojects/sections/{}/{}'.format(
-                self.pecaProject.pk, section['id']))
+            f"/pecaprojects/sections/{self.pecaProject.pk}/{section['id']}")
         self.assertEqual(res.status_code, 200)
 
         # delete teacher
         res = self.client().delete(
-            '/schools/teachers/{}/{}'.format(
-                self.school.pk, self.school.teachers[0].id))
+            f'/schools/teachers/{self.school.pk}/{self.school.teachers[0].id}')
         self.assertEqual(res.status_code, 200)
 
     def test_validate_delete_project(self):
@@ -430,26 +413,24 @@ class TeacherTestimonialTest(unittest.TestCase):
 
         # delete project
         res = self.client().delete(
-            '/projects/{}'.format(
-                self.project.id))
+            f'/projects/{self.project.id}')
         self.assertEqual(res.status_code, 419)
 
         res = self.client().put(
-            '/requestscontentapproval/{}'.format(approval_request['id']),
+            f"/requestscontentapproval/{approval_request['id']}",
             data=json.dumps({"status": "2"}),
             content_type="application/json")
         self.assertEqual(res.status_code, 200)
 
         # try delete peca
         res = self.client().put(
-            '/enrollment/{}?action=delete'.format(self.project['id']),
+            f"/enrollment/{self.project['id']}?action=delete",
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # delete project
         res = self.client().delete(
-            '/projects/{}'.format(
-                self.project.id))
+            f'/projects/{self.project.id}')
         self.assertEqual(res.status_code, 200)
 
     def test_validate_delete_peca(self):
@@ -487,8 +468,7 @@ class TeacherTestimonialTest(unittest.TestCase):
             ]
         }
         res = self.client().post(
-            '/pecaprojects/initialworkshop/{}/{}?userId={}'.format(
-                self.pecaProject.id, 1, self.coordinator.id),
+            f'/pecaprojects/initialworkshop/{self.pecaProject.id}/{1}?userId={self.coordinator.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -498,7 +478,7 @@ class TeacherTestimonialTest(unittest.TestCase):
 
         # try delete peca
         res = self.client().put(
-            '/enrollment/{}?action=delete'.format(self.project['id']),
+            f"/enrollment/{self.project['id']}?action=delete",
             content_type='application/json')
         self.assertEqual(res.status_code, 419)
 
@@ -507,70 +487,60 @@ class TeacherTestimonialTest(unittest.TestCase):
             "status": "4"
         }
         res = self.client().put(
-            '/requestscontentapproval/{}'.format(
-                approval_request['id']),
+            f"/requestscontentapproval/{approval_request['id']}",
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # try delete peca
         res = self.client().put(
-            '/enrollment/{}?action=delete'.format(self.project['id']),
+            f"/enrollment/{self.project['id']}?action=delete",
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
     def test_delete_users(self):
 
         res = self.client().delete(
-            '/users/{}?userType=3'.format(
-                self.sponsor.id))
+            f'/users/{self.sponsor.id}?userType=3')
         self.assertEqual(res.status_code, 419)
 
         requestData = {
             "sponsor": str(self.sponsor2.id)
         }
         res = self.client().put(
-            '/projects/{}'.format(
-                self.project.id),
+            f'/projects/{self.project.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         res = self.client().delete(
-            '/users/{}?userType=3'.format(
-                self.sponsor.id))
+            f'/users/{self.sponsor.id}?userType=3')
         self.assertEqual(res.status_code, 200)
 
     def test_delete_states_municipalities(self):
         res = self.client().delete(
-            '/municipalities/{}'.format(
-                self.maracaibo.id))
+            f'/municipalities/{self.maracaibo.id}')
         self.assertEqual(res.status_code, 419)
 
         res = self.client().delete(
-            '/users/{}?userType=3'.format(
-                self.sponsor2.id))
+            f'/users/{self.sponsor2.id}?userType=3')
         self.assertEqual(res.status_code, 200)
 
         res = self.client().delete(
-            '/municipalities/{}'.format(
-                self.maracaibo.id))
+            f'/municipalities/{self.maracaibo.id}')
         self.assertEqual(res.status_code, 200)
 
     def test_delete_role(self):
         res = self.client().delete(
-            '/roles/{}'.format(
-                self.role.id))
+            f'/roles/{self.role.id}')
         self.assertEqual(res.status_code, 419)
 
         res = self.client().delete(
-            '/users/{}?userType=3'.format(
-                self.sponsor2.id))
+            f'/users/{self.sponsor2.id}?userType=3')
         self.assertEqual(res.status_code, 200)
 
         res = self.client().delete(
-            '/roles/{}'.format(
-                self.role.id))
+            f'/roles/{self.role.id}')
         self.assertEqual(res.status_code, 200)
 
     def test_delete_steps(self):
@@ -601,20 +571,18 @@ class TeacherTestimonialTest(unittest.TestCase):
 
         # delete step
         res = self.client().delete(
-            '/steps/{}'.format(
-                generalStep.id))
+            f'/steps/{generalStep.id}')
         self.assertEqual(res.status_code, 419)
 
         res = self.client().put(
-            '/requestscontentapproval/{}'.format(approval_request['id']),
+            f"/requestscontentapproval/{approval_request['id']}",
             data=json.dumps({"status": "3"}),
             content_type="application/json")
         self.assertEqual(res.status_code, 200)
 
         # delete step
         res = self.client().delete(
-            '/steps/{}'.format(
-                generalStep.id))
+            f'/steps/{generalStep.id}')
         self.assertEqual(res.status_code, 200)
 
     def tearDown(self):

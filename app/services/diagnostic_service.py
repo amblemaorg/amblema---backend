@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/diagnostic_service.py
 
 
@@ -49,10 +48,9 @@ class DiagnosticService():
                         data = schema.load(jsonData)
 
                         grade = section.grade
-                        setting = schoolYear.pecaSetting.goalSetting['grade{}'.format(
-                            grade)]
+                        setting = schoolYear.pecaSetting.goalSetting[f'grade{grade}']
 
-                        diagnostic = student['lapse{}'.format(lapse)]
+                        diagnostic = student[f'lapse{lapse}']
 
                         for field in schema.dump(data).keys():
                             diagnostic[field] = data[field]
@@ -110,19 +108,13 @@ class DiagnosticService():
                         for student in section.students:
                             if str(student.id) == studentId and not student.isDeleted:
                                 if diagnosticType == "reading":
-                                    student['lapse{}'.format(
-                                        lapse)].wordsPerMin = None
-                                    student['lapse{}'.format(
-                                        lapse)].wordsPerMinIndex = None
+                                    student[f'lapse{lapse}'].wordsPerMin = None
+                                    student[f'lapse{lapse}'].wordsPerMinIndex = None
                                 elif diagnosticType == "math":
-                                    student['lapse{}'.format(
-                                        lapse)].multiplicationsPerMin = None
-                                    student['lapse{}'.format(
-                                        lapse)].multiplicationsPerMinIndex = None
-                                    student['lapse{}'.format(
-                                        lapse)].operationsPerMin = None
-                                    student['lapse{}'.format(
-                                        lapse)].operationsPerMinIndex = None
+                                    student[f'lapse{lapse}'].multiplicationsPerMin = None
+                                    student[f'lapse{lapse}'].multiplicationsPerMinIndex = None
+                                    student[f'lapse{lapse}'].operationsPerMin = None
+                                    student[f'lapse{lapse}'].operationsPerMinIndex = None
                                 section.refreshDiagnosticsSummary()
                                 peca.school.refreshDiagnosticsSummary()
                                 update_yearbook_data_in_approval(peca)
@@ -151,18 +143,18 @@ class DiagnosticService():
         """
         updates = {}
         conditions = {}
-        lapseKey = 'lapse{}'.format(lapse)
+        lapseKey = f'lapse{lapse}'
         sectionPos = {id(section): i for i, section in enumerate(peca.school.sections)}
         for section, student in changed_students:
             i = sectionPos[id(section)]
             j = next(pos for pos, st in enumerate(section.students) if st is student)
-            updates['school.sections.{}.students.{}.{}'.format(i, j, lapseKey)] = \
+            updates[f'school.sections.{i}.students.{j}.{lapseKey}'] = \
                 student[lapseKey].to_mongo()
-            conditions['school.sections.{}.students.{}.id'.format(i, j)] = student.id
+            conditions[f'school.sections.{i}.students.{j}.id'] = student.id
         for i, section in enumerate(peca.school.sections):
             if section.id in affected_sections:
-                updates['school.sections.{}.diagnostics'.format(i)] = section.diagnostics.to_mongo()
-                conditions['school.sections.{}.id'.format(i)] = section.id
+                updates[f'school.sections.{i}.diagnostics'] = section.diagnostics.to_mongo()
+                conditions[f'school.sections.{i}.id'] = section.id
         updates['school.diagnostics'] = peca.school.diagnostics.to_mongo()
         return updates, conditions
 
@@ -200,14 +192,14 @@ class DiagnosticService():
                 grade=student_f["grado"], name=student_f["seccion"], isDeleted=False).first()
             if not section:
                 notFound.append(self._importRowInfo(
-                    row, student_f, u'Grado y sección no encontrados'))
+                    row, student_f, 'Grado y sección no encontrados'))
                 continue
 
             student = section.students.filter(
                 firstName=student_f["nombre"], lastName=student_f["apellido"], gender=student_f["genero"], isDeleted=False).first()
             if not student:
                 notFound.append(self._importRowInfo(
-                    row, student_f, u'Estudiante no encontrado en la sección'))
+                    row, student_f, 'Estudiante no encontrado en la sección'))
                 continue
 
             try:
@@ -237,17 +229,15 @@ class DiagnosticService():
                 # The whole load is rejected: nothing has been written yet
                 return {
                     "error": "true",
-                    "message": u'Fila {}: {} {} tiene un resultado inválido. No se guardó ningún resultado.'.format(
-                        row, student_f.get("nombre", ""), student_f.get("apellido", "")),
+                    "message": f'Fila {row}: {student_f.get("nombre", "")} {student_f.get("apellido", "")} tiene un resultado inválido. No se guardó ningún resultado.',
                     "fila": row,
                     "errors": err.normalized_messages(),
                 }, 400
 
             grade = section.grade
-            setting = schoolYear.pecaSetting.goalSetting['grade{}'.format(
-                grade)]
+            setting = schoolYear.pecaSetting.goalSetting[f'grade{grade}']
 
-            diagnostic = student['lapse{}'.format(lapse)]
+            diagnostic = student[f'lapse{lapse}']
 
             for field in schema.dump(data).keys():
                 diagnostic[field] = data[field]
@@ -266,7 +256,7 @@ class DiagnosticService():
         if not changed_students:
             return {
                 "error": "true",
-                "message": u'Ningún estudiante del archivo coincide con los registrados en la escuela. No se guardó ningún resultado.',
+                "message": 'Ningún estudiante del archivo coincide con los registrados en la escuela. No se guardó ningún resultado.',
                 "loaded": 0,
                 "notFound": notFound,
             }, 400
@@ -290,7 +280,7 @@ class DiagnosticService():
         if result.matched_count == 0:
             return {
                 "error": "true",
-                "message": u'La lista de estudiantes de la escuela cambió mientras se cargaban los resultados. No se guardó ningún resultado, intente nuevamente.',
+                "message": 'La lista de estudiantes de la escuela cambió mientras se cargaban los resultados. No se guardó ningún resultado, intente nuevamente.',
             }, 409
 
         update_yearbook_data_in_approval(peca)
@@ -304,7 +294,7 @@ class DiagnosticService():
         loaded = len(set(id(student) for _, student in changed_students))
         return {
             "error": "false",
-            "message": u'Resultados guardados exitosamente: {} estudiantes.'.format(loaded),
+            "message": f'Resultados guardados exitosamente: {loaded} estudiantes.',
             "loaded": loaded,
             "notFound": notFound,
         }, 201

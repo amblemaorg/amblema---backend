@@ -28,8 +28,7 @@ class ActivityService():
 
         if schoolYear:
             schema = ActivitySchema()
-            activities = schoolYear.pecaSetting['lapse{}'.format(
-                lapse)].activities
+            activities = schoolYear.pecaSetting[f'lapse{lapse}'].activities
 
             for activity in activities:
                 if str(activity.id) == str(id) and not activity.isDeleted:
@@ -62,7 +61,7 @@ class ActivityService():
                     activity[field] = data[field]
                 activity.devName = re.sub(
                     r'[\W_]', '_', activity.name.strip().lower())
-                dupActivity = schoolYear.pecaSetting['lapse{}'.format(lapse)].activities.filter(
+                dupActivity = schoolYear.pecaSetting[f'lapse{lapse}'].activities.filter(
                     isDeleted=False, devName=activity.devName).first()
                 if dupActivity:
                     raise ValidationError(
@@ -71,7 +70,7 @@ class ActivityService():
                     )
                 try:
 
-                    schoolYear.pecaSetting['lapse{}'.format(lapse)].activities.append(
+                    schoolYear.pecaSetting[f'lapse{lapse}'].activities.append(
                         activity)
                     schoolYear.save()
 
@@ -97,7 +96,7 @@ class ActivityService():
                     activity_peca_dict = activity_peca.to_mongo().to_dict()
                     for peca in PecaProject.objects(schoolYear=schoolYear.id, isDeleted=False).only('id'):
                         bulk_operations.append(
-                            UpdateOne({'_id': peca.id}, {'$push': {'lapse{}.activities'.format(lapse): activity_peca_dict}}))
+                            UpdateOne({'_id': peca.id}, {'$push': {f'lapse{lapse}.activities': activity_peca_dict}}))
                     if bulk_operations:
                         PecaProject._get_collection() \
                             .bulk_write(bulk_operations, ordered=False)
@@ -127,8 +126,7 @@ class ActivityService():
                 
                 data = schema.load(jsonData, partial=True)
                 
-                activities = schoolYear.pecaSetting['lapse{}'.format(
-                    lapse)].activities
+                activities = schoolYear.pecaSetting[f'lapse{lapse}'].activities
 
                 found = False
                 hasChanged = False
@@ -144,7 +142,7 @@ class ActivityService():
                         if hasChanged:
                             activity.devName = re.sub(
                                 r'[\W_]', '_', activity.name.strip().lower())
-                            dupActivities = schoolYear.pecaSetting['lapse{}'.format(lapse)].activities.filter(
+                            dupActivities = schoolYear.pecaSetting[f'lapse{lapse}'].activities.filter(
                                 isDeleted=False, devName=activity.devName)
                             for dup in dupActivities:
                                 if str(dup.id) != str(id):
@@ -161,14 +159,13 @@ class ActivityService():
 
                 if hasChanged:
                     try:
-                        schoolYear.pecaSetting['lapse{}'.format(
-                            lapse)].activities = activities
+                        schoolYear.pecaSetting[f'lapse{lapse}'].activities = activities
                         schoolYear.save()
                         
                         if newActivity.status == "1":
                             bulk_operations = []
                             for peca in PecaProject.objects(schoolYear=schoolYear.id, isDeleted=False).only('lapse1', 'lapse2', 'lapse3'):
-                                for i, activity in enumerate(peca['lapse{}'.format(lapse)].activities):
+                                for i, activity in enumerate(peca[f'lapse{lapse}'].activities):
                                     if str(activity.id) == id:
                                         activity.name = newActivity.name
                                         activity.description = newActivity.description
@@ -211,7 +208,7 @@ class ActivityService():
                                                             id=newCheckIds[k].id, name=newCheckIds[k].name)
                                                     )
                                         set_query = {
-                                            'lapse{}.activities.{}'.format(lapse, i): activity.to_mongo().to_dict()
+                                            f'lapse{lapse}.activities.{i}': activity.to_mongo().to_dict()
                                         }
                                         bulk_operations.append(
                                             UpdateOne({'_id': peca.id}, {'$set': set_query}))
@@ -241,8 +238,7 @@ class ActivityService():
                     
         if schoolYear:
 
-            activities = schoolYear.pecaSetting['lapse{}'.format(
-                lapse)].activities
+            activities = schoolYear.pecaSetting[f'lapse{lapse}'].activities
 
             found = False
             for activity in activities:
@@ -264,16 +260,15 @@ class ActivityService():
 
                     try:
                         activity.isDeleted = True
-                        schoolYear.pecaSetting['lapse{}'.format(
-                            lapse)].activities = activities
+                        schoolYear.pecaSetting[f'lapse{lapse}'].activities = activities
                         schoolYear.save()
                         # One update_many instead of reading ids + one op per PECA; also drop the
                         # activity's date from the PECA schedule so it doesn't stay orphaned
                         PecaProject._get_collection().update_many(
                             {'schoolYear': schoolYear.id, 'isDeleted': False},
                             {'$pull': {
-                                'lapse{}.activities'.format(lapse): {'id': id},
-                                'schedule': {'devName': 'activities__{}'.format(id)}
+                                f'lapse{lapse}.activities': {'id': id},
+                                'schedule': {'devName': f'activities__{id}'}
                             }})
                         return {"message": "Record deleted successfully"}, 200
                     except Exception as e:
@@ -298,8 +293,7 @@ class ActivityService():
             schema = ActivitySummarySchema()
             for i in range(3):
 
-                initialWorkshop = schoolYear.pecaSetting['lapse{}'.format(
-                    i+1)].initialWorkshop
+                initialWorkshop = schoolYear.pecaSetting[f'lapse{i+1}'].initialWorkshop
                 if (
                     (not filters) or
                     ('status' in filters and filters['status']
@@ -313,10 +307,9 @@ class ActivityService():
                         "isStandard": True,
                         "status": initialWorkshop.status
                     }
-                    records['lapse{}'.format(i+1)].append(schema.dump(data))
+                    records[f'lapse{i+1}'].append(schema.dump(data))
 
-                ambleCoins = schoolYear.pecaSetting['lapse{}'.format(
-                    i+1)].ambleCoins
+                ambleCoins = schoolYear.pecaSetting[f'lapse{i+1}'].ambleCoins
                 if (
                     (not filters) or
                     ('status' in filters and filters['status']
@@ -331,10 +324,9 @@ class ActivityService():
                         "isStandard": True,
                         "status": ambleCoins.status
                     }
-                    records['lapse{}'.format(i+1)].append(schema.dump(data))
+                    records[f'lapse{i+1}'].append(schema.dump(data))
 
-                lapsePlanning = schoolYear.pecaSetting['lapse{}'.format(
-                    i+1)].lapsePlanning
+                lapsePlanning = schoolYear.pecaSetting[f'lapse{i+1}'].lapsePlanning
                 if (
                     (not filters) or
                     ('status' in filters and filters['status']
@@ -348,10 +340,9 @@ class ActivityService():
                         "isStandard": True,
                         "status": lapsePlanning.status
                     }
-                    records['lapse{}'.format(i+1)].append(schema.dump(data))
+                    records[f'lapse{i+1}'].append(schema.dump(data))
 
-                annualConvention = schoolYear.pecaSetting['lapse{}'.format(
-                    i+1)].annualConvention
+                annualConvention = schoolYear.pecaSetting[f'lapse{i+1}'].annualConvention
 
                 if (
                     (not filters) or
@@ -367,10 +358,9 @@ class ActivityService():
                         "isStandard": True,
                         "status": annualConvention.status
                     }
-                    records['lapse{}'.format(i+1)].append(schema.dump(data))
+                    records[f'lapse{i+1}'].append(schema.dump(data))
 
-                annualPreparation = schoolYear.pecaSetting['lapse{}'.format(
-                    i+1)].annualPreparation
+                annualPreparation = schoolYear.pecaSetting[f'lapse{i+1}'].annualPreparation
 
                 if (
                     (not filters) or
@@ -386,10 +376,9 @@ class ActivityService():
                         "isStandard": True,
                         "status": annualPreparation.status
                     }
-                    records['lapse{}'.format(i+1)].append(schema.dump(data))
+                    records[f'lapse{i+1}'].append(schema.dump(data))
 
-                mathOlympic = schoolYear.pecaSetting['lapse{}'.format(
-                    i+1)].mathOlympic
+                mathOlympic = schoolYear.pecaSetting[f'lapse{i+1}'].mathOlympic
 
                 if (
                     (not filters) or
@@ -405,10 +394,9 @@ class ActivityService():
                         "isStandard": True,
                         "status": mathOlympic.status
                     }
-                    records['lapse{}'.format(i+1)].append(schema.dump(data))
+                    records[f'lapse{i+1}'].append(schema.dump(data))
                 
-                readingOlympics = schoolYear.pecaSetting['lapse{}'.format(
-                    i+1)].readingOlympics
+                readingOlympics = schoolYear.pecaSetting[f'lapse{i+1}'].readingOlympics
 
                 if (
                     (not filters) or
@@ -424,10 +412,9 @@ class ActivityService():
                         "isStandard": True,
                         "status": readingOlympics.status
                     }
-                    records['lapse{}'.format(i+1)].append(schema.dump(data))
+                    records[f'lapse{i+1}'].append(schema.dump(data))
 
-                specialLapseActivity = schoolYear.pecaSetting['lapse{}'.format(
-                    i+1)].specialLapseActivity
+                specialLapseActivity = schoolYear.pecaSetting[f'lapse{i+1}'].specialLapseActivity
                 if (
                     (not filters) or
                     ('status' in filters and filters['status']
@@ -442,9 +429,9 @@ class ActivityService():
                         "isStandard": True,
                         "status": specialLapseActivity.status
                     }
-                    records['lapse{}'.format(i+1)].append(schema.dump(data))
+                    records[f'lapse{i+1}'].append(schema.dump(data))
 
-                for activity in schoolYear.pecaSetting['lapse{}'.format(i+1)].activities:
+                for activity in schoolYear.pecaSetting[f'lapse{i+1}'].activities:
                     if (
                         not activity.isDeleted and (
                             (not filters) or
@@ -471,9 +458,8 @@ class ActivityService():
                             "file": activity.file,
                             "video": activity.video
                         }
-                        records['lapse{}'.format(
-                            i+1)].append(schema.dump(data))
-                records['lapse{}'.format(i+1)] = sorted(records['lapse{}'.format(i+1)], key=lambda d: d['order']) 
+                        records[f'lapse{i+1}'].append(schema.dump(data))
+                records[f'lapse{i+1}'] = sorted(records[f'lapse{i+1}'], key=lambda d: d['order']) 
         
             return records, 200
 
@@ -566,11 +552,9 @@ class ActivityService():
                 if data['isStandard']:
                     if data['id'] == "initialWorkshop":
                         found = True
-                        schoolYear.pecaSetting['lapse{}'.format(
-                            data['lapse'])].initialWorkshop.status = data['status']
+                        schoolYear.pecaSetting[f"lapse{data['lapse']}"].initialWorkshop.status = data['status']
                         if "order" in data:        
-                            schoolYear.pecaSetting['lapse{}'.format(
-                                data['lapse'])].initialWorkshop.order = data['order']
+                            schoolYear.pecaSetting[f"lapse{data['lapse']}"].initialWorkshop.order = data['order']
                         
                         bulk_operations = []
                         pecaProjects = PecaProject.objects(
@@ -578,22 +562,20 @@ class ActivityService():
                         for peca in pecaProjects:
                             # is active
                             if data['status'] == "1":
-                                peca['lapse{}'.format(data['lapse'])].initialWorkshop = self.keep_or_create(
-                                    peca['lapse{}'.format(data['lapse'])].initialWorkshop, data, InitialWorkshopPeca)
+                                peca[f"lapse{data['lapse']}"].initialWorkshop = self.keep_or_create(
+                                    peca[f"lapse{data['lapse']}"].initialWorkshop, data, InitialWorkshopPeca)
                             # is inactive
                             else:
-                                peca['lapse{}'.format(
-                                    data['lapse'])].initialWorkshop = None
+                                peca[f"lapse{data['lapse']}"].initialWorkshop = None
                             bulk_operations.append(
-                                UpdateOne({'_id': peca.id}, self.peca_set(peca, 'lapse{}.initialWorkshop'.format(data['lapse']))))
+                                UpdateOne({'_id': peca.id}, self.peca_set(peca, f"lapse{data['lapse']}.initialWorkshop")))
                         if bulk_operations:
                             PecaProject._get_collection() \
                                 .bulk_write(bulk_operations, ordered=False)
 
                     elif data['id'] == "ambleCoins":
                         found = True
-                        ambleCoinsStg = schoolYear.pecaSetting['lapse{}'.format(
-                            data['lapse'])].ambleCoins
+                        ambleCoinsStg = schoolYear.pecaSetting[f"lapse{data['lapse']}"].ambleCoins
                         ambleCoinsStg.status = data['status']
                         if "order" in data:        
                             ambleCoinsStg.order = data['order']
@@ -605,34 +587,29 @@ class ActivityService():
                         for peca in pecaProjects:
                             # is active
                             if data['status'] == "1":
-                                ambleCoins = peca['lapse{}'.format(data['lapse'])].ambleCoins
+                                ambleCoins = peca[f"lapse{data['lapse']}"].ambleCoins
                                 if ambleCoins is not None:
                                     if "order" in data:
                                         ambleCoins.order = data['order']
                                 else:
                                     ambleCoins = self.new_amble_coins(peca, ambleCoinsStg, data)
-                                peca['lapse{}'.format(
-                                    data['lapse'])].ambleCoins = ambleCoins
+                                peca[f"lapse{data['lapse']}"].ambleCoins = ambleCoins
                             # is inactive
                             else:
-                                peca['lapse{}'.format(
-                                    data['lapse'])].ambleCoins = None
+                                peca[f"lapse{data['lapse']}"].ambleCoins = None
                             bulk_operations.append(
-                                UpdateOne({'_id': peca.id}, self.peca_set(peca, 'lapse{}.ambleCoins'.format(data['lapse']))))
+                                UpdateOne({'_id': peca.id}, self.peca_set(peca, f"lapse{data['lapse']}.ambleCoins")))
                         if bulk_operations:
                             PecaProject._get_collection() \
                                 .bulk_write(bulk_operations, ordered=False)
 
                     elif data['id'] == "lapsePlanning":
                         found = True
-                        schoolYear.pecaSetting['lapse{}'.format(
-                            data['lapse'])].lapsePlanning.status = data['status']
+                        schoolYear.pecaSetting[f"lapse{data['lapse']}"].lapsePlanning.status = data['status']
                         if "order" in data:        
-                            schoolYear.pecaSetting['lapse{}'.format(
-                                data['lapse'])].lapsePlanning.order = data["order"]
+                            schoolYear.pecaSetting[f"lapse{data['lapse']}"].lapsePlanning.order = data["order"]
                         
-                        lapsePlanning = schoolYear.pecaSetting['lapse{}'.format(
-                            data['lapse'])].lapsePlanning
+                        lapsePlanning = schoolYear.pecaSetting[f"lapse{data['lapse']}"].lapsePlanning
                         
                         bulk_operations = []
                         pecaProjects = PecaProject.objects(
@@ -641,8 +618,8 @@ class ActivityService():
                         for peca in pecaProjects:
                             # is active
                             if data['status'] == "1":
-                                peca['lapse{}'.format(data['lapse'])].lapsePlanning = self.keep_or_create(
-                                    peca['lapse{}'.format(data['lapse'])].lapsePlanning, data,
+                                peca[f"lapse{data['lapse']}"].lapsePlanning = self.keep_or_create(
+                                    peca[f"lapse{data['lapse']}"].lapsePlanning, data,
                                     lambda: LapsePlanningPeca(
                                         proposalFundationFile=lapsePlanningStg.proposalFundationFile,
                                         proposalFundationDescription=lapsePlanningStg.proposalFundationDescription,
@@ -650,30 +627,25 @@ class ActivityService():
                                     ))
                             # is inactive
                             else:
-                                peca['lapse{}'.format(
-                                    data['lapse'])].lapsePlanning = None
+                                peca[f"lapse{data['lapse']}"].lapsePlanning = None
                             bulk_operations.append(
-                                UpdateOne({'_id': peca.id}, self.peca_set(peca, 'lapse{}.lapsePlanning'.format(data['lapse']))))
+                                UpdateOne({'_id': peca.id}, self.peca_set(peca, f"lapse{data['lapse']}.lapsePlanning")))
                         if bulk_operations:
                             PecaProject._get_collection() \
                                 .bulk_write(bulk_operations, ordered=False)
 
                     elif data['id'] == "annualConvention":
                         found = True
-                        schoolYear.pecaSetting['lapse{}'.format(
-                            data['lapse'])].annualConvention.status = data['status']
+                        schoolYear.pecaSetting[f"lapse{data['lapse']}"].annualConvention.status = data['status']
                         if "order" in data:        
-                            schoolYear.pecaSetting['lapse{}'.format(
-                                data['lapse'])].annualConvention.order = data['order']
+                            schoolYear.pecaSetting[f"lapse{data['lapse']}"].annualConvention.order = data['order']
 
-                        annualConvention = schoolYear.pecaSetting['lapse{}'.format(
-                            data['lapse'])].annualConvention
+                        annualConvention = schoolYear.pecaSetting[f"lapse{data['lapse']}"].annualConvention
                         bulk_operations = []
                         pecaProjects = PecaProject.objects(
                             schoolYear=schoolYear.id, isDeleted=False).only('id', 'lapse1', 'lapse2', 'lapse3', 'schedule')
                         if data['status'] == "1":
-                            pecaSettingLapse = schoolYear.pecaSetting['lapse{}'.format(
-                                data['lapse'])]
+                            pecaSettingLapse = schoolYear.pecaSetting[f"lapse{data['lapse']}"]
                             def newAnnualConvention():
                                 convention = AnnualConventionPeca()
                                 for element in pecaSettingLapse.annualConvention.checklist:
@@ -686,38 +658,33 @@ class ActivityService():
                                 return convention
                             for i in ['1','2','3']:
                                 if data['lapse'] != i:
-                                    schoolYear.pecaSetting['lapse{}'.format(i)].annualConvention.status = '2'
+                                    schoolYear.pecaSetting[f'lapse{i}'].annualConvention.status = '2'
 
                         for peca in pecaProjects:
                             # is active
                             if data['status'] == "1":
-                                peca['lapse{}'.format(data['lapse'])].annualConvention = self.keep_or_create(
-                                    peca['lapse{}'.format(data['lapse'])].annualConvention, data, newAnnualConvention)
+                                peca[f"lapse{data['lapse']}"].annualConvention = self.keep_or_create(
+                                    peca[f"lapse{data['lapse']}"].annualConvention, data, newAnnualConvention)
                                 for i in ['1','2','3']:
                                     if i != data['lapse']:
-                                        peca['lapse{}'.format(
-                                            i)].annualConvention = None
+                                        peca[f'lapse{i}'].annualConvention = None
 
                             # is inactive
                             else:
-                                peca['lapse{}'.format(
-                                    data['lapse'])].annualConvention = None
+                                peca[f"lapse{data['lapse']}"].annualConvention = None
                             bulk_operations.append(
-                                UpdateOne({'_id': peca.id}, self.peca_set(peca, *['lapse{}.annualConvention'.format(i) for i in ('1', '2', '3')])))
+                                UpdateOne({'_id': peca.id}, self.peca_set(peca, *[f'lapse{i}.annualConvention' for i in ('1', '2', '3')])))
                         if bulk_operations:
                             PecaProject._get_collection() \
                                 .bulk_write(bulk_operations, ordered=False)
 
                     elif data['id'] == "annualPreparation":
                         found = True
-                        schoolYear.pecaSetting['lapse{}'.format(
-                            data['lapse'])].annualPreparation.status = data['status']
+                        schoolYear.pecaSetting[f"lapse{data['lapse']}"].annualPreparation.status = data['status']
                         if "order" in data:        
-                            schoolYear.pecaSetting['lapse{}'.format(
-                                data['lapse'])].annualPreparation.order = data['order']
+                            schoolYear.pecaSetting[f"lapse{data['lapse']}"].annualPreparation.order = data['order']
                         
-                        annualPreparation = schoolYear.pecaSetting['lapse{}'.format(
-                            data['lapse'])].annualPreparation
+                        annualPreparation = schoolYear.pecaSetting[f"lapse{data['lapse']}"].annualPreparation
                         bulk_operations = []
                         pecaProjects = PecaProject.objects(
                             schoolYear=schoolYear.id, isDeleted=False).only('id', 'lapse1', 'lapse2', 'lapse3', 'schedule')
@@ -725,15 +692,14 @@ class ActivityService():
                         if data['status'] == "1":
                             for i in ['1','2','3']:
                                 if data['lapse'] != i:
-                                    schoolYear.pecaSetting['lapse{}'.format(
-                                        i)].annualPreparation.status = '2'
+                                    schoolYear.pecaSetting[f'lapse{i}'].annualPreparation.status = '2'
 
                         for peca in pecaProjects:
                             # is active
                             if data['status'] == "1":
                                 annualPreparationStg = annualPreparation
-                                peca['lapse{}'.format(data['lapse'])].annualPreparation = self.keep_or_create(
-                                    peca['lapse{}'.format(data['lapse'])].annualPreparation, data,
+                                peca[f"lapse{data['lapse']}"].annualPreparation = self.keep_or_create(
+                                    peca[f"lapse{data['lapse']}"].annualPreparation, data,
                                     lambda: AnnualPreparationPeca(
                                         step1Description=annualPreparationStg.step1Description,
                                         step2Description=annualPreparationStg.step2Description,
@@ -742,26 +708,22 @@ class ActivityService():
                                     ))
                                 for i in ['1','2','3']:
                                     if i != data['lapse']:
-                                        peca['lapse{}'.format(
-                                            i)].annualPreparation = None
+                                        peca[f'lapse{i}'].annualPreparation = None
                                 
                             # is inactive
                             else:
-                                peca['lapse{}'.format(
-                                    data['lapse'])].annualPreparation = None
+                                peca[f"lapse{data['lapse']}"].annualPreparation = None
                             bulk_operations.append(
-                                UpdateOne({'_id': peca.id}, self.peca_set(peca, *['lapse{}.annualPreparation'.format(i) for i in ('1', '2', '3')])))
+                                UpdateOne({'_id': peca.id}, self.peca_set(peca, *[f'lapse{i}.annualPreparation' for i in ('1', '2', '3')])))
                         if bulk_operations:
                             PecaProject._get_collection() \
                                 .bulk_write(bulk_operations, ordered=False)
 
                     elif data['id'] == "mathOlympic":
                         found = True
-                        schoolYear.pecaSetting['lapse{}'.format(
-                            data['lapse'])].mathOlympic.status = data['status']
+                        schoolYear.pecaSetting[f"lapse{data['lapse']}"].mathOlympic.status = data['status']
                         if "order" in data:        
-                            schoolYear.pecaSetting['lapse{}'.format(
-                                data['lapse'])].mathOlympic.order = data['order']
+                            schoolYear.pecaSetting[f"lapse{data['lapse']}"].mathOlympic.order = data['order']
 
                         bulk_operations = []
                         pecaProjects = PecaProject.objects(
@@ -776,19 +738,15 @@ class ActivityService():
                         for peca in pecaProjects:
                             # is active
                             if data['status'] == "1":
-                                isNew = peca['lapse{}'.format(data['lapse'])].olympics is None
+                                isNew = peca[f"lapse{data['lapse']}"].olympics is None
                                 olympics = self.keep_or_create(
-                                    peca['lapse{}'.format(data['lapse'])].olympics, data,
+                                    peca[f"lapse{data['lapse']}"].olympics, data,
                                     lambda: Olympics(
-                                        file=schoolYear.pecaSetting['lapse{}'.format(
-                                            data['lapse'])].mathOlympic.file,
-                                        description=schoolYear.pecaSetting['lapse{}'.format(
-                                            data['lapse'])].mathOlympic.description,
-                                        date=schoolYear.pecaSetting['lapse{}'.format(
-                                            data['lapse'])].mathOlympic.date
+                                        file=schoolYear.pecaSetting[f"lapse{data['lapse']}"].mathOlympic.file,
+                                        description=schoolYear.pecaSetting[f"lapse{data['lapse']}"].mathOlympic.description,
+                                        date=schoolYear.pecaSetting[f"lapse{data['lapse']}"].mathOlympic.date
                                     ))
-                                peca['lapse{}'.format(
-                                    data['lapse'])].olympics = olympics
+                                peca[f"lapse{data['lapse']}"].olympics = olympics
                                 if isNew and olympics.date:
                                     peca.scheduleActivity(
                                         devName="olympics__date",
@@ -803,22 +761,19 @@ class ActivityService():
                                 #            i)].olympics = None
                             # is inactive
                             else:
-                                peca['lapse{}'.format(
-                                    data['lapse'])].olympics = None
+                                peca[f"lapse{data['lapse']}"].olympics = None
                                 peca.scheduleRemoveActivity('olympics__date')
                             bulk_operations.append(
-                                UpdateOne({'_id': peca.id}, self.peca_set(peca, 'lapse{}.olympics'.format(data['lapse']), 'schedule')))
+                                UpdateOne({'_id': peca.id}, self.peca_set(peca, f"lapse{data['lapse']}.olympics", 'schedule')))
                         if bulk_operations:
                             PecaProject._get_collection() \
                                 .bulk_write(bulk_operations, ordered=False)
 
                     elif data['id'] == "readingolympics":
                         found = True
-                        schoolYear.pecaSetting['lapse{}'.format(
-                            data['lapse'])].readingOlympics.status = data['status']
+                        schoolYear.pecaSetting[f"lapse{data['lapse']}"].readingOlympics.status = data['status']
                         if "order" in data:        
-                            schoolYear.pecaSetting['lapse{}'.format(
-                                data['lapse'])].readingOlympics.order = data['order']
+                            schoolYear.pecaSetting[f"lapse{data['lapse']}"].readingOlympics.order = data['order']
 
                         bulk_operations = []
                         pecaProjects = PecaProject.objects(
@@ -827,19 +782,15 @@ class ActivityService():
                         for peca in pecaProjects:
                             # is active
                             if data['status'] == "1":
-                                isNew = peca['lapse{}'.format(data['lapse'])].readingOlympics is None
+                                isNew = peca[f"lapse{data['lapse']}"].readingOlympics is None
                                 olympics = self.keep_or_create(
-                                    peca['lapse{}'.format(data['lapse'])].readingOlympics, data,
+                                    peca[f"lapse{data['lapse']}"].readingOlympics, data,
                                     lambda: Olympics(
-                                        file=schoolYear.pecaSetting['lapse{}'.format(
-                                            data['lapse'])].readingOlympics.file,
-                                        description=schoolYear.pecaSetting['lapse{}'.format(
-                                            data['lapse'])].readingOlympics.description,
-                                        date=schoolYear.pecaSetting['lapse{}'.format(
-                                            data['lapse'])].readingOlympics.date
+                                        file=schoolYear.pecaSetting[f"lapse{data['lapse']}"].readingOlympics.file,
+                                        description=schoolYear.pecaSetting[f"lapse{data['lapse']}"].readingOlympics.description,
+                                        date=schoolYear.pecaSetting[f"lapse{data['lapse']}"].readingOlympics.date
                                     ))
-                                peca['lapse{}'.format(
-                                    data['lapse'])].readingOlympics = olympics
+                                peca[f"lapse{data['lapse']}"].readingOlympics = olympics
                                 if isNew and olympics.date:
                                     peca.scheduleActivity(
                                         devName="readingOlympics__date",
@@ -850,22 +801,19 @@ class ActivityService():
                                     )
                             # is inactive
                             else:
-                                peca['lapse{}'.format(
-                                    data['lapse'])].readingOlympics = None
+                                peca[f"lapse{data['lapse']}"].readingOlympics = None
                                 peca.scheduleRemoveActivity('readingOlympics__date')
                             bulk_operations.append(
-                                UpdateOne({'_id': peca.id}, self.peca_set(peca, 'lapse{}.readingOlympics'.format(data['lapse']), 'schedule')))
+                                UpdateOne({'_id': peca.id}, self.peca_set(peca, f"lapse{data['lapse']}.readingOlympics", 'schedule')))
                         if bulk_operations:
                             PecaProject._get_collection() \
                                 .bulk_write(bulk_operations, ordered=False)
 
                     elif data['id'] == "specialLapseActivity":
                         found = True
-                        schoolYear.pecaSetting['lapse{}'.format(
-                            data['lapse'])].specialLapseActivity.status = data['status']
+                        schoolYear.pecaSetting[f"lapse{data['lapse']}"].specialLapseActivity.status = data['status']
                         if "order" in data:        
-                            schoolYear.pecaSetting['lapse{}'.format(
-                                data['lapse'])].specialLapseActivity.order = data['order']
+                            schoolYear.pecaSetting[f"lapse{data['lapse']}"].specialLapseActivity.order = data['order']
 
                         bulk_operations = []
 
@@ -875,15 +823,14 @@ class ActivityService():
                         for peca in pecaProjects:
                             # is active
                             if data['status'] == "1":
-                                peca['lapse{}'.format(data['lapse'])].specialActivity = self.keep_or_create(
-                                    peca['lapse{}'.format(data['lapse'])].specialActivity, data, SpecialActivityPeca)
+                                peca[f"lapse{data['lapse']}"].specialActivity = self.keep_or_create(
+                                    peca[f"lapse{data['lapse']}"].specialActivity, data, SpecialActivityPeca)
                             # is inactive
                             else:
-                                peca['lapse{}'.format(
-                                    data['lapse'])].specialActivity = None
+                                peca[f"lapse{data['lapse']}"].specialActivity = None
 
                             bulk_operations.append(
-                                UpdateOne({'_id': peca.id}, self.peca_set(peca, 'lapse{}.specialActivity'.format(data['lapse']))))
+                                UpdateOne({'_id': peca.id}, self.peca_set(peca, f"lapse{data['lapse']}.specialActivity")))
 
                         if bulk_operations:
                             PecaProject._get_collection() \
@@ -891,7 +838,7 @@ class ActivityService():
 
                 else:
                     from app.models.peca_activities_model import ActivityPeca, CheckElement
-                    for activity in schoolYear.pecaSetting['lapse{}'.format(data['lapse'])].activities:
+                    for activity in schoolYear.pecaSetting[f"lapse{data['lapse']}"].activities:
                         if str(activity.id) == data['id']:
                             found = True
                             activity.status = data['status']
@@ -902,14 +849,14 @@ class ActivityService():
                             for peca in pecaProjects:
                                 # Deactivation only sets status "2", so reactivating must reuse that
                                 # entry (keeping what the school loaded) instead of appending a duplicate
-                                existing = next((act for act in peca['lapse{}'.format(data['lapse'])].activities
+                                existing = next((act for act in peca[f"lapse{data['lapse']}"].activities
                                                  if act.id == str(activity.id)), None)
                                 # is active
                                 if data['status'] == "1" and existing is not None:
                                     existing.status = "1"
                                     existing.order = activity.order
                                 elif data['status'] == "1":
-                                    peca['lapse{}'.format(data['lapse'])].activities.append(
+                                    peca[f"lapse{data['lapse']}"].activities.append(
                                         ActivityPeca(
                                             id=str(activity.id),
                                             name=activity.name,
@@ -935,13 +882,13 @@ class ActivityService():
                                     )
                                 # is inactive
                                 else:
-                                    for act in peca['lapse{}'.format(data['lapse'])].activities:
+                                    for act in peca[f"lapse{data['lapse']}"].activities:
                                         if act.id == str(activity.id):
                                             act.status = "2"
                                             #peca['lapse{}'.format(
                                             #    data['lapse'])].activities.remove(act)
                                 bulk_operations.append(
-                                    UpdateOne({'_id': peca.id}, self.peca_set(peca, 'lapse{}.activities'.format(data['lapse']))))
+                                    UpdateOne({'_id': peca.id}, self.peca_set(peca, f"lapse{data['lapse']}.activities")))
                             if bulk_operations:
                                 PecaProject._get_collection() \
                                     .bulk_write(bulk_operations, ordered=False)

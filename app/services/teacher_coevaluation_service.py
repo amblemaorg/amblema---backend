@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/teacher_coevaluation_service.py
 """
 Coevaluación Docente AmbLeMa HQS.
@@ -35,7 +34,7 @@ from app.helpers.handler_emails import send_email
 
 
 PERMISSION = "teacher_coevaluation"
-INVALID_LINK_MSG = u"El enlace no es válido o la coevaluación ya fue enviada."
+INVALID_LINK_MSG = "El enlace no es válido o la coevaluación ya fue enviada."
 
 # Campos del PECA que usa cada operación: el documento completo trae las secciones
 # con sus estudiantes embebidos (cientos de KB) y aquí no se usan.
@@ -283,14 +282,14 @@ class TeacherCoevaluationService():
         if denied:
             return denied
         if not self._is_active(teacher):
-            return _error(u"El docente no está activo.", 400)
+            return _error("El docente no está activo.", 400)
         scores, error = self._validate_scores(jsonData)
         if error:
             return error
 
         coevaluation = self._get_or_create(peca, school, teacher)
         if coevaluation.coordinatorSubmittedAt:
-            return _error(u"La coevaluación del coordinador ya fue registrada.", 409)
+            return _error("La coevaluación del coordinador ya fue registrada.", 409)
         self._refresh_snapshot(coevaluation, peca, school, teacher)
         coevaluation.save()
 
@@ -301,7 +300,7 @@ class TeacherCoevaluationService():
             set__coordinatorSubmittedAt=datetime.utcnow(),
             set__coordinatorSubmittedBy=str(caller.id) if caller else None)
         if not updated:
-            return _error(u"La coevaluación del coordinador ya fue registrada.", 409)
+            return _error("La coevaluación del coordinador ya fue registrada.", 409)
 
         coevaluation.reload()
         coevaluation.save()  # clean() recalcula promedios y nivel
@@ -316,14 +315,14 @@ class TeacherCoevaluationService():
         if denied:
             return denied
         if not self._is_active(teacher):
-            return _error(u"El docente no está activo.", 400)
+            return _error("El docente no está activo.", 400)
         email = (teacher.email or "").strip()
         if not email:
-            return _error(u"El docente no tiene correo electrónico registrado.", 400)
+            return _error("El docente no tiene correo electrónico registrado.", 400)
 
         coevaluation = self._get_or_create(peca, school, teacher)
         if coevaluation.teacherSubmittedAt:
-            return _error(u"El docente ya envió su coevaluación.", 409)
+            return _error("El docente ya envió su coevaluación.", 409)
 
         previousToken = coevaluation.token
         previousHash = coevaluation.tokenHash
@@ -333,7 +332,7 @@ class TeacherCoevaluationService():
         coevaluation.tokenHash = hash_token(token)
         coevaluation.save()
 
-        link = u"{}/coevaluacion/{}".format(self._web_url(origin), token)
+        link = f"{self._web_url(origin)}/coevaluacion/{token}"
         result = self._send_email(coevaluation, email, link)
         if result is not True:
             # El enlace anterior (si lo había) sigue siendo el válido.
@@ -341,8 +340,8 @@ class TeacherCoevaluationService():
             coevaluation.tokenHash = previousHash
             coevaluation.save()
             current_app.logger.error(
-                "Coevaluation email failed for teacher {}: {}".format(teacherId, result))
-            return _error(u"No se pudo enviar el correo. Intente nuevamente.", 502)
+                f"Coevaluation email failed for teacher {teacherId}: {result}")
+            return _error("No se pudo enviar el correo. Intente nuevamente.", 502)
 
         coevaluation.emailSentAt = datetime.utcnow()
         coevaluation.emailSentTo = email
@@ -351,18 +350,15 @@ class TeacherCoevaluationService():
         return self._detail(peca, school, teacher, coevaluation), 200
 
     def _send_email(self, coevaluation, email, link):
-        teacherName = u"{} {}".format(
-            coevaluation.teacher.firstName or "", coevaluation.teacher.lastName or "").strip()
+        teacherName = f'{coevaluation.teacher.firstName or ""} {coevaluation.teacher.lastName or ""}'.strip()
         coordinatorName = (
             coevaluation.coordinator.name
-            if coevaluation.coordinator and coevaluation.coordinator.name else u"Por asignar")
-        schoolLabel = u"{}{}".format(
-            coevaluation.schoolName or "",
-            u" ({})".format(coevaluation.schoolCode) if coevaluation.schoolCode else u"")
-        sectionsLabel = coevaluation.sections or u"Sin sección asignada"
-        schoolYearLabel = coevaluation.schoolYearName or u""
-        subject = u"Coevaluación Docente AmbLeMa HQS - {}".format(coevaluation.schoolName or "")
-        body = u"""<!DOCTYPE html>
+            if coevaluation.coordinator and coevaluation.coordinator.name else "Por asignar")
+        schoolLabel = f'{coevaluation.schoolName or ""}{(f" ({coevaluation.schoolCode})" if coevaluation.schoolCode else "")}'
+        sectionsLabel = coevaluation.sections or "Sin sección asignada"
+        schoolYearLabel = coevaluation.schoolYearName or ""
+        subject = f'Coevaluación Docente AmbLeMa HQS - {coevaluation.schoolName or ""}'
+        body = f"""<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
@@ -384,7 +380,7 @@ class TeacherCoevaluationService():
                 Coevaluación Docente AmbLeMa HQS
               </h1>
               <p style="margin: 8px 0 0 0; font-size: 13px; color: #e2f2f5;">
-                Año escolar <strong>{schoolYear}</strong>
+                Año escolar <strong>{schoolYearLabel}</strong>
               </p>
             </td>
           </tr>
@@ -393,12 +389,12 @@ class TeacherCoevaluationService():
           <tr>
             <td style="padding: 30px 32px 24px 32px;">
               <p style="margin: 0 0 14px 0; font-size: 16px; line-height: 1.5; color: #00353a;">
-                Estimado/a <strong>{teacher}</strong>,
+                Estimado/a <strong>{teacherName}</strong>,
               </p>
               <p style="margin: 0 0 22px 0; font-size: 14px; line-height: 1.65; color: #364f54;">
                 Lo/la invitamos a completar su parte de la <strong>Coevaluación Docente AmbLeMa HQS</strong>.
-                Este instrumento consta de <strong>{nItems} prácticas pedagógicas</strong> valoradas en una escala de
-                <strong>{minScore} a {maxScore}</strong>; su coordinador/a AmbLeMa realizará la misma valoración para luego
+                Este instrumento consta de <strong>{N_ITEMS} prácticas pedagógicas</strong> valoradas en una escala de
+                <strong>{MIN_SCORE} a {MAX_SCORE}</strong>; su coordinador/a AmbLeMa realizará la misma valoración para luego
                 conversar juntos sobre los resultados.
               </p>
 
@@ -412,7 +408,7 @@ class TeacherCoevaluationService():
                           Escuela
                         </td>
                         <td style="padding: 4px 0; font-size: 14px; font-weight: 600; color: #00353a; vertical-align: top;">
-                          {school}
+                          {schoolLabel}
                         </td>
                       </tr>
                       <tr>
@@ -420,7 +416,7 @@ class TeacherCoevaluationService():
                           Grado / Sección
                         </td>
                         <td style="padding: 4px 0; font-size: 14px; color: #1c3135; vertical-align: top;">
-                          {sections}
+                          {sectionsLabel}
                         </td>
                       </tr>
                       <tr>
@@ -428,7 +424,7 @@ class TeacherCoevaluationService():
                           Año escolar
                         </td>
                         <td style="padding: 4px 0; font-size: 14px; color: #1c3135; vertical-align: top;">
-                          {schoolYear}
+                          {schoolYearLabel}
                         </td>
                       </tr>
                       <tr>
@@ -436,7 +432,7 @@ class TeacherCoevaluationService():
                           Coordinador/a
                         </td>
                         <td style="padding: 4px 0; font-size: 14px; color: #1c3135; vertical-align: top;">
-                          {coordinator}
+                          {coordinatorName}
                         </td>
                       </tr>
                     </table>
@@ -493,15 +489,11 @@ class TeacherCoevaluationService():
     </tr>
   </table>
 </body>
-</html>""".format(teacher=teacherName, schoolYear=schoolYearLabel,
-                  school=schoolLabel, sections=sectionsLabel,
-                  coordinator=coordinatorName, link=link,
-                  nItems=N_ITEMS, minScore=MIN_SCORE, maxScore=MAX_SCORE)
+</html>"""
         plainTextBody = (
-            u"Hola {}, complete su parte de la coevaluación docente AmbLeMa HQS ({}, {}). "
-            u"Grado / Sección: {}. Coordinador/a: {}. "
-            u"Enlace personal y de un solo uso: {}").format(
-                teacherName, schoolLabel, schoolYearLabel, sectionsLabel, coordinatorName, link)
+            f"Hola {teacherName}, complete su parte de la coevaluación docente AmbLeMa HQS ({schoolLabel}, {schoolYearLabel}). "
+            f"Grado / Sección: {sectionsLabel}. Coordinador/a: {coordinatorName}. "
+            f"Enlace personal y de un solo uso: {link}")
         try:
             return send_email(body, plainTextBody, subject, email)
         except Exception as e:
@@ -551,7 +543,7 @@ class TeacherCoevaluationService():
 
         coevaluation.reload()
         coevaluation.save()  # clean() recalcula promedios y nivel
-        return {"message": u"Coevaluación enviada correctamente.",
+        return {"message": "Coevaluación enviada correctamente.",
                 "teacherScores": scores_to_items(coevaluation.teacherScores)}, 200
 
     # --------------------------------------------------------- Reporte (admin)

@@ -205,7 +205,7 @@ def _reset_document_collections(base_cls=Document):
         _reset_document_collections(sub)
 
 
-class MongoExtension(object):
+class MongoExtension:
     """Ligero reemplazo de flask-mongoengine compatible con Python 3.12 y Flask 2+."""
 
     def __init__(self):

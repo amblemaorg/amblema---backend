@@ -48,7 +48,7 @@ class UserService(GenericServices):
                 for field in isDuplicated:
                     raise ValidationError(
                         {field["field"]: [{"status": "5",
-                                           "msg": "Duplicated record found: {}".format(field["value"])}]}
+                                           "msg": f'Duplicated record found: {field["value"]}'}]}
                     )
             try:
                 record.setHashPassword()
@@ -102,7 +102,7 @@ class UserService(GenericServices):
                     for field in isDuplicated:
                         raise ValidationError(
                             {field["field"]: [{"status": "5",
-                                               "msg": "Duplicated record found: {}".format(field["value"])}]}
+                                               "msg": f'Duplicated record found: {field["value"]}'}]}
                         )
                 if has_changed_name:
                     if self.Model.__name__ in ['CoordinatorUser', 'SponsorUser']:

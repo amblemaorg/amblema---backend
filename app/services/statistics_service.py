@@ -125,7 +125,7 @@ class StatisticsService():
                             data['environmentIndex'].append({
                                 'createdAt': period.createdAt,
                                 'label': period.name,
-                                'serie': 'Lapso {}'.format(lapse),
+                                'serie': f'Lapso {lapse}',
                                 'value': avg_index,
                                 'indicators': indicators,
                                 'evaluationsCount': len(lapse_evals)
@@ -134,8 +134,7 @@ class StatisticsService():
             for diag in ['wordsPerMinIndex', 'multiplicationsPerMinIndex', 'operationsPerMinIndex']:
                 hasInfo = False
                 for lapse in [1, 2, 3]:
-                    if period.diagnostics['lapse{}'.format(
-                                lapse)][diag]:
+                    if period.diagnostics[f'lapse{lapse}'][diag]:
                         hasInfo = True
                 if hasInfo:
                     for lapse in [1, 2, 3]:
@@ -143,9 +142,8 @@ class StatisticsService():
                             {
                                 'createdAt': period.createdAt,
                                 'label': period.name,
-                                'serie': 'Lapso {}'.format(lapse),
-                                'value': period.diagnostics['lapse{}'.format(
-                                    lapse)][diag]
+                                'serie': f'Lapso {lapse}',
+                                'value': period.diagnostics[f'lapse{lapse}'][diag]
                             }
                         )
             
@@ -155,11 +153,11 @@ class StatisticsService():
                 diagKey = 'mathOlympics' if olympicsType == 'math' else 'readingOlympics'
                 prefix = 'math' if olympicsType == 'math' else 'reading'
                 
-                enrolled = getattr(summary, '{}EnrolledCount'.format(prefix))
+                enrolled = getattr(summary, f'{prefix}EnrolledCount')
                 if enrolled > 0:
-                    gold = getattr(summary, '{}MedalsGold'.format(prefix)) + getattr(summary, '{}MedalsGoldNational'.format(prefix))
-                    silver = getattr(summary, '{}MedalsSilver'.format(prefix)) + getattr(summary, '{}MedalsSilverNational'.format(prefix))
-                    bronze = getattr(summary, '{}MedalsBronze'.format(prefix)) + getattr(summary, '{}MedalsBronzeNational'.format(prefix))
+                    gold = getattr(summary, f'{prefix}MedalsGold') + getattr(summary, f'{prefix}MedalsGoldNational')
+                    silver = getattr(summary, f'{prefix}MedalsSilver') + getattr(summary, f'{prefix}MedalsSilverNational')
+                    bronze = getattr(summary, f'{prefix}MedalsBronze') + getattr(summary, f'{prefix}MedalsBronzeNational')
                     
                     medals_sum = gold + silver + bronze
                     if medals_sum > 0:

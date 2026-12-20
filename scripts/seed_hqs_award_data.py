@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Genera datos de PRUEBA para revisar el reporte "Premios Escuela HQS":
 resultados de diagnóstico (PPM, M2M, 60LM) y evaluaciones del IAA, coherentes con las
@@ -40,8 +39,6 @@ Opciones:
   --set-missing-goals           si las metas del año están sin configurar (vacías o <= 1),
                                 las completa con valores típicos antes de generar
 """
-from __future__ import print_function
-from __future__ import division
 
 import argparse
 import cProfile
@@ -114,7 +111,7 @@ LAPSE_AGE_DAYS = {1: 100, 2: 55, 3: 10}
 # Las metas del año existen solo de 1.º a 6.º grado: preescolar ("0") no tiene meta.
 GOAL_GRADES = ("1", "2", "3", "4", "5", "6")
 EVALUATORS_PER_LAPSE = 2
-EVALUATOR_NAME_PREFIX = u"Evaluador Prueba"
+EVALUATOR_NAME_PREFIX = "Evaluador Prueba"
 
 
 def say(*parts):
@@ -125,7 +122,7 @@ def say(*parts):
 
 def normalize(name):
     """'2026 - 2027' == '2026-2027' == '2026 – 2027'."""
-    return re.sub(u"[\\s\\-–—]+", u"", name or u"")
+    return re.sub("[\\s\\-–—]+", "", name or "")
 
 
 def find_school_year(name):
@@ -252,14 +249,14 @@ def ensure_goals(schoolYear, fill):
     problems = []
     goals = schoolYear.pecaSetting.goalSetting
     for grade in range(1, 7):
-        setting = goals["grade{}".format(grade)]
+        setting = goals[f"grade{grade}"]
         for key, defaults in DEFAULT_GOALS.items():
             current = setting[key] if setting is not None else None
             if current is None or current <= 1:
                 if fill and setting is not None:
                     setting[key] = defaults[grade - 1]
                 else:
-                    problems.append("grado {} · {}".format(grade, key))
+                    problems.append(f"grado {grade} · {key}")
     return (not problems), problems
 
 
@@ -295,7 +292,7 @@ def write_student_diagnostics(peca, schoolYear, plan, timings):
         students = active_students(section)
         if not students:
             continue
-        setting = goals["grade{}".format(section.grade)]
+        setting = goals[f"grade{section.grade}"]
         values = {}
         for indexKey, field, _ in DIAGNOSTICS:
             targets = lapse_targets(plan["components"][indexKey])
@@ -304,24 +301,23 @@ def write_student_diagnostics(peca, schoolYear, plan, timings):
                 values[(field, lapse)] = student_values(goal, targets[lapse], len(students))
         for position, (studentPos, student) in enumerate(students):
             for lapse in (1, 2, 3):
-                diagnostic = student["lapse{}".format(lapse)]
+                diagnostic = student[f"lapse{lapse}"]
                 if diagnostic is None:
                     diagnostic = Diagnostic()
-                    student["lapse{}".format(lapse)] = diagnostic
+                    student[f"lapse{lapse}"] = diagnostic
                 date = now - timedelta(days=LAPSE_AGE_DAYS[lapse] + random.randint(-5, 5))
                 for _, field, dateField in DIAGNOSTICS:
                     diagnostic[field] = values[(field, lapse)][position]
                     diagnostic[dateField] = date
                 diagnostic.calculateIndex(setting)
-                updates["school.sections.{0}.students.{1}.lapse{2}".format(
-                    sectionPos, studentPos, lapse)] = diagnostic
+                updates[f"school.sections.{sectionPos}.students.{studentPos}.lapse{lapse}"] = diagnostic
             written += 1
     timings["calculo"] += time.time() - t
 
     t = time.time()
     for sectionPos, section in sections:
         section.refreshDiagnosticsSummary()
-        updates["school.sections.{0}.diagnostics".format(sectionPos)] = section.diagnostics
+        updates[f"school.sections.{sectionPos}.diagnostics"] = section.diagnostics
     peca.school.refreshDiagnosticsSummary()
     updates["school.diagnostics"] = peca.school.diagnostics
     timings["resumenes"] += time.time() - t
@@ -360,15 +356,15 @@ def write_iaa(peca, iaaPercent, stats):
             token = uuid.uuid4().hex
             EnvironmentalDiagnosticEvaluator(
                 pecaId=pecaId, lapse=str(lapse),
-                name=u"{} {}".format(EVALUATOR_NAME_PREFIX, number),
-                email="evaluador{}.{}@example.com".format(number, pecaId[-6:]),
+                name=f"{EVALUATOR_NAME_PREFIX} {number}",
+                email=f"evaluador{number}.{pecaId[-6:]}@example.com",
                 phone="04140000000", token=token).save()
             results = {}
             for (key, subs), value in zip(IAA_INDICATORS, indicator_values(rawTarget + delta)):
                 results[key] = {"subcriteria": dict((sub, {"value": value}) for sub in subs)}
             body, status = service.submit_evaluation(token, {"results": results})
             if status != 200:
-                raise RuntimeError("submit_evaluation falló: {} {}".format(status, body))
+                raise RuntimeError(f"submit_evaluation falló: {status} {body}")
             stats["iaaEvaluators"] += 1
 
 
@@ -392,23 +388,23 @@ def main():
     app = create_app(os.getenv('INSTANCE'))
     with app.app_context():
         dbName = get_db().name
-        say("Base de datos: {0}".format(dbName))
+        say(f"Base de datos: {dbName}")
         if args.apply and args.confirm_db != dbName:
-            say("ABORTADO: --confirm-db debe ser '{0}' para escribir.".format(dbName))
+            say(f"ABORTADO: --confirm-db debe ser '{dbName}' para escribir.")
             return 1
-        say("Modo: {0}".format("ESCRITURA" if args.apply else "SIMULACION (use --apply para escribir)"))
+        say(f'Modo: {("ESCRITURA" if args.apply else "SIMULACION (use --apply para escribir)")}')
 
         schoolYear = find_school_year(args.school_year)
         if not schoolYear:
-            say("No se encontró el año escolar '{0}'.".format(args.school_year))
+            say(f"No se encontró el año escolar '{args.school_year}'.")
             return 1
-        say("Año escolar: {0} ({1})".format(schoolYear.name, schoolYear.id))
+        say(f"Año escolar: {schoolYear.name} ({schoolYear.id})")
 
         ok, problems = ensure_goals(schoolYear, args.set_missing_goals)
         if not ok:
             say("ABORTADO: metas del año escolar sin configurar (vacías o <= 1):")
             for problem in problems:
-                say("  - {0}".format(problem))
+                say(f"  - {problem}")
             say("Configúrelas en el año escolar o use --set-missing-goals.")
             return 1
         if args.set_missing_goals and args.apply:
@@ -418,7 +414,7 @@ def main():
         loadStart = time.time()
         pecas = [p for p in PecaProject.objects(schoolYear=schoolYear.id, isDeleted=False)
                  if p.project and p.project.school and p.school]
-        say("Cargados {0} PECA en {1:.1f}s".format(len(pecas), time.time() - loadStart))
+        say(f"Cargados {len(pecas)} PECA en {time.time() - loadStart:.1f}s")
         withStudents, noStudents = [], []
         for peca in pecas:
             count = sum(len(active_students(s)) for _, s in eligible_sections(peca))
@@ -428,7 +424,7 @@ def main():
             needle = args.only.lower()
             withStudents = [(p, c) for p, c in withStudents
                             if needle in (p.project.school.name or "").lower()]
-            say("--only '{0}': {1} escuela(s)".format(args.only, len(withStudents)))
+            say(f"--only '{args.only}': {len(withStudents)} escuela(s)")
 
         teacherIndexes = {}
         for peca, _ in withStudents:
@@ -439,21 +435,16 @@ def main():
         plan = plan_schools(teacherIndexes)
 
         say("-" * 60)
-        say("PECA del año: {0} | con estudiantes activos (1.º a 6.º): {1} | sin ellos (omitidos): {2}".format(
-            len(pecas), len(withStudents), len(noStudents)))
+        say(f"PECA del año: {len(pecas)} | con estudiantes activos (1.º a 6.º): {len(withStudents)} | sin ellos (omitidos): {len(noStudents)}")
         for peca, _ in noStudents:
-            say("  omitida (sin estudiantes de 1.º a 6.º): {0}".format(peca.project.school.name))
+            say(f"  omitida (sin estudiantes de 1.º a 6.º): {peca.project.school.name}")
         planned = Counter(plan[str(p.id)]["tier"] or "incomplete" for p, _ in withStudents)
-        say("Plan: " + ", ".join("{0}={1}".format(k, planned.get(k, 0))
+        say("Plan: " + ", ".join(f"{k}={planned.get(k, 0)}"
                                    for k in TIER_ORDER + ["incomplete"]))
-        say("{0:<38} {1:>5} {2:>9} {3:>9} {4:>9}".format(
-            "Escuela", "Estud", "Docentes", "Integral", "Premio"))
+        say(f'{"Escuela":<38} {"Estud":>5} {"Docentes":>9} {"Integral":>9} {"Premio":>9}')
         for peca, count in sorted(withStudents, key=lambda x: x[0].project.school.name or ""):
             item = plan[str(peca.id)]
-            say("{0:<38} {1:>5} {2:>9} {3:>9.1f} {4:>9}".format(
-                (peca.project.school.name or "")[:38], count,
-                "—" if item["teacherIndex"] is None else "{0:.1f}".format(item["teacherIndex"]),
-                item["integral"], item["tier"] or "incompleto"))
+            say(f"{(peca.project.school.name or "")[:38]:<38} {count:>5} {("—" if item["teacherIndex"] is None else f'{item["teacherIndex"]:.1f}'):>9} {item["integral"]:>9.1f} {item["tier"] or "incompleto":>9}")
 
         if not args.apply:
             say("Simulación: no se escribió nada.")
@@ -462,7 +453,7 @@ def main():
         stats = Counter()
         started = time.time()
         total = len(withStudents)
-        say("Escribiendo {0} escuelas (una línea por escuela al terminar)...".format(total))
+        say(f"Escribiendo {total} escuelas (una línea por escuela al terminar)...")
         profiler = cProfile.Profile() if args.profile else None
         for position, (peca, count) in enumerate(withStudents, 1):
             item = plan[str(peca.id)]
@@ -477,11 +468,10 @@ def main():
             write_iaa(peca, item["components"]["iaa"], stats)
             t2 = time.time()
             stats["pecas"] += 1
-            say("[{0}/{1}] {2} · {3} estudiantes · {4:.1f}s (cálculo {5:.1f} · resúmenes {6:.1f} · "
-                "guardar PECA {7:.1f} · guardar escuela {8:.1f}) · IAA {9:.1f}s · acumulado {10:.0f}s".format(
-                    position, total, (peca.project.school.name or "")[:34], count, t1 - t0,
-                    timings["calculo"], timings["resumenes"], timings["guardar_peca"],
-                    timings["guardar_escuela"], t2 - t1, t2 - started))
+            say(f"[{position}/{total}] {(peca.project.school.name or '')[:34]} · {count} estudiantes · {t1 - t0:.1f}s "
+                f"(cálculo {timings['calculo']:.1f} · resúmenes {timings['resumenes']:.1f} · "
+                f"guardar PECA {timings['guardar_peca']:.1f} · guardar escuela {timings['guardar_escuela']:.1f}) · "
+                f"IAA {t2 - t1:.1f}s · acumulado {t2 - started:.0f}s")
             if profiler and position == 1:
                 out = io.StringIO()
                 pstats.Stats(profiler, stream=out).sort_stats("cumulative").print_stats(25)
@@ -492,15 +482,14 @@ def main():
         schoolYear.save()
 
         say("-" * 60)
-        say("PECA actualizados:            {0}".format(stats["pecas"]))
-        say("Estudiantes con diagnósticos: {0}".format(stats["students"]))
-        say("Evaluadores IAA creados:      {0}".format(stats["iaaEvaluators"]))
-        say("Evaluadores IAA previos: {0} borrados (de este script) y {1} marcados como borrados".format(
-            stats["iaaDeleted"], stats["iaaSoftDeleted"]))
+        say(f'PECA actualizados:            {stats["pecas"]}')
+        say(f'Estudiantes con diagnósticos: {stats["students"]}')
+        say(f'Evaluadores IAA creados:      {stats["iaaEvaluators"]}')
+        say(f'Evaluadores IAA previos: {stats["iaaDeleted"]} borrados (de este script) y {stats["iaaSoftDeleted"]} marcados como borrados')
 
         report, _status = HqsAwardService().report(str(schoolYear.id))
         say("-" * 60)
-        say("Reporte de premios (conteos): {0}".format(report["counts"]))
+        say(f'Reporte de premios (conteos): {report["counts"]}')
         mismatches = 0
         for row in report["schools"]:
             item = plan.get(row["pecaId"])
@@ -511,9 +500,8 @@ def main():
                 "none" if row["status"] == "none" else None)
             if expected != actual:
                 mismatches += 1
-                say("  DIFIERE {0}: planificado={1} reporte={2} (final={3})".format(
-                    row["name"], expected or "incompleto", row["awardLabel"], row["finalIndex"]))
-        say("Escuelas que no coinciden con lo planificado: {0}".format(mismatches))
+                say(f'  DIFIERE {row["name"]}: planificado={expected or "incompleto"} reporte={row["awardLabel"]} (final={row["finalIndex"]})')
+        say(f"Escuelas que no coinciden con lo planificado: {mismatches}")
     return 0
 
 

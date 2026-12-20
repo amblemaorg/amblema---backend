@@ -213,7 +213,7 @@ class RequestProjectConfirmationTest(unittest.TestCase):
         self.assertEqual('1', result['records'][0]['status'])
 
         res = self.client().put(
-            '/requestsprojectapproval/{}'.format(projectApproval.id),
+            f'/requestsprojectapproval/{projectApproval.id}',
             data=json.dumps({"status": "2"}),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)

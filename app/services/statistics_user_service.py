@@ -138,9 +138,8 @@ class StatisticsUserService():
                 for peca in pecas:
                     schoolsIds[peca.project.school.id] = str(peca.id)
                     for i in range(1, 4):
-                        if peca['lapse{}'.format(i)].annualPreparation:
-                            annualPreparation = peca['lapse{}'.format(
-                                i)].annualPreparation
+                        if peca[f'lapse{i}'].annualPreparation:
+                            annualPreparation = peca[f'lapse{i}'].annualPreparation
                             for teacher in annualPreparation.teachers:
                                 annualPreparationTeachers[teacher.id] = teacher.annualPreparationStatus
                 # select_related: the teachers' state, municipality, specialty and

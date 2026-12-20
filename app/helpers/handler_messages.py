@@ -43,4 +43,4 @@ class HandlerMessages():
         return self.entities_labels[entity]
 
     def getDeleteEntityMsg(self, entity):
-        return 'Error al eliminar. El registro está relacionado con {}'.format(self.getEntityLabel(entity))
+        return f'Error al eliminar. El registro está relacionado con {self.getEntityLabel(entity)}'

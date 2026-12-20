@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/coordinator_evaluation_service.py
 """
 Valoración / Opinión del Coordinador AmbLeMa HQS.
@@ -8,7 +7,6 @@ Valoración / Opinión del Coordinador AmbLeMa HQS.
 - El puntaje total (0-100) aporta el 20 % del Puntaje Global HQS.
 """
 
-from __future__ import division
 
 from datetime import datetime
 
@@ -86,7 +84,7 @@ class CoordinatorEvaluationService():
         if caller is None and current_app.config.get("TESTING"):
             return None
         if not self._is_project_coordinator(caller, peca):
-            return _error(u"Solo el coordinador asignado puede registrar esta valoración.", 403)
+            return _error("Solo el coordinador asignado puede registrar esta valoración.", 403)
         return None
 
     def _validate_answers(self, jsonData):
@@ -170,7 +168,7 @@ class CoordinatorEvaluationService():
 
         existing = CoordinatorEvaluation.objects(pecaId=str(peca.id)).first()
         if existing:
-            return _error(u"La valoración general de la escuela ya fue registrada.", 409)
+            return _error("La valoración general de la escuela ya fue registrada.", 409)
 
         projectSchool = peca.project.school if peca.project else None
         projectCoordinator = peca.project.coordinator if peca.project else None
@@ -191,7 +189,7 @@ class CoordinatorEvaluationService():
         try:
             evaluation.save()
         except NotUniqueError:
-            return _error(u"La valoración general de la escuela ya fue registrada.", 409)
+            return _error("La valoración general de la escuela ya fue registrada.", 409)
 
         return self._detail(peca, evaluation, caller=caller), 200
 

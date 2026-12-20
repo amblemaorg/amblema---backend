@@ -1,5 +1,5 @@
 
-class QueryFilter(object) :
+class QueryFilter :
     def __init__(self, operators) :
         self.__operators = operators
 
@@ -25,7 +25,7 @@ class MongoQueryFilter(QueryFilter) :
     def assignOperatorToFilters(self, filters, operator) :
         if self.is_not_defined_operator(operator) :
             # Antes se creaba la excepcion sin lanzarla y el operador invalido pasaba
-            raise ValueError('InvalidQueryOperatorError: {}'.format(operator))
+            raise ValueError(f'InvalidQueryOperatorError: {operator}')
 
         newFilters = []
         for f in filters :

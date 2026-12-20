@@ -35,9 +35,7 @@ class StepsApprovalService(GenericServices):
             documentFiles = getFileFields(self.Model)
             if files and documentFiles:
                 validFiles = validate_files(files, documentFiles)
-                folder = "projects/{}/stepsapproval/{}".format(
-                    jsonData['project'], jsonData['stepId']
-                )
+                folder = f"projects/{jsonData['project']}/stepsapproval/{jsonData['stepId']}"
                 uploadedfiles = upload_files(validFiles, folder)
                 jsonData.update(uploadedfiles)
             data = schema.load(jsonData)

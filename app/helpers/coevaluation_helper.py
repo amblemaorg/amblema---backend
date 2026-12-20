@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/helpers/coevaluation_helper.py
 """
 Instrumento de Co-evaluación Docente AmbLeMa HQS (versión 1).
@@ -7,7 +6,6 @@ Fuente única del catálogo de ítems, la escala y el cálculo de resultados:
 el front y el backoffice lo reciben desde la API, no lo duplican.
 """
 
-from __future__ import division
 
 import hashlib
 import binascii
@@ -19,72 +17,72 @@ MIN_SCORE = 0
 MAX_SCORE = 7
 
 DIMENSIONS = [
-    {"code": "A", "name": u"Aplicación de las estrategias ordinarias de AmbLeMa"},
-    {"code": "B", "name": u"Herramientas Pedagógicas"},
-    {"code": "C", "name": u"Organización, Participación y Eventos Especiales"},
+    {"code": "A", "name": "Aplicación de las estrategias ordinarias de AmbLeMa"},
+    {"code": "B", "name": "Herramientas Pedagógicas"},
+    {"code": "C", "name": "Organización, Participación y Eventos Especiales"},
 ]
 
 ITEMS = [
-    {"number": 1, "dimension": "A", "title": u"Hora TAL",
-     "question": u"¿Aplica y mantiene la estrategia de la Hora TAL todos los días en el aula y en sintonía con el resto de la escuela?"},
-    {"number": 2, "dimension": "A", "title": u"Momento X",
-     "question": u"¿Planifica y desarrolla, a diario, el Momento X con sus estudiantes?"},
-    {"number": 3, "dimension": "A", "title": u"Ingenio Matemático",
-     "question": u"¿Promueve y ejercita el momento de Ingenio Matemático cada día?"},
-    {"number": 4, "dimension": "A", "title": u"Actividades de formación docente",
-     "question": u"¿Participa activamente en alguna o algunas de las propuestas formativas a lo largo del año (Programa Papagayo, Khan Academy, JUMP Math u otras)?"},
-    {"number": 5, "dimension": "A", "title": u"Módulo ambiental",
-     "question": u"¿Propone y participa en estrategias o actividades que mejoren los indicadores del IAA (Índice Ambiental AmbLeMa) de la escuela: limpieza de la escuela, separación de desechos, cuidado de la biodiversidad, buen uso del agua e impacto en la comunidad?"},
-    {"number": 6, "dimension": "A", "title": u"ProAmb (Proyecto Ambiental AmbLeMa)",
-     "question": u"¿Planifica y desarrolla, con sus estudiantes, los diferentes ecotemas del ProAmb del año escolar (Bosque de Chocolate, Venezuela Megadiversa o Feria Científica)?"},
-    {"number": 7, "dimension": "B", "title": u"Uso del Vademécum",
-     "question": u"¿Consulta y utiliza el Vademécum AmbLeMa como guía de sus actividades?"},
-    {"number": 8, "dimension": "B", "title": u"Conocer y comunicar diagnósticos",
-     "question": u"¿Conoce, analiza y tiene presente los resultados de los diagnósticos de sus estudiantes?"},
-    {"number": 9, "dimension": "B", "title": u"Mejora en diagnósticos",
-     "question": u"¿Conoce las metas propuestas para su grado y busca estrategias para que sus estudiantes mejoren en los resultados?"},
-    {"number": 10, "dimension": "B", "title": u"AAA (Aula Activa AmbLeMa)",
-     "question": u"¿Planifica y prepara con anticipación la participación de sus estudiantes en la AAA?"},
-    {"number": 11, "dimension": "C", "title": u"Asistencia",
-     "question": u"¿Mantiene una asistencia constante y puntual a las actividades escolares y de AmbLeMa?"},
-    {"number": 12, "dimension": "C", "title": u"Amblemonedas",
-     "question": u"¿Implementa el sistema de Amblemonedas como incentivo pedagógico en el grupo?"},
-    {"number": 13, "dimension": "C", "title": u"Bodega AmbLeMa",
-     "question": u"¿Participa y aporta ideas para el buen desarrollo de las Bodegas AmbLeMa?"},
-    {"number": 14, "dimension": "C", "title": u"Actividad especial 2do lapso",
-     "question": u"¿Apoya y colabora activamente en la organización de la actividad especial del 2do lapso?"},
-    {"number": 15, "dimension": "C", "title": u"Feria AmbLeMa",
-     "question": u"¿Planifica con su grupo la participación en la Feria AmbLeMa?"},
+    {"number": 1, "dimension": "A", "title": "Hora TAL",
+     "question": "¿Aplica y mantiene la estrategia de la Hora TAL todos los días en el aula y en sintonía con el resto de la escuela?"},
+    {"number": 2, "dimension": "A", "title": "Momento X",
+     "question": "¿Planifica y desarrolla, a diario, el Momento X con sus estudiantes?"},
+    {"number": 3, "dimension": "A", "title": "Ingenio Matemático",
+     "question": "¿Promueve y ejercita el momento de Ingenio Matemático cada día?"},
+    {"number": 4, "dimension": "A", "title": "Actividades de formación docente",
+     "question": "¿Participa activamente en alguna o algunas de las propuestas formativas a lo largo del año (Programa Papagayo, Khan Academy, JUMP Math u otras)?"},
+    {"number": 5, "dimension": "A", "title": "Módulo ambiental",
+     "question": "¿Propone y participa en estrategias o actividades que mejoren los indicadores del IAA (Índice Ambiental AmbLeMa) de la escuela: limpieza de la escuela, separación de desechos, cuidado de la biodiversidad, buen uso del agua e impacto en la comunidad?"},
+    {"number": 6, "dimension": "A", "title": "ProAmb (Proyecto Ambiental AmbLeMa)",
+     "question": "¿Planifica y desarrolla, con sus estudiantes, los diferentes ecotemas del ProAmb del año escolar (Bosque de Chocolate, Venezuela Megadiversa o Feria Científica)?"},
+    {"number": 7, "dimension": "B", "title": "Uso del Vademécum",
+     "question": "¿Consulta y utiliza el Vademécum AmbLeMa como guía de sus actividades?"},
+    {"number": 8, "dimension": "B", "title": "Conocer y comunicar diagnósticos",
+     "question": "¿Conoce, analiza y tiene presente los resultados de los diagnósticos de sus estudiantes?"},
+    {"number": 9, "dimension": "B", "title": "Mejora en diagnósticos",
+     "question": "¿Conoce las metas propuestas para su grado y busca estrategias para que sus estudiantes mejoren en los resultados?"},
+    {"number": 10, "dimension": "B", "title": "AAA (Aula Activa AmbLeMa)",
+     "question": "¿Planifica y prepara con anticipación la participación de sus estudiantes en la AAA?"},
+    {"number": 11, "dimension": "C", "title": "Asistencia",
+     "question": "¿Mantiene una asistencia constante y puntual a las actividades escolares y de AmbLeMa?"},
+    {"number": 12, "dimension": "C", "title": "Amblemonedas",
+     "question": "¿Implementa el sistema de Amblemonedas como incentivo pedagógico en el grupo?"},
+    {"number": 13, "dimension": "C", "title": "Bodega AmbLeMa",
+     "question": "¿Participa y aporta ideas para el buen desarrollo de las Bodegas AmbLeMa?"},
+    {"number": 14, "dimension": "C", "title": "Actividad especial 2do lapso",
+     "question": "¿Apoya y colabora activamente en la organización de la actividad especial del 2do lapso?"},
+    {"number": 15, "dimension": "C", "title": "Feria AmbLeMa",
+     "question": "¿Planifica con su grupo la participación en la Feria AmbLeMa?"},
 ]
 
 N_ITEMS = len(ITEMS)
 MAX_TOTAL = N_ITEMS * MAX_SCORE  # 105
 
 SCALE = [
-    {"score": 0, "label": u"No iniciado / Sin evidencia",
-     "description": u"No se ejecuta la práctica ni existe evidencia de aplicación en el aula."},
-    {"score": 1, "label": u"Arranque Incipiente",
-     "description": u"Se realiza de forma muy esporádica o aislada; requiere orientación inicial constante."},
-    {"score": 2, "label": u"En Desarrollo Temprano",
-     "description": u"Se observa la intención y activación básica, pero con baja frecuencia."},
-    {"score": 3, "label": u"En Proceso de Consolidación",
-     "description": u"Se aplica con cierta regularidad, aunque requiere mayor constancia y seguimiento."},
-    {"score": 4, "label": u"Aceptable / Básico",
-     "description": u"Se cumple regularmente siguiendo los lineamientos fundamentales de la herramienta."},
-    {"score": 5, "label": u"Funcional / Sólido",
-     "description": u"Cumplimiento constante, estructurado y adecuado de lo esperado en el estándar."},
-    {"score": 6, "label": u"Desempeño Avanzado",
-     "description": u"Alto nivel de compromiso, integración fluida y resultados evidentes en el grupo."},
-    {"score": 7, "label": u"Excelente / Óptimo",
-     "description": u"Aplicación continua, sobresaliente, totalmente autónoma e innovadora."},
+    {"score": 0, "label": "No iniciado / Sin evidencia",
+     "description": "No se ejecuta la práctica ni existe evidencia de aplicación en el aula."},
+    {"score": 1, "label": "Arranque Incipiente",
+     "description": "Se realiza de forma muy esporádica o aislada; requiere orientación inicial constante."},
+    {"score": 2, "label": "En Desarrollo Temprano",
+     "description": "Se observa la intención y activación básica, pero con baja frecuencia."},
+    {"score": 3, "label": "En Proceso de Consolidación",
+     "description": "Se aplica con cierta regularidad, aunque requiere mayor constancia y seguimiento."},
+    {"score": 4, "label": "Aceptable / Básico",
+     "description": "Se cumple regularmente siguiendo los lineamientos fundamentales de la herramienta."},
+    {"score": 5, "label": "Funcional / Sólido",
+     "description": "Cumplimiento constante, estructurado y adecuado de lo esperado en el estándar."},
+    {"score": 6, "label": "Desempeño Avanzado",
+     "description": "Alto nivel de compromiso, integración fluida y resultados evidentes en el grupo."},
+    {"score": 7, "label": "Excelente / Óptimo",
+     "description": "Aplicación continua, sobresaliente, totalmente autónoma e innovadora."},
 ]
 
 # Ordenados de mayor a menor; minTotal en puntos sobre 105 (equivale a 80/60/40 %).
 LEVELS = [
-    {"code": "excellence", "label": u"Docente HQS con Excelencia", "minTotal": 84, "minPercentage": 80},
-    {"code": "commitment", "label": u"Docente HQS con Compromiso", "minTotal": 63, "minPercentage": 60},
-    {"code": "progress", "label": u"Docente HQS en Avance", "minTotal": 42, "minPercentage": 40},
-    {"code": "beginning", "label": u"Docente en Fase Inicial (Requiere acompañamiento prioritario)", "minTotal": 0, "minPercentage": 0},
+    {"code": "excellence", "label": "Docente HQS con Excelencia", "minTotal": 84, "minPercentage": 80},
+    {"code": "commitment", "label": "Docente HQS con Compromiso", "minTotal": 63, "minPercentage": 60},
+    {"code": "progress", "label": "Docente HQS en Avance", "minTotal": 42, "minPercentage": 40},
+    {"code": "beginning", "label": "Docente en Fase Inicial (Requiere acompañamiento prioritario)", "minTotal": 0, "minPercentage": 0},
 ]
 LEVEL_CODES = [level["code"] for level in LEVELS]
 
@@ -93,20 +91,20 @@ STATUS_PENDING_TEACHER = "pending_teacher"
 STATUS_PENDING_COORDINATOR = "pending_coordinator"
 STATUS_COMPLETED = "completed"
 STATUS_LABELS = {
-    STATUS_NOT_STARTED: u"Sin iniciar",
-    STATUS_PENDING_TEACHER: u"Pendiente docente",
-    STATUS_PENDING_COORDINATOR: u"Pendiente coordinador",
-    STATUS_COMPLETED: u"Completada",
+    STATUS_NOT_STARTED: "Sin iniciar",
+    STATUS_PENDING_TEACHER: "Pendiente docente",
+    STATUS_PENDING_COORDINATOR: "Pendiente coordinador",
+    STATUS_COMPLETED: "Completada",
 }
 
 GRADE_NAMES = {
-    "0": u"Preescolar",
-    "1": u"1er Grado",
-    "2": u"2do Grado",
-    "3": u"3er Grado",
-    "4": u"4to Grado",
-    "5": u"5to Grado",
-    "6": u"6to Grado",
+    "0": "Preescolar",
+    "1": "1er Grado",
+    "2": "2do Grado",
+    "3": "3er Grado",
+    "4": "4to Grado",
+    "5": "5to Grado",
+    "6": "6to Grado",
 }
 
 
@@ -208,17 +206,13 @@ def sections_label(sections, teacherId):
         teacher = field_value(section, "teacher")
         if teacher and str(field_value(teacher, "id")) == str(teacherId):
             grade = field_value(section, "grade")
-            labels.append(u"{} {}".format(
-                GRADE_NAMES.get(grade, grade or ""), field_value(section, "name") or "").strip())
-    return u", ".join(labels)
+            labels.append(f'{GRADE_NAMES.get(grade, grade or "")} {field_value(section, "name") or ""}'.strip())
+    return ", ".join(labels)
 
 
 def generate_token():
-    """Token aleatorio de 256 bits (hex). Compatible con Python 2.7 y 3."""
-    token = binascii.hexlify(os.urandom(32))
-    if not isinstance(token, str):
-        token = token.decode("ascii")
-    return token
+    """Token aleatorio de 256 bits (hex)."""
+    return binascii.hexlify(os.urandom(32)).decode("ascii")
 
 
 def hash_token(token):

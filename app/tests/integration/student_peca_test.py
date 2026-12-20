@@ -174,8 +174,7 @@ class SchoolPecaTest(unittest.TestCase):
             "cardId": "20922842"
         }
         res = self.client().post(
-            '/pecaprojects/students/{}/{}'.format(
-                self.pecaProject.id, self.pecaProject.school.sections[0].id),
+            f'/pecaprojects/students/{self.pecaProject.id}/{self.pecaProject.school.sections[0].id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -193,8 +192,7 @@ class SchoolPecaTest(unittest.TestCase):
             "cardId": "20922848"
         }
         res = self.client().post(
-            '/pecaprojects/students/{}/{}'.format(
-                self.pecaProject.id, self.pecaProject.school.sections[0].id),
+            f'/pecaprojects/students/{self.pecaProject.id}/{self.pecaProject.school.sections[0].id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -212,8 +210,7 @@ class SchoolPecaTest(unittest.TestCase):
             "cardId": "20922848"
         }
         res = self.client().post(
-            '/pecaprojects/students/{}/{}'.format(
-                self.pecaProject.id, self.pecaProject.school.sections[0].id),
+            f'/pecaprojects/students/{self.pecaProject.id}/{self.pecaProject.school.sections[0].id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 400)
@@ -227,8 +224,7 @@ class SchoolPecaTest(unittest.TestCase):
             "cardId": "20922842"
         }
         res = self.client().post(
-            '/pecaprojects/students/{}/{}'.format(
-                self.pecaProject.id, self.pecaProject.school.sections[0].id),
+            f'/pecaprojects/students/{self.pecaProject.id}/{self.pecaProject.school.sections[0].id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 400)
@@ -243,8 +239,7 @@ class SchoolPecaTest(unittest.TestCase):
             "gender": "1"
         }
         res = self.client().post(
-            '/pecaprojects/students/{}/{}'.format(
-                self.pecaProject.id, self.pecaProject.school.sections[0].id),
+            f'/pecaprojects/students/{self.pecaProject.id}/{self.pecaProject.school.sections[0].id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -261,10 +256,7 @@ class SchoolPecaTest(unittest.TestCase):
             "gender": "1"
         }
         res = self.client().put(
-            '/pecaprojects/students/{}/{}/{}'.format(
-                self.pecaProject.pk,
-                self.pecaProject.school.sections[0].id,
-                result['id']),
+            f"/pecaprojects/students/{self.pecaProject.pk}/{self.pecaProject.school.sections[0].id}/{result['id']}",
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -283,8 +275,7 @@ class SchoolPecaTest(unittest.TestCase):
             "gender": "1"
         }
         res = self.client().post(
-            '/pecaprojects/students/{}/{}'.format(
-                self.pecaProject.id, self.pecaProject.school.sections[0].id),
+            f'/pecaprojects/students/{self.pecaProject.id}/{self.pecaProject.school.sections[0].id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -295,18 +286,12 @@ class SchoolPecaTest(unittest.TestCase):
 
         # delete A
         res = self.client().delete(
-            '/pecaprojects/students/{}/{}/{}'.format(
-                self.pecaProject.pk,
-                self.pecaProject.school.sections[0].id,
-                result['id']))
+            f"/pecaprojects/students/{self.pecaProject.pk}/{self.pecaProject.school.sections[0].id}/{result['id']}")
         self.assertEqual(res.status_code, 200)
 
         # delete A again
         res = self.client().delete(
-            '/pecaprojects/students/{}/{}/{}'.format(
-                self.pecaProject.pk,
-                self.pecaProject.school.sections[0].id,
-                result['id']))
+            f"/pecaprojects/students/{self.pecaProject.pk}/{self.pecaProject.school.sections[0].id}/{result['id']}")
         self.assertEqual(res.status_code, 404)
 
         self.pecaProject = PecaProject.objects.get(id=self.pecaProject.id)

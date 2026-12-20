@@ -41,8 +41,7 @@ class PecaSpecialActivityService():
 
                 if lapse in ("1", "2", "3"):
 
-                    specialActivity = peca['lapse{}'.format(
-                        lapse)].specialActivity
+                    specialActivity = peca[f'lapse{lapse}'].specialActivity
                     if specialActivity.isInApproval:
                         return {
                             "status": "0",
@@ -69,9 +68,9 @@ class PecaSpecialActivityService():
                         )
                         if data['activityDate']:
                             peca.scheduleActivity(
-                                devName="speciallapseactivity__activitydate{}".format(lapse),
+                                devName=f"speciallapseactivity__activitydate{lapse}",
                                 activityId="specialLapseActivity",  # showed on next activities web
-                                subject="Actividad especial de lapso {}".format(lapse),
+                                subject=f"Actividad especial de lapso {lapse}",
                                 startTime=data['activityDate'],
                                 description="Fecha de la actividad"
                             )
@@ -91,31 +90,22 @@ class PecaSpecialActivityService():
     def get(self, pecaId, lapse):
 
         peca = PecaProject.objects(id=pecaId, isDeleted=False).only(
-            "lapse{}".format(lapse)).first()
+            f"lapse{lapse}").first()
 
         if peca:
             if lapse in ("1", "2", "3"):
-                if peca['lapse{}'.format(lapse)].specialActivity and not peca['lapse{}'.format(lapse)].specialActivity.isDeleted:
+                if peca[f'lapse{lapse}'].specialActivity and not peca[f'lapse{lapse}'].specialActivity.isDeleted:
                     specialActivity = SpecialActivityPeca()
 
-                    specialActivity.id = peca['lapse{}'.format(
-                        lapse)].specialActivity.id
-                    specialActivity.name = peca['lapse{}'.format(
-                        lapse)].specialActivity.name
-                    specialActivity.activityDate = peca['lapse{}'.format(
-                        lapse)].specialActivity.activityDate
-                    specialActivity.approvalStatus = peca['lapse{}'.format(
-                        lapse)].specialActivity.approvalStatus
-                    specialActivity.itemsActivities = peca['lapse{}'.format(
-                        lapse)].specialActivity.itemsActivities
-                    specialActivity.total = peca['lapse{}'.format(
-                        lapse)].specialActivity.total
-                    specialActivity.isDeleted = peca['lapse{}'.format(
-                        lapse)].specialActivity.isDeleted
-                    specialActivity.createdAt = peca['lapse{}'.format(
-                        lapse)].specialActivity.createdAt
-                    specialActivity.updatedAt = peca['lapse{}'.format(
-                        lapse)].specialActivity.updatedAt
+                    specialActivity.id = peca[f'lapse{lapse}'].specialActivity.id
+                    specialActivity.name = peca[f'lapse{lapse}'].specialActivity.name
+                    specialActivity.activityDate = peca[f'lapse{lapse}'].specialActivity.activityDate
+                    specialActivity.approvalStatus = peca[f'lapse{lapse}'].specialActivity.approvalStatus
+                    specialActivity.itemsActivities = peca[f'lapse{lapse}'].specialActivity.itemsActivities
+                    specialActivity.total = peca[f'lapse{lapse}'].specialActivity.total
+                    specialActivity.isDeleted = peca[f'lapse{lapse}'].specialActivity.isDeleted
+                    specialActivity.createdAt = peca[f'lapse{lapse}'].specialActivity.createdAt
+                    specialActivity.updatedAt = peca[f'lapse{lapse}'].specialActivity.updatedAt
 
                     schema = SpecialActivitySchema()
                     return schema.dump(specialActivity), 200
@@ -131,7 +121,7 @@ class PecaSpecialActivityService():
     def update(self, pecaId, lapse, jsonData):
 
         peca = PecaProject.objects(id=pecaId, isDeleted=False).only(
-            "lapse{}".format(lapse)).first()
+            f"lapse{lapse}").first()
 
         if peca:
             try:
@@ -140,8 +130,7 @@ class PecaSpecialActivityService():
                 hasChanged = False
 
                 if lapse in ("1", "2", "3"):
-                    specialActivity = peca['lapse{}'.format(
-                        lapse)].specialActivity
+                    specialActivity = peca[f'lapse{lapse}'].specialActivity
                     if specialActivity and not specialActivity.isDeleted:
                         for field in schema.dump(data).keys():
                             if field == "itemsActivities":
@@ -186,13 +175,12 @@ class PecaSpecialActivityService():
         """
 
         peca = PecaProject.objects(id=pecaId, isDeleted=False).only(
-            "lapse{}".format(lapse)).first()
+            f"lapse{lapse}").first()
 
         if peca:
             try:
-                if peca['lapse{}'.format(lapse)].specialActivity:
-                    peca['lapse{}'.format(
-                        lapse)].specialActivity.isDeleted = True
+                if peca[f'lapse{lapse}'].specialActivity:
+                    peca[f'lapse{lapse}'].specialActivity.isDeleted = True
                     peca.save()
                     return {"message": "Record deleted successfully"}, 200
                 else:

@@ -177,7 +177,7 @@ class SponsorContact(Document):
                     id=document.id, status=oldRequest.status).update(set__status='2')
                 if not updated:
                     current_app.logger.warning(
-                        "SponsorContact {0} already approved; skipping duplicate approval processing.".format(document.id))
+                        f"SponsorContact {document.id} already approved; skipping duplicate approval processing.")
                     return
                 try:
                     cls.approve(document)

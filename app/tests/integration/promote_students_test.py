@@ -96,7 +96,7 @@ class PromoteStudentsTest(unittest.TestCase):
             {"id": str(self.currentSection.id), "grade": "2", "name": "A"}])
 
     def test_list_sorted_by_last_name_ignoring_accents(self):
-        res = self.client().get('/promote/students/OD0001/{}'.format(self.previousSection.id))
+        res = self.client().get(f'/promote/students/OD0001/{self.previousSection.id}')
         self.assertEqual(res.status_code, 200)
         # Á se ordena como A y Ñ va después de N
         self.assertEqual([s['lastName'] for s in self.json(res)['students']],
@@ -121,7 +121,7 @@ class PromoteStudentsTest(unittest.TestCase):
         self.assertEqual(self.currentYear.nStudents, 2)
 
         # Ya inscritos en el año actual: no aparecen en la lista ni se duplican
-        res = self.client().get('/promote/students/OD0001/{}'.format(self.previousSection.id))
+        res = self.client().get(f'/promote/students/OD0001/{self.previousSection.id}')
         self.assertEqual([s['lastName'] for s in self.json(res)['students']], ["Nava"])
         self.promote([self.students[0].id])
         self.currentPeca.reload()

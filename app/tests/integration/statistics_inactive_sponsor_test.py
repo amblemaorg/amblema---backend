@@ -497,8 +497,7 @@ class StatisticsInactiveSponsorTest(unittest.TestCase):
 
         # get statistics inactive sponsor
         res = self.client().get(
-            '/statistics/inactivesponsorsgraphic/{}/{}'.format(
-                self.schoolYear1.pk, self.schoolYear2.pk)
+            f'/statistics/inactivesponsorsgraphic/{self.schoolYear1.pk}/{self.schoolYear2.pk}'
         )
         self.assertEqual(res.status_code, 200)
 

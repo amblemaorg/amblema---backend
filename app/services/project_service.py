@@ -35,9 +35,7 @@ class ProjectService():
             documentFiles = getFileFields(StepControl)
             if files and documentFiles:
                 validFiles = validate_files(files, documentFiles)
-                filesPath = "projects/{}/steps/{}".format(
-                    projectId, jsonData['id']
-                )
+                filesPath = f"projects/{projectId}/steps/{jsonData['id']}"
                 uploadedfiles = upload_files(validFiles, filesPath)
                 jsonData.update(uploadedfiles)
             data = schema.load(jsonData)

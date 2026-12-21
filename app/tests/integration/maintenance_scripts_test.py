@@ -44,10 +44,10 @@ class MaintenanceScriptsTest(unittest.TestCase):
     def enrolledProject(self, code="OD0001"):
         state, municipality = create_location()
         project = Project(
-            coordinator=create_coordinator(state, municipality, email="c{}@test.com".format(code),
-                                           cardId="c{}".format(code)),
-            sponsor=create_sponsor(state, municipality, email="s{}@test.com".format(code)),
-            school=create_school(state, municipality, email="e{}@test.com".format(code), code=code),
+            coordinator=create_coordinator(state, municipality, email=f"c{code}@test.com",
+                                           cardId=f"c{code}"),
+            sponsor=create_sponsor(state, municipality, email=f"s{code}@test.com"),
+            school=create_school(state, municipality, email=f"e{code}@test.com", code=code),
             phase="2")
         project.save()
         project.createPeca()
@@ -188,7 +188,7 @@ class MaintenanceScriptsTest(unittest.TestCase):
         ids = {"cleanlinessAndCareOfSpaces": "1", "wasteManagement": "2", "biodiversityConservation": "3",
                "waterUse": "4", "communityRelations": "5"}
         return {"results": {
-            key: {"subcriteria": {"{}.{}".format(ids[key], n): {"value": value, "observation": ""}
+            key: {"subcriteria": {f"{ids[key]}.{n}": {"value": value, "observation": ""}
                                   for n in range(1, count + 1)}}
             for key, count in counts.items()}}
 

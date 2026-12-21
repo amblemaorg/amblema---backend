@@ -21,8 +21,7 @@ class ReadingOlympicsService():
 
         if schoolYear:
             schema = ReadingOlympicsSchema()
-            readingOlympics = schoolYear.pecaSetting['lapse{}'.format(
-                lapse)].readingOlympics
+            readingOlympics = schoolYear.pecaSetting[f'lapse{lapse}'].readingOlympics
             return schema.dump(readingOlympics), 200
 
     def save(self, lapse, jsonData, files=None):
@@ -43,8 +42,7 @@ class ReadingOlympicsService():
 
                 if not schoolYear.pecaSetting:
                     schoolYear.initFirstPecaSetting()
-                readingOlympics = schoolYear.pecaSetting['lapse{}'.format(
-                    lapse)].readingOlympics
+                readingOlympics = schoolYear.pecaSetting[f'lapse{lapse}'].readingOlympics
                 for field in schema.dump(data).keys():
                     readingOlympics[field] = data[field]
                 try:
@@ -52,8 +50,7 @@ class ReadingOlympicsService():
                     if readingOlympics.status == "1":
                         bulk_operations = []
                         for peca in PecaProject.objects(schoolYear=schoolYear.id, isDeleted=False):
-                            olympicsPeca = peca['lapse{}'.format(
-                                lapse)].readingOlympics
+                            olympicsPeca = peca[f'lapse{lapse}'].readingOlympics
                             olympicsPeca.description = readingOlympics.description
                             olympicsPeca.file = readingOlympics.file
                             if readingOlympics.date and readingOlympics.date != olympicsPeca.date:

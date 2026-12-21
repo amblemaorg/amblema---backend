@@ -237,7 +237,7 @@ class PecaAnnualConventionTest(unittest.TestCase):
 
         # check annualPreparation on peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -261,7 +261,7 @@ class PecaAnnualConventionTest(unittest.TestCase):
         self.assertEqual(1, len(checklist))
 
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -282,7 +282,7 @@ class PecaAnnualConventionTest(unittest.TestCase):
         self.assertEqual(1, len(result['checklist']))
 
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -295,14 +295,14 @@ class PecaAnnualConventionTest(unittest.TestCase):
         requestData = result['lapse1']['annualConvention']
         requestData['checklist'][0]['checked'] = True
         res = self.client().post(
-            '/pecaprojects/annualconvention/{}'.format(self.pecaProject.id),
+            f'/pecaprojects/annualconvention/{self.pecaProject.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check annualPreparation on peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))

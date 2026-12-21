@@ -20,8 +20,7 @@ class InicialWorkshopService():
 
         if schoolYear:
             schema = InicialWorkshopSchema()
-            initialWorkshop = schoolYear.pecaSetting["lapse{}".format(
-                lapse)].initialWorkshop
+            initialWorkshop = schoolYear.pecaSetting[f"lapse{lapse}"].initialWorkshop
             return schema.dump(initialWorkshop), 200
 
     def save(self, lapse, jsonData, files=None):
@@ -42,16 +41,14 @@ class InicialWorkshopService():
                 data = schema.load(jsonData)
                 if not schoolYear.pecaSetting:
                     schoolYear.initFirstPecaSetting()
-                initialWorkshop = schoolYear.pecaSetting['lapse{}'.format(
-                    lapse)].initialWorkshop
+                initialWorkshop = schoolYear.pecaSetting[f'lapse{lapse}'].initialWorkshop
                 # El formulario de contenido del backoffice no envía status ni devName: se conservan
                 data.status = jsonData.get("status", initialWorkshop.status)
                 data.devName = jsonData.get("devName", initialWorkshop.devName)
                 for field in schema.dump(data).keys():
                     initialWorkshop[field] = data[field]
                 try:
-                    schoolYear.pecaSetting['lapse{}'.format(
-                        lapse)].initialWorkshop = initialWorkshop
+                    schoolYear.pecaSetting[f'lapse{lapse}'].initialWorkshop = initialWorkshop
                     schoolYear.save()
                     
                     if initialWorkshop.status == "1":
@@ -67,12 +64,9 @@ class InicialWorkshopService():
                             #initialWorkshopPeca.planningMeetingDescription = initialWorkshop.planningMeetingDescription
                             #initialWorkshopPeca.teachersMeetingFile = initialWorkshop.teachersMeetingFile
                             #initialWorkshopPeca.teachersMeetingDescription = initialWorkshop.teachersMeetingDescription
-                            peca['lapse{}'.format(
-                                lapse)].initialWorkshop = InitialWorkshopPeca()
-                            peca['lapse{}'.format(
-                                lapse)].initialWorkshop.order = data["order"]
-                            peca['lapse{}'.format(
-                                lapse)].initialWorkshop.status = data["status"]
+                            peca[f'lapse{lapse}'].initialWorkshop = InitialWorkshopPeca()
+                            peca[f'lapse{lapse}'].initialWorkshop.order = data["order"]
+                            peca[f'lapse{lapse}'].initialWorkshop.status = data["status"]
                             
                             bulk_operations.append(
                                 UpdateOne({'_id': peca.id}, {'$set': peca.to_mongo().to_dict()}))

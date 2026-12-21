@@ -325,14 +325,14 @@ class SchoolYearTest(unittest.TestCase):
 
         # enroll school
         res = self.client().put(
-            '/enrollment/{}'.format(project['id']),
+            f"/enrollment/{project['id']}",
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))
         # El servicio nombra el año escolar con el año en curso
         now = datetime.now()
         self.assertEqual(
-            '{} - {}'.format(now.year, now.year + 1), result['schoolYears'][0]['schoolYear']['name'])
+            f'{now.year} - {now.year + 1}', result['schoolYears'][0]['schoolYear']['name'])
 
         project = Project.objects(id=project['id']).first()
         self.assertEqual(1, len(project.schoolYears))
@@ -348,7 +348,7 @@ class SchoolYearTest(unittest.TestCase):
 
         # delete school
         res = self.client().put(
-            '/enrollment/{}?action=delete'.format(project['id']),
+            f"/enrollment/{project['id']}?action=delete",
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 

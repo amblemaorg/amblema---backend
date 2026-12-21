@@ -244,7 +244,7 @@ class ApprovalProcess(unittest.TestCase):
                     request.name, step.approvalHistory[0].data['name'])
 
         res = self.client().get(
-            '/projects/{}'.format(self.project.id))
+            f'/projects/{self.project.id}')
         result = json.loads(
             res.data.decode('utf8').replace("'", '"'))
         for step in result['stepsProgress']['steps']:

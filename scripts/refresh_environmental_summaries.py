@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Actualiza el IAA (environmentalSummary) del AmbLeMario con los resultados reales de los
 evaluadores del diagnostico de ambiente.
@@ -92,18 +91,18 @@ def load_environment():
     if os.path.exists(SUPERVISOR_CONF):
         try:
             loaded = set_missing(read_supervisor_environment(SUPERVISOR_CONF))
-            print("Variables de supervisor ({}): {} cargadas".format(SUPERVISOR_CONF, loaded))
+            print(f"Variables de supervisor ({SUPERVISOR_CONF}): {loaded} cargadas")
         except (IOError, OSError) as e:
-            print("No se pudo leer {} ({}). Ejecute con un usuario que pueda leerlo "
-                  "o exporte DB_URL antes de correr el script.".format(SUPERVISOR_CONF, e.strerror or e))
+            print(f"No se pudo leer {SUPERVISOR_CONF} ({e.strerror or e}). Ejecute con un usuario que pueda leerlo "
+                  "o exporte DB_URL antes de correr el script.")
 
     env_path = os.path.join(BACKEND_ROOT, '.env')
     if os.path.exists(env_path):
         loaded = set_missing(read_env_file(env_path))
-        print("Variables de {}: {} cargadas".format(env_path, loaded))
+        print(f"Variables de {env_path}: {loaded} cargadas")
 
     if not os.getenv('DB_URL'):
-        print("ERROR: DB_URL no esta definida (ni en el entorno, ni en {}, ni en .env).".format(SUPERVISOR_CONF))
+        print(f"ERROR: DB_URL no esta definida (ni en el entorno, ni en {SUPERVISOR_CONF}, ni en .env).")
         sys.exit(1)
 
 
@@ -118,7 +117,7 @@ def parse_args(argv):
     known = ('--dry-run', '--all-years')
     unknown = [arg for arg in argv if arg not in known]
     if unknown:
-        print("Argumentos no reconocidos: {}. Validos: {}".format(', '.join(unknown), ', '.join(known)))
+        print(f"Argumentos no reconocidos: {', '.join(unknown)}. Validos: {', '.join(known)}")
         sys.exit(1)
     return '--dry-run' in argv, '--all-years' in argv
 
@@ -142,12 +141,11 @@ def main(argv):
                 print("No hay ano escolar activo; use --all-years para procesar todos.")
                 return 1
             query['schoolYear'] = school_year
-            print("Ano escolar activo: {}".format(school_year.name))
+            print(f"Ano escolar activo: {school_year.name}")
 
         peca_ids = [str(peca_id) for peca_id in PecaProject.objects(**query).scalar('id')]
         total = len(peca_ids)
-        print("PECA con evaluaciones ambientales enviadas: {}{}".format(
-            total, " (dry-run, no se modifica nada)" if dry_run else ""))
+        print(f'PECA con evaluaciones ambientales enviadas: {total}{(" (dry-run, no se modifica nada)" if dry_run else "")}')
 
         updated = 0
         skipped = 0
@@ -157,23 +155,23 @@ def main(argv):
                 pecaId=peca_id, hasEvaluated=True, isDeleted=False).count()
 
             if dry_run:
-                print("[{}/{}] PECA {}: {} evaluador(es) con evaluacion".format(index, total, peca_id, evaluators))
+                print(f"[{index}/{total}] PECA {peca_id}: {evaluators} evaluador(es) con evaluacion")
                 continue
 
             try:
                 peca = PecaProject.objects(id=peca_id).first()
                 if peca and update_yearbook_data_in_approval(peca) is not False:
                     updated += 1
-                    print("[{}/{}] PECA {}: actualizado ({} evaluador(es))".format(index, total, peca_id, evaluators))
+                    print(f"[{index}/{total}] PECA {peca_id}: actualizado ({evaluators} evaluador(es))")
                 else:
                     skipped += 1
-                    print("[{}/{}] PECA {}: sin aprobacion que actualizar".format(index, total, peca_id))
+                    print(f"[{index}/{total}] PECA {peca_id}: sin aprobacion que actualizar")
             except Exception as e:
                 errors += 1
-                print("[{}/{}] PECA {}: ERROR {}".format(index, total, peca_id, e))
+                print(f"[{index}/{total}] PECA {peca_id}: ERROR {e}")
 
         if not dry_run:
-            print("Terminado. Actualizados: {}, omitidos: {}, con error: {}".format(updated, skipped, errors))
+            print(f"Terminado. Actualizados: {updated}, omitidos: {skipped}, con error: {errors}")
         return 1 if errors else 0
 
 

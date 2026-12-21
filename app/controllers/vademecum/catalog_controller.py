@@ -53,7 +53,7 @@ def _send_image(sheetId, kind, private=False):
     if not path.startswith(root + os.sep) or not os.path.isfile(path):
         return not_found()
     response = send_from_directory(os.path.dirname(path), os.path.basename(path),
-                                   mimetype="image/webp", cache_timeout=IMAGE_MAX_AGE)
+                                   mimetype="image/webp", max_age=IMAGE_MAX_AGE)
     scope = "private" if private else "public"
     response.headers["Cache-Control"] = "{}, max-age={}".format(scope, IMAGE_MAX_AGE)
     return response
@@ -94,6 +94,6 @@ class SheetPageController(Resource):
         if not path:
             return not_found()
         response = send_from_directory(os.path.dirname(path), os.path.basename(path),
-                                       mimetype="image/webp", cache_timeout=PAGE_IMAGE_MAX_AGE)
+                                       mimetype="image/webp", max_age=PAGE_IMAGE_MAX_AGE)
         response.headers["Cache-Control"] = "private, max-age={}".format(PAGE_IMAGE_MAX_AGE)
         return response

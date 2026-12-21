@@ -37,8 +37,7 @@ class SchoolUserSchema(UserSchema):
     name = fields.Str(
         required=True,
         validate=(not_blank))
-    slug = fields.Function(lambda obj: '{}_{}'.format(obj.code, re.sub(
-        r'[\W_]', '-', obj.name.strip())))
+    slug = fields.Function(lambda obj: f"{obj.code}_{re.sub(r'[\W_]', '-', obj.name.strip())}")
     phone = fields.Str(validate=only_numbers)
     image = MAImageField(allow_none=True, validate=validate_image,
                          folder='schools')

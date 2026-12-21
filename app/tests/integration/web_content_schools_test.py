@@ -220,7 +220,7 @@ class WebContentSchoolTest(unittest.TestCase):
 
         # enroll school
         res = self.client().put(
-            '/enrollment/{}'.format(self.project.id),
+            f'/enrollment/{self.project.id}',
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -230,13 +230,13 @@ class WebContentSchoolTest(unittest.TestCase):
 
         # enroll school 2
         res = self.client().put(
-            '/enrollment/{}'.format(self.project2.id),
+            f'/enrollment/{self.project2.id}',
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # enroll school 3
         res = self.client().put(
-            '/enrollment/{}'.format(self.project3.id),
+            f'/enrollment/{self.project3.id}',
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
@@ -256,7 +256,7 @@ class WebContentSchoolTest(unittest.TestCase):
             "status": "1"
         }
         res = self.client().post(
-            '/schools/teachers/{}'.format(self.school.pk),
+            f'/schools/teachers/{self.school.pk}',
             data=json.dumps(requestDataA),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -269,7 +269,7 @@ class WebContentSchoolTest(unittest.TestCase):
             "teacher": teacher['id']
         }
         res = self.client().post(
-            '/pecaprojects/sections/{}'.format(self.pecaProject),
+            f'/pecaprojects/sections/{self.pecaProject}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -284,8 +284,7 @@ class WebContentSchoolTest(unittest.TestCase):
             "cardId": "20922842"
         }
         res = self.client().post(
-            '/pecaprojects/students/{}/{}'.format(
-                self.pecaProject, section['id']),
+            f"/pecaprojects/students/{self.pecaProject}/{section['id']}",
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -296,11 +295,7 @@ class WebContentSchoolTest(unittest.TestCase):
             "wordsPerMin": 40
         }
         res = self.client().post(
-            '/pecaprojects/diagnostics/reading/{}/{}/{}/{}'.format(
-                "1",
-                self.pecaProject,
-                section['id'],
-                student['id']),
+            f'/pecaprojects/diagnostics/reading/{"1"}/{self.pecaProject}/{section['id']}/{student['id']}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -364,7 +359,7 @@ class WebContentSchoolTest(unittest.TestCase):
             "elaborationDate": datetime.utcnow().strftime('%Y-%m-%d %H:%M:%SZ')
         }
         res = self.client().put(
-            '/pecaprojects/amblecoins/{}/{}'.format(self.pecaProject, 2),
+            f'/pecaprojects/amblecoins/{self.pecaProject}/{2}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -425,7 +420,7 @@ class WebContentSchoolTest(unittest.TestCase):
             "result": "1"  # gold medal
         }
         res = self.client().post(
-            '/pecaprojects/olympics/{}/{}'.format(self.pecaProject, 1),
+            f'/pecaprojects/olympics/{self.pecaProject}/{1}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -470,12 +465,7 @@ class WebContentSchoolTest(unittest.TestCase):
                 b'hi everyone'), 'activityFile.pdf')
         }
         res = self.client().put(
-            '/pecaprojects/activities/{}/{}/{}?userId={}'.format(
-                self.pecaProject,
-                3,
-                activity['id'],
-                self.coordinator.pk
-            ),
+            f"/pecaprojects/activities/{self.pecaProject}/{3}/{activity['id']}?userId={self.coordinator.pk}",
             data=requestData,
             content_type='multipart/form-data')
         self.assertEqual(res.status_code, 200)
@@ -561,8 +551,7 @@ class WebContentSchoolTest(unittest.TestCase):
 
         # get web content
         res = self.client().get(
-            '/schoolspage/{}_{}'.format(
-                self.school.code, self.school.name.strip())
+            f'/schoolspage/{self.school.code}_{self.school.name.strip()}'
         )
         self.assertEqual(res.status_code, 200)
         school = json.loads(res.data.decode('utf8').replace("'", '"'))

@@ -282,7 +282,7 @@ class PecaEnvironmentalProjectTest(unittest.TestCase):
 
         # check environmental project on peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -295,15 +295,14 @@ class PecaEnvironmentalProjectTest(unittest.TestCase):
         requestData = result['environmentalProject']
         requestData['lapse1']['topics'][0]['levels'][0]['activities'][0]['checked'] = True
         res = self.client().post(
-            '/pecaprojects/environmentalproject/{}'.format(
-                self.pecaProject.id),
+            f'/pecaprojects/environmentalproject/{self.pecaProject.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check annualPreparation on peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))

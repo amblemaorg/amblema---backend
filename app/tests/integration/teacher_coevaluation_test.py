@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/teacher_coevaluation_test.py
 
 import json
@@ -7,10 +6,7 @@ import unittest
 from datetime import datetime
 from types import SimpleNamespace
 
-try:
-    from unittest import mock
-except ImportError:  # Python 2.7
-    import mock
+from unittest import mock
 
 from flask_jwt_extended import create_access_token
 from mongoengine.errors import NotUniqueError
@@ -89,7 +85,7 @@ class TeacherCoevaluationTest(unittest.TestCase):
             project={
                 "id": str(self.project.id),
                 "code": str(self.project.code),
-                "coordinator": {"id": str(self.coordinator.id), "name": u"Ana Pérez"},
+                "coordinator": {"id": str(self.coordinator.id), "name": "Ana Pérez"},
                 "sponsor": {"id": str(self.sponsor.id), "name": self.sponsor.name},
                 "school": {"id": str(self.school.id), "name": self.school.name,
                            "code": self.school.code},
@@ -107,7 +103,7 @@ class TeacherCoevaluationTest(unittest.TestCase):
 
     def url(self, teacher=None, suffix=""):
         teacher = teacher or self.teacher
-        return '/pecaprojects/coevaluations/{}/{}{}'.format(self.peca.id, teacher.id, suffix)
+        return f'/pecaprojects/coevaluations/{self.peca.id}/{teacher.id}{suffix}'
 
     def headers(self, user):
         token = create_access_token({"id": str(user.id), "email": user.email})
@@ -145,8 +141,8 @@ class TeacherCoevaluationTest(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         data = json.loads(res.data)
         self.assertEqual(data["status"], "not_started")
-        self.assertEqual(data["sections"], u"3er Grado A, 4to Grado B")
-        self.assertEqual(data["coordinator"]["name"], u"Ana Pérez")
+        self.assertEqual(data["sections"], "3er Grado A, 4to Grado B")
+        self.assertEqual(data["coordinator"]["name"], "Ana Pérez")
         self.assertEqual(len(data["instrument"]["items"]), 15)
         self.assertEqual(len(data["items"]), 15)
         self.assertTrue(data["canSendLink"])
@@ -154,8 +150,7 @@ class TeacherCoevaluationTest(unittest.TestCase):
         self.assertIsNone(data["level"])
 
     def test_detail_not_found(self):
-        res = self.client().get('/pecaprojects/coevaluations/{}/{}'.format(
-            self.peca.id, "5f0000000000000000000000"))
+        res = self.client().get(f'/pecaprojects/coevaluations/{self.peca.id}/{"5f0000000000000000000000"}')
         self.assertEqual(res.status_code, 404)
         res = self.client().get('/pecaprojects/coevaluations/bad-id/bad-id')
         self.assertEqual(res.status_code, 404)
@@ -208,7 +203,7 @@ class TeacherCoevaluationTest(unittest.TestCase):
         self.assertNotEqual(coevaluation.tokenHash, token)
 
         statuses = json.loads(
-            self.client().get('/pecaprojects/coevaluations/{}'.format(self.peca.id)).data
+            self.client().get(f'/pecaprojects/coevaluations/{self.peca.id}').data
         )["records"]
         self.assertEqual(statuses[0]["token"], token)
         self.assertIsNotNone(statuses[0]["emailSentAt"])
@@ -217,7 +212,7 @@ class TeacherCoevaluationTest(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         public = json.loads(res.data)
         self.assertEqual(public["teacher"]["firstName"], "Luisa")
-        self.assertEqual(public["coordinator"]["name"], u"Ana Pérez")
+        self.assertEqual(public["coordinator"]["name"], "Ana Pérez")
         self.assertNotIn("items", public)
         self.assertNotIn("coordinatorScores", json.dumps(public))
 
@@ -240,7 +235,7 @@ class TeacherCoevaluationTest(unittest.TestCase):
         self.assertEqual(self.coevaluation().teacherScores, [5] * 15)
 
         detail = json.loads(self.client().get(self.url()).data)
-        self.assertEqual(detail["levelLabel"], u"Docente HQS con Compromiso")
+        self.assertEqual(detail["levelLabel"], "Docente HQS con Compromiso")
         self.assertEqual(detail["items"][0], {"number": 1, "teacher": 5,
                                               "coordinator": 6, "average": 5})
         self.assertFalse(detail["canSendLink"])
@@ -293,7 +288,7 @@ class TeacherCoevaluationTest(unittest.TestCase):
 
     def test_statuses_list(self):
         self.post(self.url(suffix="/coordinator"), scores_payload(4))
-        res = self.client().get('/pecaprojects/coevaluations/{}'.format(self.peca.id))
+        res = self.client().get(f'/pecaprojects/coevaluations/{self.peca.id}')
         self.assertEqual(res.status_code, 200)
         records = json.loads(res.data)["records"]
         self.assertEqual(len(records), 1)
@@ -352,7 +347,7 @@ class TeacherCoevaluationTest(unittest.TestCase):
         self.complete(self.teacher, 7, 6)  # (7 + 6) // 2 = 6 -> 90 pts, 85.71 % -> excelencia
         self.post(self.url(self.teacher2, "/coordinator"), scores_payload(2))  # pendiente docente
 
-        res = self.client().get('/statistics/coevaluationsreport/{}'.format(self.schoolYear.id))
+        res = self.client().get(f'/statistics/coevaluationsreport/{self.schoolYear.id}')
         self.assertEqual(res.status_code, 200)
         data = json.loads(res.data)
 
@@ -376,40 +371,34 @@ class TeacherCoevaluationTest(unittest.TestCase):
         self.assertEqual(levels["excellence"]["count"], 1)
         teacher = levels["excellence"]["teachers"][0]
         self.assertEqual(teacher["cardId"], "11111111")
-        self.assertEqual(teacher["sections"], u"3er Grado A, 4to Grado B")
+        self.assertEqual(teacher["sections"], "3er Grado A, 4to Grado B")
         self.assertEqual(teacher["school"]["name"], self.school.name)
         self.assertEqual(levels["commitment"]["count"], 0)
 
     def test_report_level_filter(self):
         self.complete(self.teacher, 7, 6)
-        res = self.client().get('/statistics/coevaluationsreport/{}?level=beginning'.format(
-            self.schoolYear.id))
+        res = self.client().get(f'/statistics/coevaluationsreport/{self.schoolYear.id}?level=beginning')
         data = json.loads(res.data)
         self.assertEqual(data["bySchool"], [])
         self.assertEqual([lvl["code"] for lvl in data["byLevel"]], ["beginning"])
 
-        res = self.client().get('/statistics/coevaluationsreport/{}?level=excellence'.format(
-            self.schoolYear.id))
+        res = self.client().get(f'/statistics/coevaluationsreport/{self.schoolYear.id}?level=excellence')
         school = json.loads(res.data)["bySchool"][0]
         self.assertEqual(len(school["teachers"]), 1)
         self.assertEqual(school["nTeachers"], 3)
 
     def test_report_school_filter_and_errors(self):
-        res = self.client().get('/statistics/coevaluationsreport/{}?schoolId={}'.format(
-            self.schoolYear.id, "5f0000000000000000000000"))
+        res = self.client().get(f'/statistics/coevaluationsreport/{self.schoolYear.id}?schoolId={"5f0000000000000000000000"}')
         self.assertEqual(json.loads(res.data)["bySchool"], [])
-        res = self.client().get('/statistics/coevaluationsreport/{}?schoolId={}'.format(
-            self.schoolYear.id, self.school.id))
+        res = self.client().get(f'/statistics/coevaluationsreport/{self.schoolYear.id}?schoolId={self.school.id}')
         self.assertEqual(len(json.loads(res.data)["bySchool"]), 1)
 
         self.assertEqual(self.client().get(
             '/statistics/coevaluationsreport/bad').status_code, 404)
-        self.assertEqual(self.client().get('/statistics/coevaluationsreport/{}?level=x'.format(
-            self.schoolYear.id)).status_code, 400)
+        self.assertEqual(self.client().get(f'/statistics/coevaluationsreport/{self.schoolYear.id}?level=x').status_code, 400)
 
     def report(self, query=""):
-        res = self.client().get('/statistics/coevaluationsreport/{}{}'.format(
-            self.schoolYear.id, query))
+        res = self.client().get(f'/statistics/coevaluationsreport/{self.schoolYear.id}{query}')
         return res.status_code, json.loads(res.data)
 
     def test_report_state_field_and_state_filter(self):
@@ -428,17 +417,17 @@ class TeacherCoevaluationTest(unittest.TestCase):
         self.assertNotIn("items", teacher)
         self.assertEqual(len(data["bySchool"][0]["teachers"][0]["items"]), 15)
 
-        self.assertEqual(len(self.report("?stateId={}".format(self.state.id))[1]["bySchool"]), 1)
+        self.assertEqual(len(self.report(f"?stateId={self.state.id}")[1]["bySchool"]), 1)
         self.assertEqual(
-            len(self.report("?stateId={},{}".format(self.state.id, other.id))[1]["bySchool"]), 1)
-        status, data = self.report("?stateId={}".format(other.id))
+            len(self.report(f"?stateId={self.state.id},{other.id}")[1]["bySchool"]), 1)
+        status, data = self.report(f"?stateId={other.id}")
         self.assertEqual(data["bySchool"], [])
         self.assertEqual(data["byLevel"][0]["count"], 0)
 
         status, data = self.report("?stateId=abc")
         self.assertEqual(status, 404)
         self.assertEqual(data["message"], "State not found")
-        status, data = self.report("?stateId={},abc".format(self.state.id))
+        status, data = self.report(f"?stateId={self.state.id},abc")
         self.assertEqual(status, 404)
         self.assertEqual(data["message"], "State not found")
 
@@ -450,7 +439,7 @@ class TeacherCoevaluationTest(unittest.TestCase):
         self.schoolYear.status = "2"
         self.schoolYear.save()
         data = json.loads(self.client().get(
-            '/statistics/coevaluationsreport/{}'.format(self.schoolYear.id)).data)
+            f'/statistics/coevaluationsreport/{self.schoolYear.id}').data)
         school = data["bySchool"][0]
         self.assertEqual(school["nTeachers"], 1)
         self.assertEqual(school["statusCounts"]["not_started"], 0)
@@ -493,7 +482,7 @@ class TeacherCoevaluationTest(unittest.TestCase):
 
     def test_school_or_teacher_not_found_when_peca_has_no_school(self):
         peca = self.pecaWithoutSchool()
-        url = '/pecaprojects/coevaluations/{}/{}'.format(peca.id, self.teacher.id)
+        url = f'/pecaprojects/coevaluations/{peca.id}/{self.teacher.id}'
         res = self.client().get(url)
         self.assertEqual(res.status_code, 404)
         self.assertEqual(json.loads(res.data)["message"], "Teacher not found")
@@ -501,12 +490,12 @@ class TeacherCoevaluationTest(unittest.TestCase):
     def test_statuses_peca_not_found_and_denied(self):
         res = self.client().get('/pecaprojects/coevaluations/' + NO_ID)
         self.assertEqual(res.status_code, 404)
-        res = self.client().get('/pecaprojects/coevaluations/{}'.format(self.peca.id),
+        res = self.client().get(f'/pecaprojects/coevaluations/{self.peca.id}',
                                 headers=self.headers(self.school))
         self.assertEqual(res.status_code, 403)
 
     def test_coordinator_and_send_not_found_and_denied(self):
-        bad = '/pecaprojects/coevaluations/{}/{}'.format(self.peca.id, NO_ID)
+        bad = f'/pecaprojects/coevaluations/{self.peca.id}/{NO_ID}'
         self.assertEqual(self.post(bad + "/coordinator", scores_payload(3)).status_code, 404)
         self.assertEqual(self.post(bad + "/send").status_code, 404)
         other = self.headers(self.school)
@@ -568,5 +557,5 @@ class TeacherCoevaluationTest(unittest.TestCase):
         self.schoolYear.status = "2"  # año pasado: sin coevaluaciones no hay filas
         self.schoolYear.save()
         data = json.loads(self.client().get(
-            '/statistics/coevaluationsreport/{}'.format(self.schoolYear.id)).data)
+            f'/statistics/coevaluationsreport/{self.schoolYear.id}').data)
         self.assertEqual(data["bySchool"], [])

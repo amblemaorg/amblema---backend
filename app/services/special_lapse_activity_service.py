@@ -20,8 +20,7 @@ class SpecialLapseActivityService():
 
         if schoolYear:
             schema = SpecialLapseActivitySchema()
-            specialLapseActivity = schoolYear.pecaSetting["lapse{}".format(
-                lapse)].specialLapseActivity
+            specialLapseActivity = schoolYear.pecaSetting[f"lapse{lapse}"].specialLapseActivity
             return schema.dump(specialLapseActivity), 200
 
     def save(self, lapse, jsonData, files=None):
@@ -38,8 +37,7 @@ class SpecialLapseActivityService():
 
                 if not schoolYear.pecaSetting:
                     schoolYear.initFirstPecaSetting()
-                specialLapseActivity = schoolYear.pecaSetting['lapse{}'.format(
-                    lapse)].specialLapseActivity
+                specialLapseActivity = schoolYear.pecaSetting[f'lapse{lapse}'].specialLapseActivity
                 for field in schema.dump(data).keys():
                     specialLapseActivity[field] = data[field]
                 try:

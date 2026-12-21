@@ -21,8 +21,7 @@ class AnnualConventionService():
 
         if schoolYear:
             schema = AnnualConventionSchema()
-            annualConvention = schoolYear.pecaSetting['lapse{}'.format(
-                lapse)].annualConvention
+            annualConvention = schoolYear.pecaSetting[f'lapse{lapse}'].annualConvention
             return schema.dump(annualConvention), 200
 
     def save(self, lapse, jsonData, files=None):
@@ -38,14 +37,12 @@ class AnnualConventionService():
 
                 if not schoolYear.pecaSetting:
                     schoolYear.initFirstPecaSetting()
-                annualConvention = schoolYear.pecaSetting['lapse{}'.format(
-                    lapse)].annualConvention
+                annualConvention = schoolYear.pecaSetting[f'lapse{lapse}'].annualConvention
                 oldChecklist = annualConvention.checklist
                 for field in schema.dump(data).keys():
                     annualConvention[field] = data[field]
                 try:
-                    schoolYear.pecaSetting['lapse{}'.format(
-                        lapse)].annualConvention = annualConvention
+                    schoolYear.pecaSetting[f'lapse{lapse}'].annualConvention = annualConvention
                     schoolYear.save()
                     if annualConvention.status == "1":
                         from app.models.shared_embedded_documents import CheckElement
@@ -54,20 +51,19 @@ class AnnualConventionService():
                         for reg in oldChecklist:
                             oldIds.append(str(reg.id))
                         newIds = {}
-                        for reg in schoolYear.pecaSetting['lapse{}'.format(lapse)].annualConvention.checklist:
+                        for reg in schoolYear.pecaSetting[f'lapse{lapse}'].annualConvention.checklist:
                             newIds[str(reg.id)] = reg
                         bulk_operations = []
                         for peca in PecaProject.objects(schoolYear=schoolYear.id, isDeleted=False):
                             updated = False
                             pecaRegs = []
-                            peca['lapse{}'.format(lapse)].annualConvention.order = annualConvention.order
-                            print("order ", peca['lapse{}'.format(lapse)].annualConvention.order)
+                            peca[f'lapse{lapse}'].annualConvention.order = annualConvention.order
+                            print("order ", peca[f'lapse{lapse}'].annualConvention.order)
                             print("order ", annualConvention.order)
                             
-                            for reg in peca['lapse{}'.format(lapse)].annualConvention.checklist:
+                            for reg in peca[f'lapse{lapse}'].annualConvention.checklist:
                                 if str(reg.id) in oldIds and str(reg.id) not in newIds:
-                                    peca['lapse{}'.format(
-                                        lapse)].annualConvention.checklist.remove(reg)
+                                    peca[f'lapse{lapse}'].annualConvention.checklist.remove(reg)
                                     updated = True
                                 if str(reg.id) in newIds and reg.name != newIds[str(reg.id)].name:
                                     reg.name = newIds[str(reg.id)].name
@@ -75,7 +71,7 @@ class AnnualConventionService():
                                 pecaRegs.append(str(reg.id))
                             for key in newIds.keys():
                                 if str(key) not in pecaRegs:
-                                    peca['lapse{}'.format(lapse)].annualConvention.checklist.append(
+                                    peca[f'lapse{lapse}'].annualConvention.checklist.append(
                                         CheckElement(
                                             id=str(newIds[key].id),
                                             name=newIds[key].name

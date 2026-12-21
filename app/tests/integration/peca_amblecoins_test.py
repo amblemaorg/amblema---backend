@@ -195,7 +195,7 @@ class PecaAmblecoinsTest(unittest.TestCase):
 
         # check ambleCoins on peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -207,14 +207,14 @@ class PecaAmblecoinsTest(unittest.TestCase):
             "name": "A"
         }
         res = self.client().post(
-            '/pecaprojects/sections/{}'.format(self.pecaProject.id),
+            f'/pecaprojects/sections/{self.pecaProject.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check section on ambleCoins
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -231,14 +231,14 @@ class PecaAmblecoinsTest(unittest.TestCase):
             ]
         }
         res = self.client().put(
-            '/pecaprojects/amblecoins/{}/{}'.format(self.pecaProject.id, 1),
+            f'/pecaprojects/amblecoins/{self.pecaProject.id}/{1}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         # check section on ambleCoins
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -261,7 +261,7 @@ class PecaAmblecoinsTest(unittest.TestCase):
 
         # check section on ambleCoins
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         resultPeca = json.loads(res.data.decode('utf8').replace("'", '"'))
         self.assertEqual(None, resultPeca['lapse1']['ambleCoins'])

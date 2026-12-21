@@ -241,7 +241,7 @@ class PecaOlympicsTest(unittest.TestCase):
 
         # check olympics on peca
         res = self.client().get(
-            '/pecaprojects/{}'.format(self.pecaProject.id)
+            f'/pecaprojects/{self.pecaProject.id}'
         )
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))
@@ -255,7 +255,7 @@ class PecaOlympicsTest(unittest.TestCase):
             "result": None  # without result
         }
         res = self.client().post(
-            '/pecaprojects/olympics/{}/{}'.format(self.pecaProject.id, 1),
+            f'/pecaprojects/olympics/{self.pecaProject.id}/{1}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -266,10 +266,7 @@ class PecaOlympicsTest(unittest.TestCase):
             "result": None  # without result
         }
         res = self.client().put(
-            '/pecaprojects/olympics/{}/{}/{}'.format(
-                self.pecaProject.id,
-                1,
-                self.pecaProject.school.sections[0].students[0].id),
+            f'/pecaprojects/olympics/{self.pecaProject.id}/{1}/{self.pecaProject.school.sections[0].students[0].id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -283,10 +280,7 @@ class PecaOlympicsTest(unittest.TestCase):
             "result": "1"  # gold medal
         }
         res = self.client().put(
-            '/pecaprojects/olympics/{}/{}/{}'.format(
-                self.pecaProject.id,
-                1,
-                self.pecaProject.school.sections[0].students[0].id),
+            f'/pecaprojects/olympics/{self.pecaProject.id}/{1}/{self.pecaProject.school.sections[0].students[0].id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -297,19 +291,13 @@ class PecaOlympicsTest(unittest.TestCase):
 
        # delete student from olympics
         res = self.client().delete(
-            '/pecaprojects/olympics/{}/{}/{}'.format(
-                self.pecaProject.id,
-                1,
-                self.pecaProject.school.sections[0].students[0].id),
+            f'/pecaprojects/olympics/{self.pecaProject.id}/{1}/{self.pecaProject.school.sections[0].students[0].id}',
             data=requestData,
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
 
         res = self.client().delete(
-            '/pecaprojects/olympics/{}/{}/{}'.format(
-                self.pecaProject.id,
-                1,
-                self.pecaProject.school.sections[0].students[0].id),
+            f'/pecaprojects/olympics/{self.pecaProject.id}/{1}/{self.pecaProject.school.sections[0].students[0].id}',
             data=requestData,
             content_type='application/json')
         self.assertEqual(res.status_code, 404)

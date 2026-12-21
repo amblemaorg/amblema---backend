@@ -21,8 +21,7 @@ class AmbleCoinService():
 
         if schoolYear:
             schema = AmbleCoinsSchema()
-            ambleCoins = schoolYear.pecaSetting['lapse{}'.format(
-                lapse)].ambleCoins
+            ambleCoins = schoolYear.pecaSetting[f'lapse{lapse}'].ambleCoins
             return schema.dump(ambleCoins), 200
 
     def save(self, lapse, jsonData, files=None):
@@ -44,19 +43,16 @@ class AmbleCoinService():
 
                 if not schoolYear.pecaSetting:
                     schoolYear.initFirstPecaSetting()
-                ambleCoins = schoolYear.pecaSetting['lapse{}'.format(
-                    lapse)].ambleCoins
+                ambleCoins = schoolYear.pecaSetting[f'lapse{lapse}'].ambleCoins
                 for field in schema.dump(data).keys():
                     ambleCoins[field] = data[field]
                 try:
-                    schoolYear.pecaSetting['lapse{}'.format(
-                        lapse)].ambleCoins = ambleCoins
+                    schoolYear.pecaSetting[f'lapse{lapse}'].ambleCoins = ambleCoins
                     schoolYear.save()
                     if ambleCoins.status == "1":
                         bulk_operations = []
                         for peca in PecaProject.objects(schoolYear=schoolYear.id, isDeleted=False):
-                            ambleCoinsPeca = peca['lapse{}'.format(
-                                lapse)].ambleCoins
+                            ambleCoinsPeca = peca[f'lapse{lapse}'].ambleCoins
                             ambleCoinsPeca.teachersMeetingFile = ambleCoins.teachersMeetingFile
                             ambleCoinsPeca.teachersMeetingDescription = ambleCoins.teachersMeetingDescription
                             ambleCoinsPeca.piggyBankDescription = ambleCoins.piggyBankDescription

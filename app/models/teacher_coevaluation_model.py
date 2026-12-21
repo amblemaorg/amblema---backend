@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/models/teacher_coevaluation_model.py
 
 from datetime import datetime

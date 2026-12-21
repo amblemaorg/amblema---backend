@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/helpers/hqs_award_helper.py
 """Cálculo del premio Escuela HQS (fuente única de las reglas — Metodología 26-11).
 
@@ -17,7 +16,6 @@ Reglas:
 - Premio: ORO >= 80, PLATA >= 60, BRONCE >= 40 sobre el Puntaje Global HQS
   (siempre que cumpla AmbLeMario); < 40 no hay premio.
 """
-from __future__ import division
 
 IAA_MAX = 35
 LOW_GRADE_THRESHOLD = 40.0
@@ -29,21 +27,21 @@ COORDINATOR_WEIGHT = 0.20
 
 COMPONENTS = ["iaa", "wordsPerMin", "multiplicationsPerMin", "operationsPerMin"]
 COMPONENT_LABELS = {
-    "iaa": u"IAA",
-    "wordsPerMin": u"PPM",
-    "multiplicationsPerMin": u"M2M",
-    "operationsPerMin": u"60LM",
-    "teacherIndex": u"Coevaluación",
-    "coordinatorIndex": u"Valoración general de la escuela",
-    "yearbook": u"AmbLeMario",
+    "iaa": "IAA",
+    "wordsPerMin": "PPM",
+    "multiplicationsPerMin": "M2M",
+    "operationsPerMin": "60LM",
+    "teacherIndex": "Coevaluación",
+    "coordinatorIndex": "Valoración general de la escuela",
+    "yearbook": "AmbLeMario",
 }
 AWARD_LEVELS = [
-    {"code": "gold", "label": u"Escuela HQS – Nivel ORO", "minPercentage": 80},
-    {"code": "silver", "label": u"Escuela HQS – Nivel PLATA", "minPercentage": 60},
-    {"code": "bronze", "label": u"Escuela HQS – Nivel BRONCE", "minPercentage": 40},
+    {"code": "gold", "label": "Escuela HQS – Nivel ORO", "minPercentage": 80},
+    {"code": "silver", "label": "Escuela HQS – Nivel PLATA", "minPercentage": 60},
+    {"code": "bronze", "label": "Escuela HQS – Nivel BRONCE", "minPercentage": 40},
 ]
-NO_AWARD_LABEL = u"Sin premio"
-INCOMPLETE_LABEL = u"Datos incompletos"
+NO_AWARD_LABEL = "Sin premio"
+INCOMPLETE_LABEL = "Datos incompletos"
 
 
 def cap_index(value):

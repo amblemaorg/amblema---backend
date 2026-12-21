@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/controllers/hqs_award_controller.py
 
 from flask import request

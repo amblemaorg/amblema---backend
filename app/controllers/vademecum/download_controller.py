@@ -17,7 +17,7 @@ class SheetDownloadController(Resource):
         if failure:
             return failure
         response = send_file(delivery.path, mimetype="application/pdf", as_attachment=True,
-                             attachment_filename=delivery.filename, cache_timeout=0)
+                             download_name=delivery.filename, max_age=0)
         # El PDF es privado del docente: ningún proxy ni el navegador lo guarda en caché
         response.headers["Cache-Control"] = "private, no-store"
         response.headers["X-Vademecum-Download-Id"] = str(delivery.download.id)

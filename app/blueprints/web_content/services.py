@@ -224,7 +224,7 @@ class SchoolPageContentService():
                             {
                                 'createdAt': peca.createdAt,
                                 'label': peca.schoolYearName,
-                                'serie': 'Lapso {}'.format(lapse),
+                                'serie': f'Lapso {lapse}',
                                 'value': avg_index,
                                 'indicators': indicators,
                                 'evaluationsCount': len(lapse_evals)
@@ -235,18 +235,16 @@ class SchoolPageContentService():
             for diag in ['wordsPerMinIndex', 'multiplicationsPerMinIndex', 'operationsPerMinIndex']:
                 hasInfo = False
                 for lapse in [1, 2, 3]:
-                    if peca.school.diagnostics['lapse{}'.format(
-                                 lapse)][diag] is not None:
+                    if peca.school.diagnostics[f'lapse{lapse}'][diag] is not None:
                         hasInfo = True
                 if hasInfo:
                     for lapse in [1, 2, 3]:
-                        value = peca.school.diagnostics['lapse{}'.format(
-                                    lapse)][diag]
+                        value = peca.school.diagnostics[f'lapse{lapse}'][diag]
                         diagnostics[diag].append(
                             {
                                 'createdAt': peca.createdAt,
                                 'label': peca.schoolYearName,
-                                'serie': 'Lapso {}'.format(lapse),
+                                'serie': f'Lapso {lapse}',
                                 'value': round(value*100, 2) if (value is not None and value < 1) else value
                             }
                         )
@@ -256,13 +254,11 @@ class SchoolPageContentService():
         olympicsDescription = ""
         olympicsReadingDescription = ""
         for lapse in [1, 2, 3]:
-            if currentPeriod.pecaSetting['lapse{}'.format(lapse)].mathOlympic.status == "1":
-                olympicsDescription = currentPeriod.pecaSetting['lapse{}'.format(
-                    lapse)].mathOlympic.description
+            if currentPeriod.pecaSetting[f'lapse{lapse}'].mathOlympic.status == "1":
+                olympicsDescription = currentPeriod.pecaSetting[f'lapse{lapse}'].mathOlympic.description
 
-            if currentPeriod.pecaSetting['lapse{}'.format(lapse)].readingOlympics.status == "1":
-                olympicsReadingDescription = currentPeriod.pecaSetting['lapse{}'.format(
-                    lapse)].readingOlympics.description
+            if currentPeriod.pecaSetting[f'lapse{lapse}'].readingOlympics.status == "1":
+                olympicsReadingDescription = currentPeriod.pecaSetting[f'lapse{lapse}'].readingOlympics.description
 
         actsId = {}
         activities = []
@@ -279,7 +275,7 @@ class SchoolPageContentService():
         if approved_yb:
             detail = approved_yb.approval.detail
             for i in range(1, 4):
-                lapse_key = 'lapse{}'.format(i)
+                lapse_key = f'lapse{i}'
                 if lapse_key in detail and 'activities' in detail[lapse_key]:
                     for act in detail[lapse_key]['activities']:
                         if 'id' in act and 'images' in act and act['images']:
@@ -295,7 +291,7 @@ class SchoolPageContentService():
         }
 
         for lapse in [1, 2, 3]:
-            setting = currentPeriod.pecaSetting['lapse{}'.format(lapse)]
+            setting = currentPeriod.pecaSetting[f'lapse{lapse}']
             if setting.initialWorkshop.status == "1" and 'initialWorkshop' not in actsId:
                 images = yearbook_activities.get('initialWorkshop', [])
                 if images:
@@ -400,8 +396,7 @@ class SchoolPageContentService():
         data = schema.dump(school)
         data['coordinator'] = school.project.coordinator.name
         data['sponsor'] = school.project.sponsor.name
-        data['address'] = '{}, {}, Venezuela'.format(
-            school.addressMunicipality.name, school.addressState.name)
+        data['address'] = f'{school.addressMunicipality.name}, {school.addressState.name}, Venezuela'
         nearbySchoolsDump = SchoolUserSchema(
             partial=True, only=('id', 'slug', 'name', 'image')).dump(nearbySchools, many=True)
         for schoolDump, schoolObj in zip(nearbySchoolsDump, nearbySchools):

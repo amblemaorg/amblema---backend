@@ -425,10 +425,7 @@ class PecaOlympicsTest(unittest.TestCase):
 
         # sponsor
         res = self.client().get(
-            '/statistics/olympicsreport/{}/{}'.format(
-                self.schoolYear.id,
-                self.schoolYear2.id
-            ))
+            f'/statistics/olympicsreport/{self.schoolYear.id}/{self.schoolYear2.id}')
         self.assertEqual(res.status_code, 200)
         result = json.loads(res.data.decode('utf8').replace("'", '"'))
         self.assertEqual(2,

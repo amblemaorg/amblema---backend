@@ -134,7 +134,7 @@ class AdminSheetFileController(Resource):
         if not path:
             return not_found()
         response = send_file(path, mimetype="application/pdf",
-                             attachment_filename=download_filename(sheet), cache_timeout=0)
+                             download_name=download_filename(sheet), max_age=0)
         response.headers["Cache-Control"] = "private, no-store"
         return response
 

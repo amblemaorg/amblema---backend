@@ -50,7 +50,7 @@ class School(EmbeddedDocument):
                            'multiplicationsPerMin',
                            'operationsPerMin']
         for lapse in range(1, 4):
-            summary['lapse{}'.format(lapse)] = {
+            summary[f'lapse{lapse}'] = {
                 "wordsPerMinCount": 0,
                 "wordsPerMinSum": 0,
                 "wordsPerMinIndexSum": 0,
@@ -65,32 +65,29 @@ class School(EmbeddedDocument):
         for section in self.sections:
             for lapse in range(1, 4):
                 for diag in diagnosticsList:
-                    if section.diagnostics['lapse{}'.format(lapse)][diag] is not None:
-                        count = section.diagnostics['lapse{}'.format(lapse)]['{}Count'.format(diag)]
+                    if section.diagnostics[f'lapse{lapse}'][diag] is not None:
+                        count = section.diagnostics[f'lapse{lapse}'][f'{diag}Count']
                         if count > 0:
-                            summary['lapse{}'.format(
-                                lapse)]['{}Count'.format(diag)] += count
-                            summary['lapse{}'.format(
-                                lapse)]['{}Sum'.format(diag)] += section.diagnostics['lapse{}'.format(lapse)][diag] * count
-                            summary['lapse{}'.format(
-                                lapse)]['{}IndexSum'.format(diag)] += section.diagnostics['lapse{}'.format(lapse)]['{}Index'.format(diag)] * count
+                            summary[f'lapse{lapse}'][f'{diag}Count'] += count
+                            summary[f'lapse{lapse}'][f'{diag}Sum'] += section.diagnostics[f'lapse{lapse}'][diag] * count
+                            summary[f'lapse{lapse}'][f'{diag}IndexSum'] += section.diagnostics[f'lapse{lapse}'][f'{diag}Index'] * count
 
         for i in range(1, 4):
-            lapseSummary = summary['lapse{}'.format(i)]
-            lapse = self.diagnostics['lapse{}'.format(i)]
+            lapseSummary = summary[f'lapse{i}']
+            lapse = self.diagnostics[f'lapse{i}']
             for diag in diagnosticsList:
-                if lapseSummary['{}Count'.format(diag)]:
-                    avg = round(lapseSummary['{}Sum'.format(diag)] /
-                                lapseSummary['{}Count'.format(diag)], 2)
-                    avgIndex = round(lapseSummary['{}IndexSum'.format(diag)] /
-                                     lapseSummary['{}Count'.format(diag)], 2)
+                if lapseSummary[f'{diag}Count']:
+                    avg = round(lapseSummary[f'{diag}Sum'] /
+                                lapseSummary[f'{diag}Count'], 2)
+                    avgIndex = round(lapseSummary[f'{diag}IndexSum'] /
+                                     lapseSummary[f'{diag}Count'], 2)
                     lapse[diag] = avg
-                    lapse['{}Index'.format(diag)] = avgIndex
-                    lapse['{}Count'.format(diag)] = lapseSummary['{}Count'.format(diag)]
+                    lapse[f'{diag}Index'] = avgIndex
+                    lapse[f'{diag}Count'] = lapseSummary[f'{diag}Count']
                 else:
                     lapse[diag] = None
-                    lapse['{}Index'.format(diag)] = None
-                    lapse['{}Count'.format(diag)] = 0
+                    lapse[f'{diag}Index'] = None
+                    lapse[f'{diag}Count'] = 0
 
         for diag in diagnosticsList:
             if self.diagnostics.lapse1[diag] is not None and self.diagnostics.lapse2[diag] is not None and self.diagnostics.lapse3[diag] is not None:
@@ -101,13 +98,13 @@ class School(EmbeddedDocument):
                         + self.diagnostics.lapse3[diag]
                     ) / 3,
                     2)
-                self.diagnostics.summary['{}Index'.format(diag)] = round(
+                self.diagnostics.summary[f'{diag}Index'] = round(
                     (
-                        self.diagnostics.lapse1['{}Index'.format(diag)]
-                        + self.diagnostics.lapse2['{}Index'.format(diag)]
-                        + self.diagnostics.lapse3['{}Index'.format(diag)]
+                        self.diagnostics.lapse1[f'{diag}Index']
+                        + self.diagnostics.lapse2[f'{diag}Index']
+                        + self.diagnostics.lapse3[f'{diag}Index']
                     ) / 3,
                     2)
             else:
                 self.diagnostics.summary[diag] = None
-                self.diagnostics.summary['{}Index'.format(diag)] = None
+                self.diagnostics.summary[f'{diag}Index'] = None

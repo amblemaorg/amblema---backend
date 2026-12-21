@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # /instance/config.py
 
 import os
@@ -41,7 +40,7 @@ def _default_production_cors_origins():
     return origins
 
 
-class Config(object):
+class Config:
     """Parent configuration class."""
     DEBUG = False
     CSRF_ENABLED = True
@@ -55,6 +54,7 @@ class Config(object):
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(days=1)
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=15)
     JWT_TOKEN_LOCATION = ['headers']
+    JWT_IDENTITY_CLAIM = 'identity'
     JWT_COOKIE_SECURE = False
     JWT_COOKIE_CSRF_PROTECT = False
     SMTP_USERNAME = os.getenv('SMTP_USERNAME')
@@ -167,6 +167,5 @@ def assert_testing_database(host):
     name = testing_database_name(host)
     if not name or not name.endswith(TestingConfig.TESTING_DB_SUFFIX):
         raise RuntimeError(
-            "TESTING_DB_URL debe apuntar a una base que termine en '{}' (actual: {})".format(
-                TestingConfig.TESTING_DB_SUFFIX, name))
+            f"TESTING_DB_URL debe apuntar a una base que termine en '{TestingConfig.TESTING_DB_SUFFIX}' (actual: {name})")
     return name

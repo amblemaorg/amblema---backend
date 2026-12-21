@@ -22,8 +22,7 @@ class LapsePlanningService():
 
         if schoolYear:
             schema = LapsePlanningSchema()
-            lapsePlanning = schoolYear.pecaSetting['lapse{}'.format(
-                lapse)].lapsePlanning
+            lapsePlanning = schoolYear.pecaSetting[f'lapse{lapse}'].lapsePlanning
             return schema.dump(lapsePlanning), 200
 
     def save(self, jsonData, lapse, files=None):
@@ -45,8 +44,7 @@ class LapsePlanningService():
                 if not schoolYear.pecaSetting:
                     schoolYear.initFirstPecaSetting()
 
-                lapsePlanning = schoolYear.pecaSetting['lapse{}'.format(
-                    lapse)].lapsePlanning
+                lapsePlanning = schoolYear.pecaSetting[f'lapse{lapse}'].lapsePlanning
                 # El formulario de contenido del backoffice no envía status ni devName: se conservan
                 data.status = jsonData.get("status", lapsePlanning.status)
                 data.devName = jsonData.get("devName", lapsePlanning.devName)
@@ -55,22 +53,19 @@ class LapsePlanningService():
                     lapsePlanning[field] = data[field]
                 try:
 
-                    schoolYear.pecaSetting['lapse{}'.format(
-                        lapse)].lapsePlanning = lapsePlanning
+                    schoolYear.pecaSetting[f'lapse{lapse}'].lapsePlanning = lapsePlanning
                     schoolYear.save()
 
                     if lapsePlanning.status == "1":
                         bulk_operations = []
                         for peca in PecaProject.objects(schoolYear=schoolYear.id, isDeleted=False):
 
-                            lapsePlanningPeca = peca['lapse{}'.format(
-                                lapse)].lapsePlanning
+                            lapsePlanningPeca = peca[f'lapse{lapse}'].lapsePlanning
                             lapsePlanningPeca.proposalFundationFile = lapsePlanning.proposalFundationFile
                             lapsePlanningPeca.proposalFundationDescription = lapsePlanning.proposalFundationDescription
                             lapsePlanningPeca.meetingDescription = lapsePlanning.meetingDescription
                             lapsePlanningPeca.order = lapsePlanning.order
-                            peca['lapse{}'.format(
-                                lapse)].lapsePlanning = lapsePlanningPeca
+                            peca[f'lapse{lapse}'].lapsePlanning = lapsePlanningPeca
                             bulk_operations.append(
                                 UpdateOne({'_id': peca.id}, {'$set': peca.to_mongo().to_dict()}))
                         if bulk_operations:

@@ -1,18 +1,16 @@
-FROM python:3.6
+FROM python:3.12-slim
 
 WORKDIR /home
 
-# Vademécum (INF-01): Ghostscript comprime las fichas PDF. Debian 11 (base de python:3.6)
-# solo sigue disponible en archive.debian.org.
-RUN printf "deb http://archive.debian.org/debian bullseye main\ndeb http://archive.debian.org/debian-security bullseye-security main\n" > /etc/apt/sources.list \
-    && apt-get -o Acquire::Check-Valid-Until=false update \
+# Vademécum (INF-01): Ghostscript comprime las fichas PDF.
+RUN apt-get update \
     && apt-get install -y --no-install-recommends ghostscript \
     && rm -rf /var/lib/apt/lists/*
 
-COPY . .
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-RUN pip install -r requirements.txt
-RUN pip install requests
+COPY . .
 
 EXPOSE 5000
 

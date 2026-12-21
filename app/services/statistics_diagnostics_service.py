@@ -96,18 +96,18 @@ class StatisticsDiagnosticService():
                     for i in range(3):
 
                         # initialize lapse data
-                        sectionData['lapse{}'.format(i+1)] = {
+                        sectionData[f'lapse{i+1}'] = {
                             'available': False,
                             'students': [],
                         }
 
                         # initialize diagnostic data
                         for diag in diagnosticsSearch:
-                            sectionData['lapse{}'.format(i+1)][diag] = {
+                            sectionData[f'lapse{i+1}'][diag] = {
                                 'available': False,
                                 'firstTestDate': '',
                                 'lastTestDate': '',
-                                'goal': goalSetting['grade{}'.format(section.grade)][diagnostics[diag]],
+                                'goal': goalSetting[f'grade{section.grade}'][diagnostics[diag]],
                                 'participants': 0,
                                 'resultAverage': 0,
                                 'resultTotal': 0,
@@ -120,7 +120,7 @@ class StatisticsDiagnosticService():
                     # initialize diagnostic dates
                     diagnosticsDates = {}
                     for i in range(3):
-                        diagnosticsDates['lapse{}'.format(i+1)] = {
+                        diagnosticsDates[f'lapse{i+1}'] = {
                             'math': [],
                             'reading': [],
                             'logic': []
@@ -132,9 +132,8 @@ class StatisticsDiagnosticService():
                                 if targetLapse and (i+1) > targetLapse:
                                     continue
                                 hasResult = False
-                                sectionLapse = sectionData['lapse{}'.format(
-                                    i+1)]
-                                studentLapse = student["lapse{}".format(i+1)]
+                                sectionLapse = sectionData[f'lapse{i+1}']
+                                studentLapse = student[f"lapse{i+1}"]
                                 studentData = {
                                     'id': str(student.id),
                                     'firstName': student.firstName,
@@ -153,33 +152,30 @@ class StatisticsDiagnosticService():
                                         goal = sectionLapse[diag]['goal']
                                         sectionLapse[diag]['participants'] += 1
                                         sectionLapse[diag]['resultTotal'] += studentLapse[diagnostics[diag]]
-                                        sectionLapse[diag]['indexTotal'] += float(studentLapse['{}Index'.format(diagnostics[diag])]) if studentLapse['{}Index'.format(diagnostics[diag])]!=None else 0
+                                        sectionLapse[diag]['indexTotal'] += float(studentLapse[f'{diagnostics[diag]}Index']) if studentLapse[f'{diagnostics[diag]}Index']!=None else 0
                                         if diag in ["reading", "math", "logic"]:
                                             if studentLapse[diagnostics[diag]] >= goal:
                                                 sectionLapse[diag]['overGoalStudents'] += 1
-                                                data["totales"]["lapse{}".format(i+1)][diag]["studentsMeta"] += 1
+                                                data["totales"][f"lapse{i+1}"][diag]["studentsMeta"] += 1
 
                                         # set dates of diagnostics
-                                        diagnosticsDates['lapse{}'.format(i+1)][diag].append(
-                                            studentLapse['{}Date'.format(diag)] if studentLapse['{}Date'.format(diag)] != None else datetime.today()
+                                        diagnosticsDates[f'lapse{i+1}'][diag].append(
+                                            studentLapse[f'{diag}Date'] if studentLapse[f'{diag}Date'] != None else datetime.today()
                                         )
 
                                         # add diagnostic data to student
                                         studentData[diagnostics[diag]
                                                     ] = studentLapse[diagnostics[diag]]
-                                        studentData['{}Index'.format(
-                                            diagnostics[diag])] = float(studentLapse['{}Index'.format(diagnostics[diag])]) if studentLapse['{}Index'.format(diagnostics[diag])] != None else 0
+                                        studentData[f'{diagnostics[diag]}Index'] = float(studentLapse[f'{diagnostics[diag]}Index']) if studentLapse[f'{diagnostics[diag]}Index'] != None else 0
                                     else:
                                         studentData[diagnostics[diag]] = None
-                                        studentData['{}Index'.format(
-                                            diagnostics[diag])] = None
+                                        studentData[f'{diagnostics[diag]}Index'] = None
                                 
                                 # add student to lapse
                                 #if hasResult:
                                 sectionLapse['students'].append(
                                     studentData)
-                                sectionData['lapse{}'.format(
-                                    i+1)] = sectionLapse
+                                sectionData[f'lapse{i+1}'] = sectionLapse
                                 
                                     
 
@@ -187,9 +183,8 @@ class StatisticsDiagnosticService():
                         if targetLapse and (i+1) > targetLapse:
                             continue
                         # process data and lapse statistics
-                        lapse = sectionData['lapse{}'.format(i+1)]
-                        diagnocticsDateLapse = diagnosticsDates['lapse{}'.format(
-                            i+1)]
+                        lapse = sectionData[f'lapse{i+1}']
+                        diagnocticsDateLapse = diagnosticsDates[f'lapse{i+1}']
                         if lapse['available']:
                             for diag in diagnosticsSearch:
                                 diagnostic = lapse[diag]
@@ -211,38 +206,38 @@ class StatisticsDiagnosticService():
                                             '%Y-%m-%dT%H:%M:%S.%f')[:-3] + 'Z'
 
                                     lapse[diag] = diagnostic
-                            sectionData['lapse{}'.format(i+1)] = lapse
+                            sectionData[f'lapse{i+1}'] = lapse
 
                     sectionSummary = {}
                     for diag in diagnosticsSearch:
                         available = False
                         for i in range(3):
-                            if sectionData['lapse{}'.format(i+1)][diag]['available']:
+                            if sectionData[f'lapse{i+1}'][diag]['available']:
                                 available = True
                         if available:
                             sectionSummary[diag] = {}
                             data['yearSummaryAvailable'] = True
                             sectionData['sectionSummaryAvailable'] = True
                             for i in range(3):
-                                sectionSummary[diag]['lapse{}'.format(i+1)] = {}
-                                is_lapse_avail = sectionData['lapse{}'.format(i+1)][diag]['available']
-                                sectionSummary[diag]['lapse{}'.format(i+1)]['resultAverage'] = (
-                                    sectionData['lapse{}'.format(i+1)][diag]['resultAverage']
+                                sectionSummary[diag][f'lapse{i+1}'] = {}
+                                is_lapse_avail = sectionData[f'lapse{i+1}'][diag]['available']
+                                sectionSummary[diag][f'lapse{i+1}']['resultAverage'] = (
+                                    sectionData[f'lapse{i+1}'][diag]['resultAverage']
                                     if is_lapse_avail else None
                                 )
-                                sectionSummary[diag]['lapse{}'.format(i+1)]['indexAverage'] = (
-                                    sectionData['lapse{}'.format(i+1)][diag]['indexAverage']
+                                sectionSummary[diag][f'lapse{i+1}']['indexAverage'] = (
+                                    sectionData[f'lapse{i+1}'][diag]['indexAverage']
                                     if is_lapse_avail else None
                                 )
-                                sectionSummary[diag]['lapse{}'.format(i+1)]['overGoalStudents'] = (
-                                    sectionData['lapse{}'.format(i+1)][diag]['overGoalStudents']
+                                sectionSummary[diag][f'lapse{i+1}']['overGoalStudents'] = (
+                                    sectionData[f'lapse{i+1}'][diag]['overGoalStudents']
                                     if is_lapse_avail else None
                                 )
 
                             # improvement percentage
                             final_lapse = targetLapse if targetLapse and targetLapse in [2, 3] else 3
                             initial_index = sectionSummary[diag]['lapse1']['indexAverage']
-                            final_index = sectionSummary[diag]['lapse{}'.format(final_lapse)]['indexAverage']
+                            final_index = sectionSummary[diag][f'lapse{final_lapse}']['indexAverage']
                             if final_index is None and final_lapse == 3:
                                 final_index = sectionSummary[diag]['lapse2']['indexAverage']
                             if initial_index is None:
@@ -254,9 +249,9 @@ class StatisticsDiagnosticService():
                                 if initial_index is not None and final_index is not None else 0
                             )
                             valid_indices = [
-                                sectionSummary[diag]['lapse{}'.format(k)]['indexAverage']
+                                sectionSummary[diag][f'lapse{k}']['indexAverage']
                                 for k in range(1, 4)
-                                if sectionSummary[diag]['lapse{}'.format(k)]['indexAverage'] is not None
+                                if sectionSummary[diag][f'lapse{k}']['indexAverage'] is not None
                             ]
                             sectionSummary[diag]['totalIndexAverage'] = (
                                 sum(valid_indices) / len(valid_indices)
@@ -283,7 +278,7 @@ class StatisticsDiagnosticService():
 
                     for section in data['sections']:
                         for i in range(1, 4):
-                            lapse_key = 'lapse{}'.format(i)
+                            lapse_key = f'lapse{i}'
                             if (
                                 lapse_key in section
                                 and diag in section[lapse_key]
@@ -298,7 +293,7 @@ class StatisticsDiagnosticService():
                             sectionSummary = {
                                 'grade': section['grade'],
                                 'name': section['name'],
-                                'goal': goalSetting['grade{}'.format(section['grade'])][diagnostics[diag]],
+                                'goal': goalSetting[f"grade{section['grade']}"][diagnostics[diag]],
                                 'improvementPercentage': section['sectionSummary'][diag]['improvementPercentage'],
                                 'lapse1': {},
                                 'lapse2': {},
@@ -306,12 +301,12 @@ class StatisticsDiagnosticService():
                             sectionResultAcum = 0
                             sectionResultCount = 0
                             for i in range(1, 4):
-                                res_avg = section['sectionSummary'][diag]['lapse{}'.format(i)]['resultAverage']
-                                idx_avg = section['sectionSummary'][diag]['lapse{}'.format(i)]['indexAverage']
-                                over_goal = section['sectionSummary'][diag]['lapse{}'.format(i)]['overGoalStudents']
-                                sectionSummary['lapse{}'.format(i)]['resultAverage'] = res_avg
-                                sectionSummary['lapse{}'.format(i)]['indexAverage'] = idx_avg
-                                sectionSummary['lapse{}'.format(i)]['overGoalStudents'] = over_goal
+                                res_avg = section['sectionSummary'][diag][f'lapse{i}']['resultAverage']
+                                idx_avg = section['sectionSummary'][diag][f'lapse{i}']['indexAverage']
+                                over_goal = section['sectionSummary'][diag][f'lapse{i}']['overGoalStudents']
+                                sectionSummary[f'lapse{i}']['resultAverage'] = res_avg
+                                sectionSummary[f'lapse{i}']['indexAverage'] = idx_avg
+                                sectionSummary[f'lapse{i}']['overGoalStudents'] = over_goal
                                 if res_avg is not None:
                                     sectionResultAcum += res_avg
                                     sectionResultCount += 1
@@ -322,20 +317,20 @@ class StatisticsDiagnosticService():
                                 sectionSummary)
                     if diagSummary['sections']:
                         for i in range(1, 4):
-                            diagSummary['lapse{}ResultAverage'.format(i)] = (
+                            diagSummary[f'lapse{i}ResultAverage'] = (
                                 round(lapseResultTotalAcum[i] / lapseParticipantsAcum[i], 2)
                                 if lapseParticipantsAcum[i] > 0 else None
                             )
-                            diagSummary['lapse{}IndexAverage'.format(i)] = (
+                            diagSummary[f'lapse{i}IndexAverage'] = (
                                 round(lapseIndexTotalAcum[i] / lapseIndexParticipantsAcum[i], 2)
                                 if lapseIndexParticipantsAcum[i] > 0 else None
                             )
                             if lapseParticipantsAcum[i] == 0:
-                                data["totales"]['lapse{}'.format(i)][diag]['studentsMeta'] = None
+                                data["totales"][f'lapse{i}'][diag]['studentsMeta'] = None
 
                         final_lapse = targetLapse if targetLapse and targetLapse in [2, 3] else 3
                         initial_index = diagSummary['lapse1IndexAverage']
-                        final_index = diagSummary['lapse{}IndexAverage'.format(final_lapse)]
+                        final_index = diagSummary[f'lapse{final_lapse}IndexAverage']
                         if final_index is None and final_lapse == 3:
                             final_index = diagSummary['lapse2IndexAverage']
                         if initial_index is None:

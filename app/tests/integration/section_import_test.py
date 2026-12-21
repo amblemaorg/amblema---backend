@@ -42,7 +42,7 @@ class SectionImportTest(unittest.TestCase):
         self.schoolYear.initFirstPecaSetting()
         # initFirstPecaSetting no crea readingOlympics y el pre_save del PECA lo exige
         for i in range(3):
-            self.schoolYear.pecaSetting['lapse{}'.format(i + 1)].readingOlympics = ReadingOlympics()
+            self.schoolYear.pecaSetting[f'lapse{i + 1}'].readingOlympics = ReadingOlympics()
         self.schoolYear.save()
 
         self.role = Role(name="School", devName="school")
@@ -95,7 +95,7 @@ class SectionImportTest(unittest.TestCase):
 
     def post(self, body):
         return self.client().post(
-            '/section/load/{}'.format(str(self.pecaProject.id)),
+            f'/section/load/{str(self.pecaProject.id)}',
             data=json.dumps(body),
             content_type='application/json')
 
@@ -158,8 +158,8 @@ class SectionImportTest(unittest.TestCase):
             "action": "import",
             "section": str(self.section2B.id),
             "students": [
-                self.student("Ana", "Perez", "30111222", grade="2do grado", sectionName=u"Sección b"),
-                self.student("Luis", "Rojas", "30111223", grade=u"Segundo", sectionName="B"),
+                self.student("Ana", "Perez", "30111222", grade="2do grado", sectionName="Sección b"),
+                self.student("Luis", "Rojas", "30111223", grade="Segundo", sectionName="B"),
                 self.student("Eva", "Diaz", "30111224", grade=2, sectionName=" b "),
             ]
         })

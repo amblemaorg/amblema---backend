@@ -37,11 +37,11 @@ class StudentService():
                         student[field] = data[field]
                     
                     for i in range(3):
-                        student['lapse{}'.format(i+1)] = Diagnostic()
+                        student[f'lapse{i+1}'] = Diagnostic()
                     if self.checkForDuplicated(section, student):
                         raise ValidationError(
                             {"name": [{"status": "5",
-                                       "msg": "Duplicated record found: {}".format(student.firstName)}]}
+                                       "msg": f"Duplicated record found: {student.firstName}"}]}
                         )
                     try:
                         
@@ -171,7 +171,7 @@ class StudentService():
                     entity = ''
                     # validate olympics
                     for lapse in [1, 2, 3]:
-                        olympics = peca['lapse{}'.format(lapse)].olympics
+                        olympics = peca[f'lapse{lapse}'].olympics
                         if olympics:
                             enrolled = olympics.students.filter(
                                 id=studentId).first()

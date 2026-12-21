@@ -436,7 +436,7 @@ class StatisticsTest(unittest.TestCase):
             ],
         }
         res = self.client().post(
-            '/pecaprojects/annualpreparation/{}'.format(self.pecaProject.id),
+            f'/pecaprojects/annualpreparation/{self.pecaProject.id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -446,9 +446,7 @@ class StatisticsTest(unittest.TestCase):
             "annualPreparationStatus": "2"
         }
         res = self.client().put(
-            '/pecaprojects/annualpreparation/{}/{}'.format(
-                self.pecaProject.id,
-                self.school.teachers[1].id),
+            f'/pecaprojects/annualpreparation/{self.pecaProject.id}/{self.school.teachers[1].id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -551,16 +549,16 @@ class StatisticsTest(unittest.TestCase):
         peca.save()
 
         # Coordinadores (userType=1): 1 estado, 2 estados, estado sin datos, id inválido
-        res = self.client().get('/statistics/usersreport/1?status=1&state={}'.format(self.state.id))
+        res = self.client().get(f'/statistics/usersreport/1?status=1&state={self.state.id}')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(json.loads(res.data)['users']), 1)
 
         res = self.client().get(
-            '/statistics/usersreport/1?status=1&state={},{}'.format(self.state.id, state2.id))
+            f'/statistics/usersreport/1?status=1&state={self.state.id},{state2.id}')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(json.loads(res.data)['users']), 2)
 
-        res = self.client().get('/statistics/usersreport/1?status=1&state={}'.format(state3.id))
+        res = self.client().get(f'/statistics/usersreport/1?status=1&state={state3.id}')
         self.assertEqual(len(json.loads(res.data)['users']), 0)
 
         res = self.client().get('/statistics/usersreport/1?status=1&state=invalid-id')
@@ -568,26 +566,26 @@ class StatisticsTest(unittest.TestCase):
         self.assertEqual(len(json.loads(res.data)['users']), 0)
 
         # Escuelas (userType=2): 1 estado y 2 estados
-        res = self.client().get('/statistics/usersreport/2?status=1&state={}'.format(state2.id))
+        res = self.client().get(f'/statistics/usersreport/2?status=1&state={state2.id}')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(json.loads(res.data)['users']), 1)
 
         res = self.client().get(
-            '/statistics/usersreport/2?status=1&state={},{}'.format(self.state.id, state2.id))
+            f'/statistics/usersreport/2?status=1&state={self.state.id},{state2.id}')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(json.loads(res.data)['users']), 2)
 
         # Docentes (userType=3): 1 estado, 2 estados, estado sin datos
-        res = self.client().get('/statistics/usersreport/3?status=1&state={}'.format(self.state.id))
+        res = self.client().get(f'/statistics/usersreport/3?status=1&state={self.state.id}')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(json.loads(res.data)['users']), 1)
 
         res = self.client().get(
-            '/statistics/usersreport/3?status=1&state={},{}'.format(self.state.id, state2.id))
+            f'/statistics/usersreport/3?status=1&state={self.state.id},{state2.id}')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(json.loads(res.data)['users']), 2)
 
-        res = self.client().get('/statistics/usersreport/3?status=1&state={}'.format(state3.id))
+        res = self.client().get(f'/statistics/usersreport/3?status=1&state={state3.id}')
         self.assertEqual(len(json.loads(res.data)['users']), 0)
 
     def tearDown(self):

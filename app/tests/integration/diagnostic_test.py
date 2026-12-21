@@ -227,11 +227,7 @@ class DiagnosticTest(unittest.TestCase):
             "wordsPerMin": 70
         }
         res = self.client().post(
-            '/pecaprojects/diagnostics/reading/{}/{}/{}/{}'.format(
-                "1",
-                self.pecaProject.id,
-                self.pecaProject.school.sections[0].id,
-                self.pecaProject.school.sections[0].students[0].id),
+            f'/pecaprojects/diagnostics/reading/{"1"}/{self.pecaProject.id}/{self.pecaProject.school.sections[0].id}/{self.pecaProject.school.sections[0].students[0].id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)
@@ -260,11 +256,7 @@ class DiagnosticTest(unittest.TestCase):
 
         # delete
         res = self.client().delete(
-            '/pecaprojects/diagnostics/reading/{}/{}/{}/{}'.format(
-                "1",
-                self.pecaProject.id,
-                self.pecaProject.school.sections[0].id,
-                self.pecaProject.school.sections[0].students[0].id))
+            f'/pecaprojects/diagnostics/reading/{"1"}/{self.pecaProject.id}/{self.pecaProject.school.sections[0].id}/{self.pecaProject.school.sections[0].students[0].id}')
         self.assertEqual(res.status_code, 200)
 
         self.pecaProject = PecaProject.objects.get(id=self.pecaProject.id)
@@ -289,11 +281,7 @@ class DiagnosticTest(unittest.TestCase):
         }
 
         res = self.client().post(
-            '/pecaprojects/diagnostics/math/{}/{}/{}/{}'.format(
-                "1",
-                self.pecaProject.id,
-                self.pecaProject.school.sections[0].id,
-                self.pecaProject.school.sections[0].students[1].id),
+            f'/pecaprojects/diagnostics/math/{"1"}/{self.pecaProject.id}/{self.pecaProject.school.sections[0].id}/{self.pecaProject.school.sections[0].students[1].id}',
             data=json.dumps(requestData),
             content_type='application/json')
 
@@ -323,11 +311,7 @@ class DiagnosticTest(unittest.TestCase):
 
         # delete
         res = self.client().delete(
-            '/pecaprojects/diagnostics/math/{}/{}/{}/{}'.format(
-                "1",
-                self.pecaProject.id,
-                self.pecaProject.school.sections[0].id,
-                self.pecaProject.school.sections[0].students[1].id),
+            f'/pecaprojects/diagnostics/math/{"1"}/{self.pecaProject.id}/{self.pecaProject.school.sections[0].id}/{self.pecaProject.school.sections[0].students[1].id}',
             data=json.dumps(requestData),
             content_type='application/json')
         self.assertEqual(res.status_code, 200)

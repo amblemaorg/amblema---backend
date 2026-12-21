@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/fixtures.py
 """Datos de prueba reutilizables para las pruebas de integración."""
 

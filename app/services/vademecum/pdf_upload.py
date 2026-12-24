@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/pdf_upload.py
 """Recepción de PDF de fichas desde el backoffice (API-07, rehecho en API-11).
 
@@ -44,8 +43,7 @@ def storage_root():
 
 
 def too_large():
-    return error("file", "115", "File must be a PDF up to {} MB".format(
-        max_upload_bytes() // (1024 * 1024)))
+    return error("file", "115", f"File must be a PDF up to {max_upload_bytes() // (1024 * 1024)} MB")
 
 
 def body_too_large(request):
@@ -95,7 +93,7 @@ def check_pdf(path):
         document.close()
 
 
-class ReceivedPdf(object):
+class ReceivedPdf:
     """Contexto con la ruta del PDF recibido; el temporal se borra al salir."""
 
     def __init__(self, fileStorage):
@@ -114,7 +112,7 @@ class ReceivedPdf(object):
             return self
         incoming = os.path.join(root, "incoming")
         os.makedirs(incoming, exist_ok=True)
-        self.path = os.path.join(incoming, "{}.pdf".format(uuid.uuid4().hex))
+        self.path = os.path.join(incoming, f"{uuid.uuid4().hex}.pdf")
         try:
             save_pdf_stream(self.fileStorage.stream, self.path, max_upload_bytes())
             check_pdf(self.path)

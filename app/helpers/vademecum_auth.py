@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/helpers/vademecum_auth.py
 """Decoradores del docente de Vademécum (GES-03 4.1).
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_session_test.py
 """Login, sesión, recuperación de contraseña y /me del docente (API-04)."""
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/controllers/vademecum/indicator_controller.py
 """Indicadores de uso para el backoffice (API-17)."""
 

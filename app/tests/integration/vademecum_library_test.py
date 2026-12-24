@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_library_test.py
 """Favoritos, mis descargas y textos públicos del sitio (API-15)."""
 
@@ -28,8 +27,8 @@ class VademecumLibraryTest(unittest.TestCase):
                                        end=datetime(2027, 8, 31))
         from app.models.vademecum import VademecumSheetType
         self.hora = VademecumSheetType.objects(codePrefix="HT").first()
-        self.maria = self.create_account("maria@test.com", u"María")
-        self.jose = self.create_account("jose@test.com", u"José")
+        self.maria = self.create_account("maria@test.com", "María")
+        self.jose = self.create_account("jose@test.com", "José")
         self.authorize(self.maria)
         self.authorize(self.jose)
         from app.services.vademecum.token_service import issue_access_token
@@ -44,7 +43,7 @@ class VademecumLibraryTest(unittest.TestCase):
 
     def create_account(self, email, firstName):
         from app.models.vademecum import VademecumTeacherAccount
-        account = VademecumTeacherAccount(email=email, firstName=firstName, lastName=u"Prueba",
+        account = VademecumTeacherAccount(email=email, firstName=firstName, lastName="Prueba",
                                           status="1", emailVerifiedAt=datetime.utcnow())
         account.set_password("clave-segura")
         account.passwordChangedAt = datetime(2026, 1, 1)
@@ -58,8 +57,8 @@ class VademecumLibraryTest(unittest.TestCase):
 
     def create_sheet(self, number, status="published"):
         from app.models.vademecum import VademecumSheet
-        sheet = VademecumSheet(sheetType=self.hora, number=number, title=u"Ficha {}".format(number),
-                               description=u"Descripción", grades=["3"], status=status,
+        sheet = VademecumSheet(sheetType=self.hora, number=number, title=f"Ficha {number}",
+                               description="Descripción", grades=["3"], status=status,
                                publishedAt=datetime(2026, 11, 1))
         sheet.save()
         return sheet
@@ -69,7 +68,7 @@ class VademecumLibraryTest(unittest.TestCase):
         from app.models.vademecum import VademecumDownload
         year = year or self.year
         if school == "default":
-            school = {"id": "5f1a2b3c4d5e6f7081920a01", "name": u"Escuela Uno", "code": "OD1"}
+            school = {"id": "5f1a2b3c4d5e6f7081920a01", "name": "Escuela Uno", "code": "OD1"}
         VademecumDownload(
             sheet={"id": str(sheet.id), "code": sheet.code, "title": sheet.title},
             account={"id": str(account.id), "email": account.email},
@@ -83,11 +82,11 @@ class VademecumLibraryTest(unittest.TestCase):
         return self.client.get("/vademecum/me/downloads" + query, headers=headers)
 
     def put_favorite(self, sheetId, headers=None):
-        return self.client.put("/vademecum/me/favorites/{}".format(sheetId),
+        return self.client.put(f"/vademecum/me/favorites/{sheetId}",
                                headers=headers or self.mariaHeaders)
 
     def delete_favorite(self, sheetId, headers=None):
-        return self.client.delete("/vademecum/me/favorites/{}".format(sheetId),
+        return self.client.delete(f"/vademecum/me/favorites/{sheetId}",
                                   headers=headers or self.mariaHeaders)
 
     # --- Textos del sitio ---
@@ -103,8 +102,8 @@ class VademecumLibraryTest(unittest.TestCase):
     def test_everything_requires_a_teacher_token(self):
         sheet = self.create_sheet(41)
         self.assertEqual(self.client.get("/vademecum/me/favorites").status_code, 401)
-        self.assertEqual(self.client.put("/vademecum/me/favorites/{}".format(sheet.id)).status_code, 401)
-        self.assertEqual(self.client.delete("/vademecum/me/favorites/{}".format(sheet.id)).status_code, 401)
+        self.assertEqual(self.client.put(f"/vademecum/me/favorites/{sheet.id}").status_code, 401)
+        self.assertEqual(self.client.delete(f"/vademecum/me/favorites/{sheet.id}").status_code, 401)
         self.assertEqual(self.client.get("/vademecum/me/downloads").status_code, 401)
 
     def test_adding_a_favorite_twice_keeps_one_and_lists_the_newest_first(self):
@@ -115,7 +114,7 @@ class VademecumLibraryTest(unittest.TestCase):
         body = self.favorites(self.mariaHeaders).get_json()
         self.assertEqual([r["sheet"]["id"] for r in body["records"]], [str(second.id), str(first.id)])
         self.assertEqual(body["pagination"]["total"], 2)
-        self.assertEqual(body["records"][0]["sheet"]["title"], u"Ficha 42")
+        self.assertEqual(body["records"][0]["sheet"]["title"], "Ficha 42")
         self.assertIn("createdAt", body["records"][0])
 
     def test_favorites_are_private_to_each_teacher(self):
@@ -183,7 +182,7 @@ class VademecumLibraryTest(unittest.TestCase):
         self.assertEqual((first["timesDownloaded"], first["origin"]), (2, "enrollment"))
         self.assertEqual(first["lastDownloadedAt"], "2026-11-05T00:00:00Z")
         self.assertEqual(first["school"], {"id": "5f1a2b3c4d5e6f7081920a01",
-                                           "name": u"Escuela Uno", "code": "OD1"})
+                                           "name": "Escuela Uno", "code": "OD1"})
         self.assertEqual(first["schoolYear"], {"id": str(self.year.id), "name": "2026 - 2027"})
         self.assertEqual(body["years"], [{"id": str(self.year.id), "name": "2026 - 2027"}])
         self.assertEqual(body["pagination"]["total"], 2)
@@ -203,9 +202,9 @@ class VademecumLibraryTest(unittest.TestCase):
         current = self.downloads(self.mariaHeaders).get_json()
         self.assertEqual([r["sheet"]["id"] for r in current["records"]], [str(new.id)])
         self.assertEqual({y["name"] for y in current["years"]}, {"2025 - 2026", "2026 - 2027"})
-        past = self.downloads(self.mariaHeaders, "?schoolYearId={}".format(previous.id)).get_json()
+        past = self.downloads(self.mariaHeaders, f"?schoolYearId={previous.id}").get_json()
         self.assertEqual([r["sheet"]["id"] for r in past["records"]], [str(old.id)])
-        empty = self.downloads(self.mariaHeaders, "?schoolYearId={}".format(ObjectId())).get_json()
+        empty = self.downloads(self.mariaHeaders, f"?schoolYearId={ObjectId()}").get_json()
         self.assertEqual(empty["pagination"]["total"], 0)
         self.assertEqual(self.downloads(self.mariaHeaders, "?schoolYearId=xx").status_code, 400)
 
@@ -241,7 +240,7 @@ class VademecumLibraryTest(unittest.TestCase):
     def test_favorites_are_frozen_without_active_access(self):
         from app.models.vademecum import VademecumFavorite
         from app.services.vademecum.token_service import issue_access_token
-        expired = self.create_account("vencido@test.com", u"Carlos")
+        expired = self.create_account("vencido@test.com", "Carlos")
         expiredHeaders = {"Authorization": "Bearer " + issue_access_token(expired)}
         existing = self.create_sheet(91)
         other = self.create_sheet(92)

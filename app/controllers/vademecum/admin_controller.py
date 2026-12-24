@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/controllers/vademecum/admin_controller.py
 """Administración del backoffice: tipos, áreas, fichas y textos del sitio (API-12)."""
 

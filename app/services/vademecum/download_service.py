@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/download_service.py
 """Descarga protegida de fichas y su registro (API-14, GES-02 4.3 y 5.8).
 
@@ -31,7 +30,7 @@ logger = logging.getLogger(__name__)
 UNSAFE_FILENAME_CHARS = re.compile(r'[\\/:*?"<>|\r\n\t]+')
 
 
-class Delivery(object):
+class Delivery:
     """Descarga ya registrada: lo que el controlador necesita para responder el PDF."""
 
     def __init__(self, download, path, filename):
@@ -41,9 +40,9 @@ class Delivery(object):
 
 
 def download_filename(sheet):
-    name = u"{} {}".format(sheet.code or u"", sheet.title or u"").strip()
-    name = UNSAFE_FILENAME_CHARS.sub(u" ", name)
-    return u" ".join(name.split())[:150] + u".pdf"
+    name = f"{sheet.code or ''} {sheet.title or ''}".strip()
+    name = UNSAFE_FILENAME_CHARS.sub(" ", name)
+    return " ".join(name.split())[:150] + ".pdf"
 
 
 def pdf_path(sheet):
@@ -58,7 +57,7 @@ def pdf_path(sheet):
     return path
 
 
-class DownloadService(object):
+class DownloadService:
 
     def __init__(self, enrollmentService=None):
         self.enrollment = enrollmentService or EnrollmentService()

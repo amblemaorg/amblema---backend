@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/recaptcha_service.py
 """Verificación de reCAPTCHA (GES-03 4.3). Sin RECAPTCHA_SECRET_KEY se omite."""
 

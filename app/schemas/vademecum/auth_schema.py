@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/schemas/vademecum/auth_schema.py
 """Validación de los payloads de autenticación del docente (GES-03)."""
 
@@ -11,7 +10,7 @@ from app.helpers.ma_schema_validators import Length, not_blank, validate_email
 NAME_LENGTH = Length(max=60)
 PASSWORD_LENGTH = Length(min=8, max=64)
 PASSWORD_FIELDS = ("password", "currentPassword", "newPassword")
-HAS_LETTER_RE = re.compile(u"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]")
+HAS_LETTER_RE = re.compile("[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]")
 HAS_DIGIT_RE = re.compile(r"\d")
 
 

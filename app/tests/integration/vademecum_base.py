@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_base.py
 """Base de las pruebas de administración de Vademécum (no es un archivo *_test)."""
 

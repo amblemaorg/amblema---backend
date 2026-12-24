@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/models/vademecum/sheet_type_model.py
 
 from datetime import datetime

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_access_request_test.py
 """Solicitudes de acceso y autorizaciones por año escolar (API-05)."""
 
@@ -18,7 +17,7 @@ EMAIL = "luis.gomez@gmail.com"
 class VademecumAccessRequestTest(VademecumAdminTestBase):
 
     def setUp(self):
-        super(VademecumAccessRequestTest, self).setUp()
+        super().setUp()
         self.year = create_school_year(name="2026 - 2027", start=datetime(2026, 10, 14),
                                        end=datetime(2027, 8, 31))
         for target in (SEND_VERIFICATION, SEND_NOTICE):
@@ -27,9 +26,9 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
             self.addCleanup(patcher.stop)
 
     def payload(self, **extra):
-        data = {"firstName": "Luis", "lastName": u"Gómez", "email": "Luis.Gomez@gmail.com ",
+        data = {"firstName": "Luis", "lastName": "Gómez", "email": "Luis.Gomez@gmail.com ",
                 "cardId": "V-12345678", "phone": "04141234567",
-                "institution": u"U.E. Los Robles"}
+                "institution": "U.E. Los Robles"}
         data.update(extra)
         return data
 
@@ -57,7 +56,7 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
         from app.models.vademecum import VademecumAccessRequest, VademecumTeacherAccount
         stored = VademecumAccessRequest.objects.get(id=res.get_json()["id"])
         self.assertEqual((stored.email, stored.institution, stored.schoolYear.id),
-                         (EMAIL, u"U.E. Los Robles", self.year.id))
+                         (EMAIL, "U.E. Los Robles", self.year.id))
         self.assertIsNone(stored.account)
         self.assertEqual(VademecumTeacherAccount.objects.count(), 0)
 
@@ -68,7 +67,7 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
             studentCount=32,
             state="Miranda",
             municipality="Chacao",
-            classroomNotes=u"Trabajo con 3.º grado en lectura comprensiva.",
+            classroomNotes="Trabajo con 3.º grado en lectura comprensiva.",
         )
         self.assertEqual(res.status_code, 201, res.get_data(as_text=True))
         records = self.bo("GET", "/access-requests?status=pending").get_json()["records"]
@@ -79,7 +78,7 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
         self.assertEqual(rec["studentCount"], 32)
         self.assertEqual(rec["state"], "Miranda")
         self.assertEqual(rec["municipality"], "Chacao")
-        self.assertEqual(rec["classroomNotes"], u"Trabajo con 3.º grado en lectura comprensiva.")
+        self.assertEqual(rec["classroomNotes"], "Trabajo con 3.º grado en lectura comprensiva.")
 
     def test_request_validation(self):
         res = self.request_access(firstName="", institution="", email="x")
@@ -96,7 +95,7 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
         self.request_access()
         self.assert_error(self.request_access(), 409, "email", "107")
         requestId = self.bo("GET", "/access-requests").get_json()["records"][0]["id"]
-        self.bo("POST", "/access-requests/{}/approve".format(requestId))
+        self.bo("POST", f"/access-requests/{requestId}/approve")
         self.assert_error(self.request_access(), 409, "email", "107")
 
     def test_without_current_year_answers_117(self):
@@ -126,7 +125,7 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
         found = self.bo("GET", "/access-requests?q=v-999").get_json()["records"]
         self.assertEqual([r["email"] for r in found], ["ana@test.com"])
         self.assertEqual(
-            self.bo("GET", "/access-requests?schoolYearId={}".format(self.year.id)).status_code,
+            self.bo("GET", f"/access-requests?schoolYearId={self.year.id}").status_code,
             200)
         for query in ("?status=x", "?schoolYearId=x", "?q=" + "a" * 101, "?page=x",
                       "?page=0", "?pageSize=101"):
@@ -134,7 +133,7 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
 
     def test_approve_creates_pending_account_authorization_and_emails_the_link(self):
         requestId = self.first_request_id()
-        res = self.bo("POST", "/access-requests/{}/approve".format(requestId))
+        res = self.bo("POST", f"/access-requests/{requestId}/approve")
         self.assertEqual(res.status_code, 200, res.get_data(as_text=True))
         body = res.get_json()
         self.assertEqual((body["status"], body["reviewedBy"]["id"]),
@@ -146,7 +145,7 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
         self.assertEqual(authorization.schoolYear.id, self.year.id)
         self.assertEqual(self.mail_account_service.call_count, 1)
         self.assertIn("/verificar-email?token=", self.mail_account_service.call_args[0][0])
-        self.assert_error(self.bo("POST", "/access-requests/{}/approve".format(requestId)),
+        self.assert_error(self.bo("POST", f"/access-requests/{requestId}/approve"),
                           409, "general", "118")
 
     def test_approve_reuses_an_active_account_and_notifies(self):
@@ -158,7 +157,7 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
         account.set_password("clave-segura")
         account.save()
         requestId = self.first_request_id()
-        self.bo("POST", "/access-requests/{}/approve".format(requestId))
+        self.bo("POST", f"/access-requests/{requestId}/approve")
         account.reload()
         self.assertEqual(account.status, "1")
         self.assertEqual(self.mail_account_service.call_count, 0)
@@ -193,15 +192,15 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
 
     def test_reject_requires_reason_and_emails_it(self):
         requestId = self.first_request_id()
-        self.assert_error(self.bo("POST", "/access-requests/{}/reject".format(requestId),
+        self.assert_error(self.bo("POST", f"/access-requests/{requestId}/reject",
                                      {"reason": ""}), 400, "reason", "2")
-        res = self.bo("POST", "/access-requests/{}/reject".format(requestId),
-                         {"reason": u"No es docente"})
+        res = self.bo("POST", f"/access-requests/{requestId}/reject",
+                         {"reason": "No es docente"})
         self.assertEqual((res.get_json()["status"], res.get_json()["rejectionReason"]),
-                         ("rejected", u"No es docente"))
-        self.assert_error(self.bo("POST", "/access-requests/{}/reject".format(requestId),
-                                     {"reason": u"Otra vez"}), 409, "general", "118")
-        self.assertIn(u"No es docente", self.mail_access_request_service.call_args[0][1])
+                         ("rejected", "No es docente"))
+        self.assert_error(self.bo("POST", f"/access-requests/{requestId}/reject",
+                                     {"reason": "Otra vez"}), 409, "general", "118")
+        self.assertIn("No es docente", self.mail_access_request_service.call_args[0][1])
         from app.models.vademecum import VademecumTeacherAccount
         self.assertEqual(VademecumTeacherAccount.objects.count(), 0)
         # Rechazada no bloquea una nueva solicitud
@@ -211,7 +210,7 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
         from app.services.vademecum.access_request_service import notify
         self.mail_access_request_service.return_value = ({"msg": "Gmail down"}, 400)
         requestId = self.first_request_id()
-        res = self.bo("POST", "/access-requests/{}/reject".format(requestId),
+        res = self.bo("POST", f"/access-requests/{requestId}/reject",
                          {"reason": "x"})
         self.assertEqual(res.status_code, 200)
         self.mail_access_request_service.side_effect = RuntimeError("smtp down")
@@ -223,7 +222,7 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
         for path in ("/access-requests", "/authorizations"):
             self.assertEqual(self.bo("GET", path, headers=self.headers(coordinator))
                              .status_code, 403)
-        self.assertEqual(self.bo("POST", "/access-requests/{}/approve".format(requestId),
+        self.assertEqual(self.bo("POST", f"/access-requests/{requestId}/approve",
                                     headers={}).status_code, 401)
 
     # --- Autorización: externo y vencimiento ---
@@ -244,7 +243,7 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
 
     def test_authorized_teacher_appears_as_external_until_the_year_changes(self):
         requestId = self.first_request_id()
-        self.bo("POST", "/access-requests/{}/approve".format(requestId))
+        self.bo("POST", f"/access-requests/{requestId}/approve")
         token = self.activate()
         self.assertEqual(self.me(token)["access"]["origin"], "external")
         records = self.bo("GET", "/authorizations").get_json()["records"]
@@ -266,20 +265,20 @@ class VademecumAccessRequestTest(VademecumAdminTestBase):
         self.assertEqual(self.me(token)["access"]["origin"], "none")
         self.assertEqual(self.bo("GET", "/authorizations").get_json()["records"], [])
         self.assertEqual(self.bo("GET", "/authorizations?page=0").status_code, 400)
-        old = self.bo("GET", "/authorizations?schoolYearId={}".format(self.year.id))
+        old = self.bo("GET", f"/authorizations?schoolYearId={self.year.id}")
         self.assertEqual(len(old.get_json()["records"]), 1)
 
     def test_revoke_keeps_the_record_and_removes_access(self):
         requestId = self.first_request_id()
-        self.bo("POST", "/access-requests/{}/approve".format(requestId))
+        self.bo("POST", f"/access-requests/{requestId}/approve")
         token = self.activate()
         authorizationId = self.bo("GET", "/authorizations").get_json()["records"][0]["id"]
-        res = self.bo("POST", "/authorizations/{}/revoke".format(authorizationId))
+        res = self.bo("POST", f"/authorizations/{authorizationId}/revoke")
         self.assertIsNotNone(res.get_json()["revokedAt"])
         self.assertEqual(self.me(token)["access"]["origin"], "none")
         # Una nueva solicitud aprobada renueva la misma autorización del año
         requestId = self.first_request_id()
-        self.bo("POST", "/access-requests/{}/approve".format(requestId))
+        self.bo("POST", f"/access-requests/{requestId}/approve")
         self.assertEqual(self.me(token)["access"]["origin"], "external")
         from app.models.vademecum import VademecumAuthorization
         self.assertEqual(VademecumAuthorization.objects.count(), 1)

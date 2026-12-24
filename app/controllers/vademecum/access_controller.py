@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/controllers/vademecum/access_controller.py
 """Solicitudes de acceso (pública y backoffice) y autorizaciones por año (API-05)."""
 

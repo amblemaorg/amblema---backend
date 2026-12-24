@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/sheet_media.py
 """Archivos derivados de cada ficha (API-10): PDF comprimido, imágenes WebP y texto.
 
@@ -72,9 +71,9 @@ def compress_pdf(source, target):
     if binary:
         temporary = target + ".gs-tmp"
         command = [binary, "-sDEVICE=pdfwrite", "-dCompatibilityLevel=1.5",
-                   "-dPDFSETTINGS={}".format(ghostscript_preset()),
+                   f"-dPDFSETTINGS={ghostscript_preset()}",
                    "-dPassThroughJPEGImages=false", "-dNOPAUSE", "-dBATCH",
-                   "-dQUIET", "-dSAFER", "-sOutputFile={}".format(temporary), source]
+                   "-dQUIET", "-dSAFER", f"-sOutputFile={temporary}", source]
         try:
             subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                            timeout=ghostscript_timeout(), check=True)
@@ -161,7 +160,7 @@ def render_pdf_page(pdf_file_path, page_number, target):
 def extract_text(document):
     """Texto de todas las páginas en una sola línea, recortado para el índice."""
     parts = [document.load_page(index).get_text("text") for index in range(document.page_count)]
-    text = re.sub(r"\s+", u" ", u" ".join(parts)).strip()
+    text = re.sub(r"\s+", " ", " ".join(parts)).strip()
     return text[:MAX_SEARCH_TEXT] or None
 
 
@@ -173,7 +172,7 @@ def storage_root():
 
 
 def sheet_dir(sheetId):
-    return "sheets/{}".format(sheetId)
+    return f"sheets/{sheetId}"
 
 
 def build_sheet_files(source, sheetId, pages=None):
@@ -189,7 +188,7 @@ def build_sheet_files(source, sheetId, pages=None):
         raise RuntimeError("VADEMECUM_STORAGE_PATH is not configured")
     relative = sheet_dir(sheetId)
     target = os.path.join(root, relative)
-    work = os.path.join(target, "tmp-{}".format(uuid.uuid4().hex))
+    work = os.path.join(target, f"tmp-{uuid.uuid4().hex}")
     os.makedirs(work)
     try:
         if pages is None:
@@ -224,7 +223,7 @@ def build_sheet_files(source, sheetId, pages=None):
                                      os.path.join(work, "preview.webp"))
             pageNames = ["page-1.webp"]
             for number in range(2, pageCount + 1):
-                name = "page-{}.webp".format(number)
+                name = f"page-{number}.webp"
                 image = page_image(document.load_page(number - 1), PAGE_VIEW_WIDTH)
                 save_webp(image, os.path.join(work, name), PAGE_VIEW_QUALITY)
                 pageNames.append(name)
@@ -267,7 +266,7 @@ def regenerate_page_images(sheetFile):
     count = sheetFile.pageCount or 0
     generated = 0
     for number in range(1, count + 1):
-        target = os.path.join(folder, "page-{}.webp".format(number))
+        target = os.path.join(folder, f"page-{number}.webp")
         if not os.path.isfile(target) and render_pdf_page(pdf, number, target):
             generated += 1
     for name in os.listdir(folder):

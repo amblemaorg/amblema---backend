@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/teacher_admin_service.py
 """Docentes con acceso efectivo a Vademécum por año escolar (backoffice).
 
@@ -61,13 +60,13 @@ def _matches_query(record, q_lower):
         record.get("email") or "",
         record.get("firstName") or "",
         record.get("lastName") or "",
-        u"{} {}".format(record.get("firstName") or "", record.get("lastName") or "").strip(),
+        f"{record.get('firstName') or ''} {record.get('lastName') or ''}".strip(),
         record.get("cardId") or "",
     )
     return any(q_lower in value.lower() for value in fields if value)
 
 
-class TeacherAdminService(object):
+class TeacherAdminService:
 
     def __init__(self, enrollmentService=None):
         self.enrollment = enrollmentService or EnrollmentService()

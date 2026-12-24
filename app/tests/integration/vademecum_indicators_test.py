@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_indicators_test.py
 """Indicadores de uso para el backoffice (API-17)."""
 
@@ -18,14 +17,14 @@ STATE_ZULIA = str(ObjectId())
 class VademecumIndicatorsTest(VademecumAdminTestBase):
 
     def setUp(self):
-        super(VademecumIndicatorsTest, self).setUp()
+        super().setUp()
         self.year = create_school_year(name="2026 - 2027", start=datetime(2026, 10, 14),
                                        end=datetime(2027, 8, 31))
         self.oldYear = create_school_year(name="2025 - 2026", start=datetime(2025, 9, 1),
                                           end=datetime(2026, 7, 31), status="2")
-        self.maria = self.account("maria@test.com", u"María", u"Pérez")
-        self.jose = self.account("jose@test.com", u"José", u"Rojas")
-        self.ana = self.account("ana@test.com", u"Ana", u"Externa")
+        self.maria = self.account("maria@test.com", "María", "Pérez")
+        self.jose = self.account("jose@test.com", "José", "Rojas")
+        self.ana = self.account("ana@test.com", "Ana", "Externa")
         self.schoolA = {"id": str(ObjectId()), "name": "Escuela A", "code": "OD1",
                         "stateId": STATE_LARA, "stateName": "Lara"}
         self.schoolB = {"id": str(ObjectId()), "name": "Escuela B", "code": "OD2",
@@ -162,17 +161,17 @@ class VademecumIndicatorsTest(VademecumAdminTestBase):
         self.assert_error(self.get("/teachers?q=" + "a" * 101), 400, "q", "1")
 
     def test_teacher_downloads_include_marked_redownloads(self):
-        data = self.ok("/teachers/%s/downloads" % self.maria.id)
+        data = self.ok(f"/teachers/{self.maria.id}/downloads")
         self.assertEqual(data["pagination"]["total"], 4)
         first = data["records"][0]
         self.assertTrue(first["isRedownload"])
         self.assertEqual((first["sheet"]["code"], first["school"]["name"],
                           first["schoolYear"]["id"]), ("HT-1", "Escuela A", str(self.year.id)))
-        ana = self.ok("/teachers/%s/downloads" % self.ana.id)
+        ana = self.ok(f"/teachers/{self.ana.id}/downloads")
         self.assertIsNone(ana["records"][0]["school"])
 
     def test_teacher_downloads_not_found(self):
-        self.assert_error(self.get("/teachers/%s/downloads" % ObjectId()), 404, "general", "5")
+        self.assert_error(self.get(f"/teachers/{ObjectId()}/downloads"), 404, "general", "5")
         self.assert_error(self.get("/teachers/x/downloads"), 404, "general", "5")
 
     # --- Exportación ---
@@ -195,7 +194,7 @@ class VademecumIndicatorsTest(VademecumAdminTestBase):
                          ["maria@test.com", "ana@test.com", "jose@test.com"])  # empate: apellido
         maria, jose = data["records"][0], data["records"][2]
         self.assertEqual((maria["firstName"], maria["lastName"], maria["origin"],
-                          maria["originLabel"]), (u"María", u"Pérez", "enrollment", u"Matrícula"))
+                          maria["originLabel"]), ("María", "Pérez", "enrollment", "Matrícula"))
         self.assertEqual((maria["schools"], maria["schoolCodes"], maria["states"],
                           maria["downloads"]), ("Escuela A", "OD1", "Lara", 3))
         self.assertTrue(maria["lastDownloadAt"].endswith("Z"))
@@ -241,15 +240,15 @@ class VademecumIndicatorsTest(VademecumAdminTestBase):
         self.assert_error(self.get("/teachers?page=abc"), 400, "page", "1")
         self.assert_error(self.get("/teachers?page=0"), 400, "page", "1")
         self.assert_error(
-            self.get("/teachers/{}/downloads?schoolYearId=x".format(self.maria.id)),
+            self.get(f"/teachers/{self.maria.id}/downloads?schoolYearId=x"),
             400, "schoolYearId", "1")
         self.assert_error(
-            self.get("/teachers/{}/downloads?page=0".format(self.maria.id)),
+            self.get(f"/teachers/{self.maria.id}/downloads?page=0"),
             400, "page", "1")
         SchoolYear.objects(id=self.year.id).update(set__status="2")
         self.assertEqual(self.ok("/teachers")["records"], [])
         self.assertEqual(
-            self.ok("/teachers/{}/downloads".format(self.maria.id))["records"], [])
+            self.ok(f"/teachers/{self.maria.id}/downloads")["records"], [])
         data = self.ok("/teachers/export")
         self.assertIsNone(data["schoolYear"])
         self.assertEqual((data["total"], data["records"]), (0, []))

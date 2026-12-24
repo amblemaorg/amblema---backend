@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/token_service.py
 """Tokens de docente (GES-03 4.1) y enlaces de correo.
 
@@ -55,8 +54,7 @@ def _issue(account, kind, lifetime):
     payload = {"sub": str(account.id), "type": TOKEN_TYPE, "kind": kind,
                "pv": password_version(account),
                "iat": _timestamp(now), "exp": _timestamp(now + lifetime)}
-    token = jwt.encode(payload, _secret(), algorithm=ALGORITHM)
-    return token.decode("utf-8") if isinstance(token, bytes) else token
+    return jwt.encode(payload, _secret(), algorithm=ALGORITHM)
 
 
 def issue_access_token(account):

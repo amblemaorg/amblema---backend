@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_catalog_test.py
 """Catálogo público y búsqueda (API-13)."""
 
@@ -29,8 +28,8 @@ class VademecumCatalogTest(unittest.TestCase):
         from app.models.vademecum import VademecumArea, VademecumSheetType
         self.hora = VademecumSheetType.objects(codePrefix="HT").first()
         self.ingenio = VademecumSheetType.objects(codePrefix="IM").first()
-        self.lectora = VademecumArea.objects(name=u"Comprensión lectora").first()
-        self.geometria = VademecumArea.objects(name=u"Geometría").first()
+        self.lectora = VademecumArea.objects(name="Comprensión lectora").first()
+        self.geometria = VademecumArea.objects(name="Geometría").first()
         self.storage = tempfile.mkdtemp()
         self.app.config["VADEMECUM_STORAGE_PATH"] = self.storage
         self.base = datetime(2026, 11, 1)
@@ -42,13 +41,13 @@ class VademecumCatalogTest(unittest.TestCase):
 
     def sheet(self, sheetType, number, status="published", days=0, **extra):
         from app.models.vademecum import SheetFile, VademecumSheet
-        data = dict(sheetType=sheetType, number=number, title=u"Ficha {}".format(number),
-                    description=u"Descripción", grades=["3"], status=status,
+        data = dict(sheetType=sheetType, number=number, title=f"Ficha {number}",
+                    description="Descripción", grades=["3"], status=status,
                     publishedAt=self.base + timedelta(days=days),
-                    file=SheetFile(pdfPath="sheets/{}.pdf".format(number), sizeBytes=1000,
-                                   pageCount=2, thumbnailPath="thumbs/{}.webp".format(number),
-                                   previewPath="previews/{}.webp".format(number)),
-                    searchText=u"texto oculto de la ficha")
+                    file=SheetFile(pdfPath=f"sheets/{number}.pdf", sizeBytes=1000,
+                                   pageCount=2, thumbnailPath=f"thumbs/{number}.webp",
+                                   previewPath=f"previews/{number}.webp"),
+                    searchText="texto oculto de la ficha")
         data.update(extra)
         sheet = VademecumSheet(**data)
         sheet.save()
@@ -70,8 +69,8 @@ class VademecumCatalogTest(unittest.TestCase):
     def teacher_account(self, active=True, email="docente.catalogo@gmail.com"):
         from app.models.vademecum import VademecumAuthorization, VademecumTeacherAccount
         sy = self.ensure_school_year()
-        account = VademecumTeacherAccount(email=email, firstName=u"Ana",
-                                          lastName=u"Gómez", status="1",
+        account = VademecumTeacherAccount(email=email, firstName="Ana",
+                                          lastName="Gómez", status="1",
                                           emailVerifiedAt=datetime.utcnow())
         account.set_password("clave-segura")
         account.passwordChangedAt = datetime(2026, 1, 1)
@@ -124,17 +123,17 @@ class VademecumCatalogTest(unittest.TestCase):
         self.assertNotIn("series", record)
         self.assertEqual(record["sheetType"]["codePrefix"], "IM")
         self.assertEqual(record["areas"], [{"id": str(self.lectora.id),
-                                            "name": u"Comprensión lectora"}])
+                                            "name": "Comprensión lectora"}])
         self.assertEqual((record["ratingAverage"], record["ratingCount"]), (4.5, 2))
         # Sin sesión nunca se expone la miniatura nítida, solo la vista previa difuminada
         self.assertIsNone(record["thumbnailUrl"])
         self.assertTrue(record["previewUrl"].startswith(
-            "/vademecum/sheets/{}/preview.webp?v=".format(record["id"])))
+            f"/vademecum/sheets/{record["id"]}/preview.webp?v="))
         authRecord = self.get("/vademecum/sheets", headers=self.teacher_headers()) \
             .get_json()["records"][0]
         self.assertTrue(authRecord["thumbnailUrl"].startswith(
-            "/vademecum/sheets/{}/thumbnail.webp?v=".format(authRecord["id"])))
-        self.assertEqual(record["description"], u"Descripción")
+            f"/vademecum/sheets/{authRecord["id"]}/thumbnail.webp?v="))
+        self.assertEqual(record["description"], "Descripción")
         raw = str(record)
         for hidden in (".pdf", "pdfPath", "searchText", "texto oculto"):
             self.assertNotIn(hidden, raw)
@@ -230,7 +229,7 @@ class VademecumCatalogTest(unittest.TestCase):
         account = VademecumTeacherAccount(email="comentario@test.com", firstName="A",
                                           lastName="B", status="1")
         account.save()
-        VademecumRating(account=account, sheet=rated, stars=5, comment=u"Bien",
+        VademecumRating(account=account, sheet=rated, stars=5, comment="Bien",
                         commentStatus="approved").save()
         self.assertEqual(self.codes(self.get("/vademecum/sheets", onlyCommented=1)), ["HT-1"])
         self.assertEqual(self.codes(self.get("/vademecum/sheets", minRating="rated")), ["HT-1"])
@@ -280,7 +279,7 @@ class VademecumCatalogTest(unittest.TestCase):
         self.sheet(self.hora, 2, publishedAt=now - timedelta(days=60),
                    ratingSum=9, ratingCount=2)
         for index, status in enumerate(("approved", "hidden")):
-            account = VademecumTeacherAccount(email="c{}@test.com".format(index),
+            account = VademecumTeacherAccount(email=f"c{index}@test.com",
                                               firstName="A", lastName="B", status="1")
             account.save()
             VademecumRating(account=account, sheet=recent, stars=5, comment="Texto",
@@ -291,19 +290,19 @@ class VademecumCatalogTest(unittest.TestCase):
         self.assertEqual(res.get_json()["records"][0]["commentCount"], 1)
 
     def test_spanish_search_with_relevance(self):
-        self.sheet(self.hora, 1, title=u"Lectura de cuentos", description=u"Problemas geométricos sencillos")
-        self.sheet(self.hora, 2, title=u"Problemas geométricos", description=u"Figuras")
-        self.sheet(self.hora, 3, title=u"Sumas", description=u"Operaciones")
+        self.sheet(self.hora, 1, title="Lectura de cuentos", description="Problemas geométricos sencillos")
+        self.sheet(self.hora, 2, title="Problemas geométricos", description="Figuras")
+        self.sheet(self.hora, 3, title="Sumas", description="Operaciones")
         res = self.get("/vademecum/sheets", q="geometricos", sort="relevance")
         self.assertEqual(self.codes(res), ["HT-2", "HT-1"])
         self.assertEqual(sorted(self.codes(self.get("/vademecum/sheets", q="oculto"))),
                          ["HT-1", "HT-2", "HT-3"])
 
     def test_partial_text_search_matches_prefixes_and_ignores_accents(self):
-        self.sheet(self.hora, 1, title=u"Medidas de peso", description=u"Uso de la balanza en el aula")
-        self.sheet(self.hora, 2, title=u"La balanza mágica", description=u"Equilibrio y equivalencias")
-        self.sheet(self.hora, 3, title=u"Geografía de Venezuela", description=u"Regiones naturales")
-        self.sheet(self.hora, 4, title=u"Sumas", description=u"Operaciones básicas")
+        self.sheet(self.hora, 1, title="Medidas de peso", description="Uso de la balanza en el aula")
+        self.sheet(self.hora, 2, title="La balanza mágica", description="Equilibrio y equivalencias")
+        self.sheet(self.hora, 3, title="Geografía de Venezuela", description="Regiones naturales")
+        self.sheet(self.hora, 4, title="Sumas", description="Operaciones básicas")
 
         # Prefijo parcial ('balan' -> 'balanza') prioriza título sobre descripción en relevance
         res = self.get("/vademecum/sheets", q="balan", sort="relevance")
@@ -311,7 +310,7 @@ class VademecumCatalogTest(unittest.TestCase):
         # Insensible a tildes en prefijo parcial ('geogra' -> 'Geografía')
         self.assertEqual(self.codes(self.get("/vademecum/sheets", q="geogra")), ["HT-3"])
         # También funciona combinado con filtros agregados (minRating / sort=rating)
-        self.sheet(self.ingenio, 5, title=u"Balanza numérica", description=u"Reto",
+        self.sheet(self.ingenio, 5, title="Balanza numérica", description="Reto",
                    ratingSum=10, ratingCount=2)
         resAgg = self.get("/vademecum/sheets", q="balan", minRating="rated", sort="relevance")
         self.assertEqual(self.codes(resAgg), ["IM-5"])
@@ -319,8 +318,8 @@ class VademecumCatalogTest(unittest.TestCase):
     def test_search_by_code(self):
         for n in (1, 2, 10, 12):
             self.sheet(self.ingenio, n)
-        self.sheet(self.hora, 41, title=u"Identifica la palabra")
-        self.sheet(self.hora, 4, title=u"Rimas", status="draft")  # no publicada: no aparece
+        self.sheet(self.hora, 41, title="Identifica la palabra")
+        self.sheet(self.hora, 4, title="Rimas", status="draft")  # no publicada: no aparece
         # Código que empieza por: en orden de número (10 antes que 12) con relevancia
         self.assertEqual(self.codes(self.get("/vademecum/sheets", q="IM-1", sort="relevance")),
                          ["IM-1", "IM-10", "IM-12"])
@@ -356,23 +355,23 @@ class VademecumCatalogTest(unittest.TestCase):
         sheet = self.sheet(self.hora, 41)
         from app.models.vademecum import VademecumRating, VademecumTeacherAccount
         for i, status in enumerate(("approved", "pending", "approved")):
-            account = VademecumTeacherAccount(email="d{}@test.com".format(i), firstName="A",
+            account = VademecumTeacherAccount(email=f"d{i}@test.com", firstName="A",
                                               lastName="B", status="1")
             account.save()
             VademecumRating(account=account, sheet=sheet, stars=5, comment="Bien",
                             commentStatus=status).save()
-        body = self.get("/vademecum/sheets/{}".format(sheet.id)).get_json()
+        body = self.get(f"/vademecum/sheets/{sheet.id}").get_json()
         self.assertEqual(body["code"], "HT-41")
         self.assertEqual((body["description"], body["pageCount"], body["sizeBytes"]),
-                         (u"Descripción", 2, 1000))
+                         ("Descripción", 2, 1000))
         self.assertEqual(body["commentCount"], 2)
         self.assertNotIn("pdf", str(body).lower())
 
     def test_detail_still_exposes_file_metadata(self):
         """Red de seguridad: el detalle no debe perder metadatos al proyectar el listado."""
         sheet = self.sheet(self.hora, 42)
-        body = self.get("/vademecum/sheets/{}".format(sheet.id)).get_json()
-        self.assertEqual(body["description"], u"Descripción")
+        body = self.get(f"/vademecum/sheets/{sheet.id}").get_json()
+        self.assertEqual(body["description"], "Descripción")
         self.assertEqual(body["pageCount"], 2)
         self.assertEqual(body["sizeBytes"], 1000)
         self.assertEqual(body["commentCount"], 0)
@@ -380,7 +379,7 @@ class VademecumCatalogTest(unittest.TestCase):
     def test_detail_of_hidden_or_unknown_sheet_is_404(self):
         draft = self.sheet(self.hora, 1, status="draft")
         for sheetId in (str(draft.id), str(ObjectId()), "x"):
-            res = self.get("/vademecum/sheets/{}".format(sheetId))
+            res = self.get(f"/vademecum/sheets/{sheetId}")
             self.assertEqual(res.status_code, 404)
             self.assertEqual(res.get_json()["general"][0]["status"], "5")
 
@@ -397,16 +396,16 @@ class VademecumCatalogTest(unittest.TestCase):
         self.write("thumbs/1.webp", b"thumb")
         self.write("previews/1.webp", b"preview")
         # Sin sesión: thumbnail bloqueado (401) y preview difuminada pública (200)
-        unauth = self.get("/vademecum/sheets/{}/thumbnail.webp".format(sheet.id))
+        unauth = self.get(f"/vademecum/sheets/{sheet.id}/thumbnail.webp")
         self.assertEqual(unauth.status_code, 401)
-        res = self.get("/vademecum/sheets/{}/preview.webp".format(sheet.id))
+        res = self.get(f"/vademecum/sheets/{sheet.id}/preview.webp")
         self.assertEqual((res.status_code, res.data, res.mimetype), (200, b"preview", "image/webp"))
         self.assertIn("public", res.headers["Cache-Control"])
         self.assertIn("max-age=31536000", res.headers["Cache-Control"])
         res.close()
         # Con sesión: thumbnail nítido con caché privada
         headers = self.teacher_headers()
-        res = self.get("/vademecum/sheets/{}/thumbnail.webp".format(sheet.id), headers=headers)
+        res = self.get(f"/vademecum/sheets/{sheet.id}/thumbnail.webp", headers=headers)
         self.assertEqual((res.status_code, res.data, res.mimetype), (200, b"thumb", "image/webp"))
         self.assertIn("private", res.headers["Cache-Control"])
         self.assertIn("max-age=31536000", res.headers["Cache-Control"])
@@ -417,7 +416,7 @@ class VademecumCatalogTest(unittest.TestCase):
         sheet = self.sheet(self.hora, 7)
         self.write("thumbs/7.webp", b"thumb-7")
         headers = self.teacher_headers()
-        res = self.get("/vademecum/sheets/{}/thumbnail.webp".format(sheet.id), headers=headers)
+        res = self.get(f"/vademecum/sheets/{sheet.id}/thumbnail.webp", headers=headers)
         self.assertEqual((res.status_code, res.data, res.mimetype), (200, b"thumb-7", "image/webp"))
         res.close()
 
@@ -425,15 +424,15 @@ class VademecumCatalogTest(unittest.TestCase):
         headers = self.teacher_headers()
         draft = self.sheet(self.hora, 1, status="draft")
         self.write("thumbs/1.webp")
-        self.assertEqual(self.get("/vademecum/sheets/{}/thumbnail.webp".format(draft.id),
+        self.assertEqual(self.get(f"/vademecum/sheets/{draft.id}/thumbnail.webp",
                                   headers=headers).status_code, 404)
         from app.models.vademecum import SheetFile
         outside = self.sheet(self.hora, 2, file=SheetFile(pdfPath="x.pdf",
                                                           thumbnailPath="../../etc/passwd"))
-        self.assertEqual(self.get("/vademecum/sheets/{}/thumbnail.webp".format(outside.id),
+        self.assertEqual(self.get(f"/vademecum/sheets/{outside.id}/thumbnail.webp",
                                   headers=headers).status_code, 404)
         missing = self.sheet(self.hora, 3)
-        self.assertEqual(self.get("/vademecum/sheets/{}/preview.webp".format(missing.id))
+        self.assertEqual(self.get(f"/vademecum/sheets/{missing.id}/preview.webp")
                          .status_code, 404)
 
     def test_expired_teacher_cannot_fetch_thumbnails_of_new_sheets(self):
@@ -452,12 +451,12 @@ class VademecumCatalogTest(unittest.TestCase):
         self.assertIsNone(records["HT-1"]["thumbnailUrl"])
         self.assertIsNotNone(records["HT-2"]["thumbnailUrl"])
 
-        blocked = self.get("/vademecum/sheets/{}/thumbnail.webp".format(newSheet.id),
+        blocked = self.get(f"/vademecum/sheets/{newSheet.id}/thumbnail.webp",
                            headers=headers)
         self.assertEqual(blocked.status_code, 403)
         self.assertEqual(blocked.get_json()["general"][0]["status"], "108")
 
-        allowed = self.get("/vademecum/sheets/{}/thumbnail.webp".format(favSheet.id),
+        allowed = self.get(f"/vademecum/sheets/{favSheet.id}/thumbnail.webp",
                            headers=headers)
         self.assertEqual((allowed.status_code, allowed.data), (200, b"thumb-fav"))
         allowed.close()

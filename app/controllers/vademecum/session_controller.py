@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/controllers/vademecum/session_controller.py
 """Sesión y perfil del docente: /vademecum/auth/{login,refresh,...} y /vademecum/me."""
 

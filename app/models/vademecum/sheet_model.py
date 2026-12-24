@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/models/vademecum/sheet_model.py
 
 from datetime import datetime
@@ -12,7 +11,7 @@ PUBLISH_ERROR_STATUS = "113"
 
 def build_sheet_code(codePrefix, number):
     """Prefijo del tipo y número: HT-41."""
-    return u"{}-{}".format(codePrefix, number)
+    return f"{codePrefix}-{number}"
 
 
 class SheetFile(EmbeddedDocument):
@@ -68,7 +67,7 @@ class VademecumSheet(Document):
     def publish_errors(self):
         """Missing data to publish, in the API error format; {} when it can be published."""
         errors = {}
-        if not (self.description or u"").strip():
+        if not (self.description or "").strip():
             errors["description"] = [{"status": PUBLISH_ERROR_STATUS,
                                       "msg": "Description is required to publish"}]
         if not self.grades:

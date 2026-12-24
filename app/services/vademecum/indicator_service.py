@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/indicator_service.py
 """Indicadores de uso para el backoffice (API-17, GES-03 "Admin · Indicadores").
 
@@ -29,7 +28,7 @@ MAX_TOP = 50
 EXTERNAL_SCHOOL_NAME = "Externos"
 # Tope de filas de la exportación: más allá se pide al usuario acotar los filtros
 MAX_EXPORT_ROWS = 5000
-ORIGIN_LABELS = {"enrollment": u"Matrícula", "external": u"Externo"}
+ORIGIN_LABELS = {"enrollment": "Matrícula", "external": "Externo"}
 
 
 def _year_ref(schoolYear):
@@ -75,7 +74,7 @@ def _count(facet):
     return facet[0]["n"] if facet else 0
 
 
-class IndicatorService(object):
+class IndicatorService:
 
     def __init__(self, enrollmentService=None):
         self.enrollment = enrollmentService or EnrollmentService()
@@ -287,8 +286,8 @@ class IndicatorService(object):
             return invalid("general", "Too many rows, narrow the filters")
 
         records = [self._export_record(row) for row in rows]
-        records.sort(key=lambda r: (-r["downloads"], (r["lastName"] or u"").lower(),
-                                    (r["firstName"] or u"").lower()))
+        records.sort(key=lambda r: (-r["downloads"], (r["lastName"] or "").lower(),
+                                    (r["firstName"] or "").lower()))
         data["total"] = len(records)
         data["records"] = records
         return data, 200
@@ -301,7 +300,7 @@ class IndicatorService(object):
         schools = {s["id"]: s for s in row["schools"] if s}.values()
 
         def joined(key):
-            return u", ".join(sorted({s.get(key) for s in schools if s.get(key)}))
+            return ", ".join(sorted({s.get(key) for s in schools if s.get(key)}))
 
         return {"firstName": account.get("firstName"), "lastName": account.get("lastName"),
                 "email": account.get("email"), "origin": row["origin"],

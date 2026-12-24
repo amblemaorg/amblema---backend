@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/taxonomy_admin_service.py
 """Administración de tipos de ficha y áreas (API-12, GES-03)."""
 
@@ -52,7 +51,7 @@ def sheet_type_dict(sheetType, sheetCount=0):
     }
 
 
-class SheetTypeAdminService(object):
+class SheetTypeAdminService:
 
     def get(self, sheetTypeId):
         sheetTypeId = object_id(sheetTypeId)
@@ -138,7 +137,7 @@ def area_dict(area, sheetCount=0, typesById=None):
             "sheetCount": sheetCount, "sheetTypes": sheetTypes}
 
 
-class AreaAdminService(object):
+class AreaAdminService:
 
     def get(self, areaId):
         areaId = object_id(areaId)

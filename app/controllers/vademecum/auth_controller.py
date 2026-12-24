@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/controllers/vademecum/auth_controller.py
 """Autenticación del docente (rutas públicas /vademecum/auth/...)."""
 

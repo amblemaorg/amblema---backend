@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_register_test.py
 """Registro y verificación de email del docente (API-03). Correo y reCAPTCHA simulados."""
 

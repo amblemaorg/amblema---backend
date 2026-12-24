@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Resolución por lotes de `ReferenceField` en serializadores de listados.
 
 Evita el N+1: una sola consulta `id__in` por colección referenciada y un dict por id.

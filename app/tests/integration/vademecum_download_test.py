@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_download_test.py
 """Descarga protegida y registro de la descarga (API-14)."""
 
@@ -38,7 +37,7 @@ class VademecumDownloadTest(unittest.TestCase):
                                        end=datetime(2027, 8, 31))
         from app.models.vademecum import VademecumSheetType
         self.hora = VademecumSheetType.objects(codePrefix="HT").first()
-        self.sheet = self.create_sheet(41, title=u"Identifica la palabra incongruente")
+        self.sheet = self.create_sheet(41, title="Identifica la palabra incongruente")
         self.account = self.create_account()
         from app.services.vademecum.token_service import issue_access_token
         self.token = issue_access_token(self.account)
@@ -52,7 +51,7 @@ class VademecumDownloadTest(unittest.TestCase):
 
     def create_account(self, email=EMAIL):
         from app.models.vademecum import VademecumTeacherAccount
-        account = VademecumTeacherAccount(email=email, firstName=u"María", lastName=u"Pérez",
+        account = VademecumTeacherAccount(email=email, firstName="María", lastName="Pérez",
                                           status="1", emailVerifiedAt=datetime.utcnow())
         account.set_password("clave-segura")
         account.passwordChangedAt = datetime(2026, 1, 1)
@@ -61,13 +60,13 @@ class VademecumDownloadTest(unittest.TestCase):
 
     def create_sheet(self, number, status="published", withFile=True, **extra):
         from app.models.vademecum import SheetFile, VademecumSheet
-        relative = "sheets/{}.pdf".format(number)
+        relative = f"sheets/{number}.pdf"
         if withFile:
             os.makedirs(os.path.join(self.storage, "sheets"), exist_ok=True)
             with open(os.path.join(self.storage, relative), "wb") as handle:
                 handle.write(PDF_BYTES)
-        data = dict(sheetType=self.hora, number=number, title=u"Ficha {}".format(number),
-                    description=u"Descripción", grades=["3"], status=status,
+        data = dict(sheetType=self.hora, number=number, title=f"Ficha {number}",
+                    description="Descripción", grades=["3"], status=status,
                     publishedAt=datetime(2026, 11, 1),
                     file=SheetFile(pdfPath=relative, sizeBytes=len(PDF_BYTES), pageCount=1))
         data.update(extra)
@@ -89,7 +88,7 @@ class VademecumDownloadTest(unittest.TestCase):
         if token:
             headers["Authorization"] = "Bearer " + token
         return self.client.post(
-            "/vademecum/sheets/{}/download".format(sheetId or self.sheet.id),
+            f"/vademecum/sheets/{sheetId or self.sheet.id}/download",
             headers=headers, data=json.dumps(data) if data is not None else None,
             content_type="application/json")
 
@@ -121,13 +120,13 @@ class VademecumDownloadTest(unittest.TestCase):
 
     def test_there_is_no_direct_url_to_the_pdf(self):
         self.enroll()
-        get = self.client.get("/vademecum/sheets/{}/download".format(self.sheet.id),
+        get = self.client.get(f"/vademecum/sheets/{self.sheet.id}/download",
                               headers={"Authorization": "Bearer " + self.token})
         self.assertEqual(get.status_code, 405)
         for path in ("/resources/files/sheets/41.pdf", "/sheets/41.pdf",
                      "/vademecum/sheets/41.pdf"):
             self.assertNotEqual(self.client.get(path).status_code, 200, path)
-        detail = self.client.get("/vademecum/sheets/{}".format(self.sheet.id)).get_data(
+        detail = self.client.get(f"/vademecum/sheets/{self.sheet.id}").get_data(
             as_text=True)
         self.assertNotIn(".pdf", detail)
 
@@ -154,7 +153,7 @@ class VademecumDownloadTest(unittest.TestCase):
         [record] = self.records()
         self.assertEqual(res.headers["X-Vademecum-Download-Id"], str(record.id))
         self.assertEqual((record.sheet.id, record.sheet.code, record.sheet.title),
-                         (str(self.sheet.id), "HT-41", u"Identifica la palabra incongruente"))
+                         (str(self.sheet.id), "HT-41", "Identifica la palabra incongruente"))
         self.assertEqual(record.sheet.sheetTypeId, str(self.hora.id))
         self.assertEqual((record.account.id, record.account.email),
                          (str(self.account.id), EMAIL))
@@ -268,8 +267,8 @@ class VademecumDownloadTest(unittest.TestCase):
         VademecumDownload(
             sheet={"id": str(self.sheet.id), "code": self.sheet.code, "title": self.sheet.title},
             account={"id": str(self.account.id), "email": self.account.email},
-            school={"id": "5f1a2b3c4d5e6f7081920a01", "name": u"Escuela Vieja", "code": "OD9",
-                    "stateId": "5ef4fc557c9ea07f98fed0ec", "stateName": u"Lara"},
+            school={"id": "5f1a2b3c4d5e6f7081920a01", "name": "Escuela Vieja", "code": "OD9",
+                    "stateId": "5ef4fc557c9ea07f98fed0ec", "stateName": "Lara"},
             teacherId="5f1a2b3c4d5e6f7081920a77", schoolYear={"id": str(oldYear.id),
                                                               "name": oldYear.name},
             origin="enrollment", isRedownload=False,
@@ -281,7 +280,7 @@ class VademecumDownloadTest(unittest.TestCase):
         self.assertEqual((last.isRedownload, last.origin, last.schoolYear.id, last.school.id,
                           last.school.stateName, last.teacherId),
                          (True, "enrollment", str(self.year.id), "5f1a2b3c4d5e6f7081920a01",
-                          u"Lara", "5f1a2b3c4d5e6f7081920a77"))
+                          "Lara", "5f1a2b3c4d5e6f7081920a77"))
         self.assertEqual(self.download_count(), 0)
         # Insistir en el mismo año sigue siendo redescarga, nunca una descarga nueva
         self.download()
@@ -346,7 +345,7 @@ class VademecumDownloadTest(unittest.TestCase):
 
     def test_filename_keeps_accents_and_drops_unsafe_characters(self):
         self.enroll()
-        sheet = self.create_sheet(7, title=u'Fracciones: "mitad" / cuarto en niño')
+        sheet = self.create_sheet(7, title='Fracciones: "mitad" / cuarto en niño')
         disposition = self.download(sheetId=sheet.id).headers["Content-Disposition"]
         self.assertIn("filename*=UTF-8''HT-7%20Fracciones%20mitad%20cuarto%20en%20ni%C3%B1o.pdf",
                       disposition)
@@ -367,7 +366,7 @@ class VademecumDownloadTest(unittest.TestCase):
         self.download()
         realObjects = VademecumDownload.objects
 
-        class StaleCheck(object):
+        class StaleCheck:
             """La consulta de 'ya contada' no ve la descarga anterior."""
             def __call__(self, *args, **kwargs):
                 if "__raw__" in kwargs:
@@ -386,7 +385,7 @@ class VademecumDownloadTest(unittest.TestCase):
     def _write_page(self, sheet, pageNumber=1, content=b"webp-page-1"):
         folder = os.path.join(self.storage, os.path.dirname(sheet.file.pdfPath))
         os.makedirs(folder, exist_ok=True)
-        with open(os.path.join(folder, "page-{}.webp".format(pageNumber)), "wb") as handle:
+        with open(os.path.join(folder, f"page-{pageNumber}.webp"), "wb") as handle:
             handle.write(content)
 
     def _get_page(self, sheetId=None, pageNumber=1, token="default"):
@@ -396,7 +395,7 @@ class VademecumDownloadTest(unittest.TestCase):
         if token:
             headers["Authorization"] = "Bearer " + token
         return self.client.get(
-            "/vademecum/sheets/{}/pages/{}.webp".format(sheetId or self.sheet.id, pageNumber),
+            f"/vademecum/sheets/{sheetId or self.sheet.id}/pages/{pageNumber}.webp",
             headers=headers)
 
     def test_page_viewer_requires_authentication(self):

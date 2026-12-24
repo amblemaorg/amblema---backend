@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/catalog_service.py
 """Catálogo público de fichas (API-13, GES-03).
 
@@ -70,8 +69,8 @@ def image_url(sheet, kind):
     if not path:
         return None
     version = sheet.fileReplacedAt or sheet.publishedAt
-    suffix = "?v={}".format(calendar.timegm(version.utctimetuple())) if version else ""
-    return "/vademecum/sheets/{}/{}.webp{}".format(sheet.id, kind, suffix)
+    suffix = f"?v={calendar.timegm(version.utctimetuple())}" if version else ""
+    return f"/vademecum/sheets/{sheet.id}/{kind}.webp{suffix}"
 
 
 # Código de ficha escrito por el docente: "HT-41", "ht41", "HT4" (empieza por). Prefijo de 2 a 4
@@ -93,12 +92,12 @@ def code_query(q):
 
 
 ACCENT_CLASSES = {
-    u"a": u"[aáàäâ]",
-    u"e": u"[eéèëê]",
-    u"i": u"[iíìïî]",
-    u"o": u"[oóòöô]",
-    u"u": u"[uúùüû]",
-    u"n": u"[nñ]",
+    "a": "[aáàäâ]",
+    "e": "[eéèëê]",
+    "i": "[iíìïî]",
+    "o": "[oóòöô]",
+    "u": "[uúùüû]",
+    "n": "[nñ]",
 }
 
 
@@ -112,12 +111,12 @@ def accent_insensitive_pattern(token):
         if unicodedata.category(ch) == "Mn":
             continue
         parts.append(ACCENT_CLASSES.get(ch, re.escape(ch)))
-    return u"".join(parts)
+    return "".join(parts)
 
 
 def partial_text_query(q):
     """Filtro Mongo parcial sobre título, descripción y código cuando `$text` no halla raíz."""
-    tokens = [t for t in re.split(r"\s+", (q or u"").strip()) if t]
+    tokens = [t for t in re.split(r"\s+", (q or "").strip()) if t]
     clauses = []
     for token in tokens:
         pattern = accent_insensitive_pattern(token)
@@ -132,14 +131,14 @@ def partial_text_query(q):
 
 def title_match_regex(q):
     """Regex del primer token para priorizar coincidencias en título durante el fallback parcial."""
-    tokens = [t for t in re.split(r"\s+", (q or u"").strip()) if t]
+    tokens = [t for t in re.split(r"\s+", (q or "").strip()) if t]
     if not tokens:
         return None
     pattern = accent_insensitive_pattern(tokens[0])
     return re.compile(pattern, re.IGNORECASE) if pattern else None
 
 
-class CatalogService(object):
+class CatalogService:
 
     def _types_and_areas(self):
         types = {t.id: t for t in VademecumSheetType.objects(isDeleted=False)}
@@ -347,7 +346,7 @@ class CatalogService(object):
                 "stars": r.stars,
                 "comment": r.comment,
                 "updatedAt": isoformat(r.updatedAt),
-                "authorName": author_name(account) or u"Docente",
+                "authorName": author_name(account) or "Docente",
                 "sheet": {
                     "id": str(sheet.id),
                     "code": sheet.code,
@@ -508,7 +507,7 @@ class CatalogService(object):
                                 titleRx = title_match_regex(q)
                                 matched = list(fallback.order_by(*SORTS["newest"]))
                                 if titleRx:
-                                    matched.sort(key=lambda s: 0 if titleRx.search(s.title or u"")
+                                    matched.sort(key=lambda s: 0 if titleRx.search(s.title or "")
                                                  else 1)
                                 start = (page - 1) * pageSize
                                 records = matched[start:start + pageSize]
@@ -683,7 +682,7 @@ class CatalogService(object):
         if sheet.file.pageCount and pageNumber > sheet.file.pageCount:
             return None
         relative = os.path.join(os.path.dirname(sheet.file.pdfPath),
-                                "page-{}.webp".format(pageNumber))
+                                f"page-{pageNumber}.webp")
         from app.services.vademecum.sheet_media import storage_root
 
         root = storage_root()

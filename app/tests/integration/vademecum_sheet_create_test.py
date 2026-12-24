@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_sheet_create_test.py
 """Ficha nueva con su PDF ya separado en el backoffice (API-11 rehecho)."""
 
@@ -15,12 +14,12 @@ from app.tests.integration.vademecum_media_test import fitz, make_pdf
 class VademecumSheetCreateTest(VademecumAdminTestBase):
 
     def setUp(self):
-        super(VademecumSheetCreateTest, self).setUp()
+        super().setUp()
         from app.models.vademecum import VademecumArea
         self.area = VademecumArea.objects.first()
 
     def data(self, **values):
-        base = {"number": 41, "title": u"Identifica la Palabra", "sheetTypeId": str(self.hora.id)}
+        base = {"number": 41, "title": "Identifica la Palabra", "sheetTypeId": str(self.hora.id)}
         base.update(values)
         return base
 
@@ -41,29 +40,29 @@ class VademecumSheetCreateTest(VademecumAdminTestBase):
     # --- Creación ---
 
     def test_creates_a_draft_with_its_files(self):
-        res = self.create(self.data(description=u"Lectura", grades=["1", "2"],
+        res = self.create(self.data(description="Lectura", grades=["1", "2"],
                                     areaIds=[str(self.area.id)]))
         self.assertEqual(res.status_code, 201, res.get_data(as_text=True))
         body = res.get_json()
         self.assertEqual((body["code"], body["title"], body["status"], body["pageCount"]),
-                         ("HT-41", u"Identifica la Palabra", "draft", 2))
+                         ("HT-41", "Identifica la Palabra", "draft", 2))
         self.assertEqual(body["grades"], ["1", "2"])
         self.assertEqual([a["id"] for a in body["areas"]], [str(self.area.id)])
         self.assertIsNone(body["publishedAt"])
         sheet = self.sheet_doc(body["id"])
-        self.assertIn(u"Página de prueba", sheet.searchText)
+        self.assertIn("Página de prueba", sheet.searchText)
         for path in (sheet.file.pdfPath, sheet.file.thumbnailPath, sheet.file.previewPath):
             self.assertTrue(os.path.isfile(os.path.join(self.storage, path)), path)
         # El PDF recibido no queda suelto
         self.assertEqual(os.listdir(os.path.join(self.storage, "incoming")), [])
 
     def test_creates_and_publishes(self):
-        res = self.create(self.data(description=u"Lectura", grades=["all"]), publish=True)
+        res = self.create(self.data(description="Lectura", grades=["all"]), publish=True)
         self.assertEqual(res.status_code, 201, res.get_data(as_text=True))
         body = res.get_json()
         self.assertEqual(body["status"], "published")
         self.assertIsNotNone(body["publishedAt"])
-        catalog = self.client.get("/vademecum/sheets/{}".format(body["id"]))
+        catalog = self.client.get(f"/vademecum/sheets/{body["id"]}")
         self.assertEqual(catalog.status_code, 200)
 
     def test_publish_without_required_data_creates_nothing(self):
@@ -112,7 +111,7 @@ class VademecumSheetCreateTest(VademecumAdminTestBase):
 
     def test_invalid_data(self):
         self.assertEqual(self.create(raw="{no json").status_code, 400)
-        res = self.create({"title": u"Sin número", "sheetTypeId": str(self.hora.id)})
+        res = self.create({"title": "Sin número", "sheetTypeId": str(self.hora.id)})
         self.assertEqual(res.status_code, 400)
         self.assertIn("number", res.get_json())
         res = self.create(self.data(sheetTypeId="5f0000000000000000000000"))

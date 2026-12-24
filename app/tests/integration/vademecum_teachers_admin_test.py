@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_teachers_admin_test.py
 """Listado administrativo de docentes con acceso a Vademécum (/vademecum/admin/teachers)."""
 
@@ -45,7 +44,7 @@ def _section_row(grade, teacherRow, isDeleted=False):
 class VademecumTeachersAdminTest(VademecumAdminTestBase):
 
     def setUp(self):
-        super(VademecumTeachersAdminTest, self).setUp()
+        super().setUp()
         self.users = User._get_collection()
         self.pecas = PecaProject._get_collection()
         self.year = create_school_year(name="2026 - 2027", start=datetime(2026, 10, 14),
@@ -59,7 +58,7 @@ class VademecumTeachersAdminTest(VademecumAdminTestBase):
             "_cls": "User.SchoolUser",
             "name": name,
             "code": name[:4].upper(),
-            "email": "{}@escuela.test".format(name.lower().replace(" ", "")),
+            "email": f"{name.lower().replace(" ", "")}@escuela.test",
             "status": status,
             "isDeleted": isDeleted,
             "teachers": list(teachers),
@@ -206,11 +205,11 @@ class VademecumTeachersAdminTest(VademecumAdminTestBase):
         self.assertEqual([r["email"] for r in res.get_json()["records"]], ["externo@correo.com"])
 
     def test_pagination_and_validation_errors(self):
-        teachers = [_teacher_row("d{}@s.edu".format(i), firstName="Doc{:02d}".format(i))
+        teachers = [_teacher_row(f"d{i}@s.edu", firstName=f"Doc{i:02d}")
                     for i in range(5)]
         self.add_school("Escuela Uno", teachers)
         for i in range(5):
-            self.add_account("d{}@s.edu".format(i), firstName="Doc{:02d}".format(i), status="1")
+            self.add_account(f"d{i}@s.edu", firstName=f"Doc{i:02d}", status="1")
 
         res = self.get_teachers("page=2&pageSize=2")
         self.assertEqual(res.status_code, 200)

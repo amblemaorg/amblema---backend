@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/controllers/vademecum/catalog_controller.py
 """Catálogo público: /vademecum/catalog-options, /vademecum/sheets y sus imágenes."""
 
@@ -55,7 +54,7 @@ def _send_image(sheetId, kind, private=False):
     response = send_from_directory(os.path.dirname(path), os.path.basename(path),
                                    mimetype="image/webp", max_age=IMAGE_MAX_AGE)
     scope = "private" if private else "public"
-    response.headers["Cache-Control"] = "{}, max-age={}".format(scope, IMAGE_MAX_AGE)
+    response.headers["Cache-Control"] = f"{scope}, max-age={IMAGE_MAX_AGE}"
     return response
 
 
@@ -95,5 +94,5 @@ class SheetPageController(Resource):
             return not_found()
         response = send_from_directory(os.path.dirname(path), os.path.basename(path),
                                        mimetype="image/webp", max_age=PAGE_IMAGE_MAX_AGE)
-        response.headers["Cache-Control"] = "private, max-age={}".format(PAGE_IMAGE_MAX_AGE)
+        response.headers["Cache-Control"] = f"private, max-age={PAGE_IMAGE_MAX_AGE}"
         return response

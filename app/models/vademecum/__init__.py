@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/models/vademecum/__init__.py
 """Modelos del módulo Vademécum. Importa todas las clases para registrarlas en MongoEngine."""
 

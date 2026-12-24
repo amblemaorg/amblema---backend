@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/access_request_service.py
 """Solicitudes de acceso y autorizaciones por año escolar (API-05, GES-03 5.2).
 
@@ -132,8 +131,8 @@ def _authorization_context(records):
 
 
 def _portal_url(path):
-    base = (current_app.config.get("VADEMECUM_WEB_URL") or u"").rstrip("/")
-    return u"{}{}".format(base, path) if base else None
+    base = (current_app.config.get("VADEMECUM_WEB_URL") or "").rstrip("/")
+    return f"{base}{path}" if base else None
 
 
 def notify(
@@ -141,11 +140,11 @@ def notify(
     firstName,
     subject,
     paragraphs,
-    badge=u"Portal Vademécum",
+    badge="Portal Vademécum",
     badgeTheme="ambiente",
     titlePrimary=None,
-    titleHighlight=u"",
-    preheader=u"",
+    titleHighlight="",
+    preheader="",
     callout=None,
     cta=None,
     footnote=None,
@@ -153,7 +152,7 @@ def notify(
     """Correo sin enlace de token; un fallo se registra y no rompe la revisión."""
     html = render_vademecum_email(
         subject=subject,
-        firstName=firstName or u"",
+        firstName=firstName or "",
         paragraphs=paragraphs,
         preheader=preheader or (paragraphs[0] if paragraphs else subject),
         badge=badge,
@@ -164,17 +163,17 @@ def notify(
         cta=cta,
         footnote=footnote,
     )
-    textParts = [u"Hola {},".format(firstName or u"")]
+    textParts = [f"Hola {firstName or ''},"]
     textParts.extend(paragraphs or ())
     if callout and callout.get("body"):
         label = callout.get("label")
-        textParts.append(u"{}: {}".format(label, callout["body"]) if label else callout["body"])
+        textParts.append(f"{label}: {callout['body']}" if label else callout["body"])
     if cta and cta.get("url"):
-        textParts.append(u"{}: {}".format(cta.get("label") or u"Abrir", cta["url"]))
+        textParts.append(f"{cta.get('label') or 'Abrir'}: {cta['url']}")
     if footnote:
         textParts.append(footnote)
-    textParts.append(u"Fundación AmbLeMa · Portal Vademécum")
-    text = u"\n\n".join(textParts)
+    textParts.append("Fundación AmbLeMa · Portal Vademécum")
+    text = "\n\n".join(textParts)
     try:
         result = send_email(html, text, subject, email)
     except Exception:
@@ -186,7 +185,7 @@ def notify(
     return True
 
 
-class AccessRequestService(object):
+class AccessRequestService:
 
     def __init__(self, enrollmentService=None):
         self.enrollment = enrollmentService or EnrollmentService()
@@ -283,28 +282,26 @@ class AccessRequestService(object):
             # Crea su contraseña desde el enlace (mismo correo que el registro)
             send_verification(account)
         else:
-            catalogUrl = _portal_url(u"/catalogo")
+            catalogUrl = _portal_url("/catalogo")
             notify(
                 account.email,
                 account.firstName,
-                u"Tu acceso al Vademécum AmbLeMa fue aprobado",
+                "Tu acceso al Vademécum AmbLeMa fue aprobado",
                 [
-                    u"Nos alegra contarte que tu solicitud de acceso al Portal Vademécum AmbLeMa fue aprobada.",
-                    u"Ya puedes iniciar sesión con tu cuenta para explorar, descargar e imprimir todas las fichas pedagógicas disponibles.",
+                    "Nos alegra contarte que tu solicitud de acceso al Portal Vademécum AmbLeMa fue aprobada.",
+                    "Ya puedes iniciar sesión con tu cuenta para explorar, descargar e imprimir todas las fichas pedagógicas disponibles.",
                 ],
-                badge=u"Solicitud aprobada",
+                badge="Solicitud aprobada",
                 badgeTheme="megadiversa",
-                titlePrimary=u"¡Tu acceso al Vademécum",
-                titleHighlight=u"fue aprobado!",
-                preheader=u"Ya puedes iniciar sesión y descargar las fichas pedagógicas del año escolar.",
+                titlePrimary="¡Tu acceso al Vademécum",
+                titleHighlight="fue aprobado!",
+                preheader="Ya puedes iniciar sesión y descargar las fichas pedagógicas del año escolar.",
                 callout={
                     "theme": "megadiversa",
-                    "label": u"Período autorizado",
-                    "body": u"Acceso habilitado para el año escolar {}.".format(
-                        reviewed.schoolYear.name
-                    ),
+                    "label": "Período autorizado",
+                    "body": f"Acceso habilitado para el año escolar {reviewed.schoolYear.name}.",
                 },
-                cta={"label": u"Ir al catálogo de fichas", "url": catalogUrl} if catalogUrl else None,
+                cta={"label": "Ir al catálogo de fichas", "url": catalogUrl} if catalogUrl else None,
             )
         return request_dict(reviewed), 200
 
@@ -341,24 +338,24 @@ class AccessRequestService(object):
                                 rejectionReason=data["reason"])
         if not reviewed:
             return error(*ALREADY_REVIEWED)
-        requestUrl = _portal_url(u"/solicitar-acceso")
+        requestUrl = _portal_url("/solicitar-acceso")
         notify(
             reviewed.email,
             reviewed.firstName,
-            u"Tu solicitud de acceso al Vademécum AmbLeMa",
-            [u"Revisamos tu solicitud de acceso al Portal Vademécum AmbLeMa y en esta oportunidad no pudimos aprobarla."],
-            badge=u"Solicitud revisada",
+            "Tu solicitud de acceso al Vademécum AmbLeMa",
+            ["Revisamos tu solicitud de acceso al Portal Vademécum AmbLeMa y en esta oportunidad no pudimos aprobarla."],
+            badge="Solicitud revisada",
             badgeTheme="lectura",
-            titlePrimary=u"Actualización sobre tu",
-            titleHighlight=u"solicitud de acceso",
-            preheader=u"Actualización sobre tu solicitud de acceso al Portal Vademécum AmbLeMa.",
+            titlePrimary="Actualización sobre tu",
+            titleHighlight="solicitud de acceso",
+            preheader="Actualización sobre tu solicitud de acceso al Portal Vademécum AmbLeMa.",
             callout={
                 "theme": "lectura",
-                "label": u"Motivo indicado por el equipo",
+                "label": "Motivo indicado por el equipo",
                 "body": data["reason"],
             },
-            cta={"label": u"Enviar una nueva solicitud", "url": requestUrl} if requestUrl else None,
-            footnote=u"Si crees que se trata de un error, escríbenos a amblemaoficial@gmail.com o al 0414 100 0456.",
+            cta={"label": "Enviar una nueva solicitud", "url": requestUrl} if requestUrl else None,
+            footnote="Si crees que se trata de un error, escríbenos a amblemaoficial@gmail.com o al 0414 100 0456.",
         )
         return request_dict(reviewed), 200
 

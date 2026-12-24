@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/helpers/vademecum_seeds.py
 """Índices y semillas iniciales del módulo Vademécum (API-01).
 
@@ -12,21 +11,21 @@ from app.models.vademecum import (
     VademecumSiteContent)
 
 SHEET_TYPES = (
-    dict(codePrefix="HT", name=u"Hora TAL", headerName=u"Hora TAL", color="#F2A93B", sort=1),
-    dict(codePrefix="IM", name=u"Ingenio Matemático", headerName=u"Ingenio Matemático",
+    dict(codePrefix="HT", name="Hora TAL", headerName="Hora TAL", color="#F2A93B", sort=1),
+    dict(codePrefix="IM", name="Ingenio Matemático", headerName="Ingenio Matemático",
          color="#2F80ED", sort=2),
-    dict(codePrefix="MX", name=u"Momento X", headerName=u"Momento X", color="#1F3A68", sort=3),
+    dict(codePrefix="MX", name="Momento X", headerName="Momento X", color="#1F3A68", sort=3),
     # Los compendios de Ambiente se encabezan "Ecotema N: Título" (ficha) y "Juego N" (fichas
     # aparte); el backoffice reconoce ese formato por el encabezado "Ecotema"
-    dict(codePrefix="AM", name=u"Ambiente", headerName=u"Ecotema", color="#94C021", sort=4),
+    dict(codePrefix="AM", name="Ambiente", headerName="Ecotema", color="#94C021", sort=4),
 )
 
 # Áreas provisionales con los tipos a los que aplican (prefijos)
 AREAS = (
-    (u"Comprensión lectora", 1, ("HT",)),
-    (u"Geometría", 2, ("IM", "MX")),
-    (u"Operaciones matemáticas", 3, ("IM", "MX")),
-    (u"Geografía", 4, ("AM",)),
+    ("Comprensión lectora", 1, ("HT",)),
+    ("Geometría", 2, ("IM", "MX")),
+    ("Operaciones matemáticas", 3, ("IM", "MX")),
+    ("Geografía", 4, ("AM",)),
 )
 
 SITE_CONTENT_KEYS = ("home", "about", "access_request")
@@ -132,7 +131,7 @@ def remove_vademecum_series():
                 {"$match": {"count": {"$gt": 1}}}]
     conflicted = set()
     for row in sheets.aggregate(pipeline):
-        result["conflicts"].append(sorted(code or u"?" for code in row["codes"]))
+        result["conflicts"].append(sorted(code or "?" for code in row["codes"]))
         conflicted.add((row["_id"]["t"], row["_id"]["n"]))
 
     # El índice viejo se borra antes: sin seriesId, dos fichas con el mismo número chocarían
@@ -148,7 +147,7 @@ def remove_vademecum_series():
         clash = (not raw.get("isDeleted")
                  and (raw.get("sheetType"), raw.get("number")) in conflicted)
         if prefix and raw.get("number") and not clash:
-            code = u"{}-{}".format(prefix, raw["number"])
+            code = f"{prefix}-{raw['number']}"
             if code != raw.get("code"):
                 update["$set"] = {"code": code}
                 result["codes"] += 1
@@ -161,10 +160,10 @@ def remove_vademecum_series():
 
 # --- Permiso del backoffice (BO-01) ---
 
-PERMISSION_ENTITY = u"Vademécum"
+PERMISSION_ENTITY = "Vademécum"
 PERMISSION_ENTITY_DEV_NAME = "vademecum"
 PERMISSION_ACTION = "vademecum_admin"
-PERMISSION_ACTION_LABEL = u"Administrar Vademécum"
+PERMISSION_ACTION_LABEL = "Administrar Vademécum"
 # Roles que reciben el permiso al crearlo; AmbLeMa puede darlo a otros desde "Roles"
 PERMISSION_DEFAULT_ROLES = ("superadmin", "admin")
 

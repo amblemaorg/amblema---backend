@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_priority_test.py
 """Catálogo priorizado por grado (CON-03) y portada con lanzamientos y destacadas (CON-05)."""
 
@@ -43,7 +42,7 @@ class VademecumPriorityTest(unittest.TestCase):
 
     def create_account(self, email):
         from app.models.vademecum import VademecumTeacherAccount
-        account = VademecumTeacherAccount(email=email, firstName=u"María", lastName=u"Pérez",
+        account = VademecumTeacherAccount(email=email, firstName="María", lastName="Pérez",
                                           status="1", emailVerifiedAt=datetime.utcnow())
         account.set_password("clave-segura")
         account.passwordChangedAt = datetime(2026, 1, 1)
@@ -52,7 +51,7 @@ class VademecumPriorityTest(unittest.TestCase):
 
     def sheet(self, number, grades, days, status="published", **extra):
         from app.models.vademecum import VademecumSheet
-        sheet = VademecumSheet(sheetType=self.hora, number=number, title=u"Ficha {}".format(number),
+        sheet = VademecumSheet(sheetType=self.hora, number=number, title=f"Ficha {number}",
                                grades=grades, status=status,
                                publishedAt=self.base + timedelta(days=days), **extra)
         sheet.save()
@@ -168,14 +167,14 @@ class VademecumPriorityTest(unittest.TestCase):
         self.sheet(11, ["3"], 20, status="draft")
         self.sheet(12, ["3"], 21, status="unpublished")
         codes = [r["code"] for r in self.get_home()["newReleases"]]
-        self.assertEqual(codes, ["HT-{}".format(n) for n in range(10, 2, -1)])
+        self.assertEqual(codes, [f"HT-{n}" for n in range(10, 2, -1)])
 
     def test_featured_are_the_eight_most_downloaded_and_skip_sheets_without_downloads(self):
         for number in range(1, 11):
             self.sheet(number, ["3"], number, downloadCount=number if number > 1 else 0)
         self.sheet(11, ["3"], 11, status="unpublished", downloadCount=99)
         codes = [r["code"] for r in self.get_home()["featured"]]
-        self.assertEqual(codes, ["HT-{}".format(n) for n in range(10, 2, -1)])
+        self.assertEqual(codes, [f"HT-{n}" for n in range(10, 2, -1)])
         self.assertNotIn("HT-1", codes)
 
     def test_home_comments_skips_unpublished_sheets(self):
@@ -183,14 +182,14 @@ class VademecumPriorityTest(unittest.TestCase):
         for number in range(1, 6):
             sheet = self.sheet(number, ["3"], number, ratingCount=1, ratingSum=5)
             rating = VademecumRating(account=self.account, sheet=sheet, stars=5,
-                                     comment=u"Comentario {}".format(number),
+                                     comment=f"Comentario {number}",
                                      commentStatus="approved").save()
             VademecumRating.objects(id=rating.id).update(
                 set__updatedAt=self.base + timedelta(days=number))
         for number in range(6, 15):
             sheet = self.sheet(number, ["3"], number, status="unpublished")
             rating = VademecumRating(account=self.account, sheet=sheet, stars=4,
-                                     comment=u"Comentario oculto {}".format(number),
+                                     comment=f"Comentario oculto {number}",
                                      commentStatus="approved").save()
             VademecumRating.objects(id=rating.id).update(
                 set__updatedAt=self.base + timedelta(days=100 + number))

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/rating_service.py
 """Valoraciones de fichas y moderación de comentarios (API-16, GES-03 5.4).
 
@@ -57,8 +56,8 @@ def author_name(account):
     """Nombre e inicial del apellido: "María P."."""
     if not account:
         return None
-    lastName = (account.lastName or u"").strip()
-    return u"{} {}.".format(account.firstName, lastName[0]).strip() if lastName \
+    lastName = (account.lastName or "").strip()
+    return f"{account.firstName} {lastName[0]}.".strip() if lastName \
         else account.firstName
 
 
@@ -67,7 +66,7 @@ def my_rating_dict(rating):
             "commentStatus": rating.commentStatus, "updatedAt": isoformat(rating.updatedAt)}
 
 
-class RatingService(object):
+class RatingService:
 
     # --- Docente: GET/PUT /vademecum/me/ratings/{sheetId} ---
 
@@ -221,54 +220,54 @@ class RatingService(object):
         from app.services.vademecum.access_request_service import notify
 
         sheetLabel = (
-            u"{} · {}".format(sheet.code, sheet.title)
+            f"{sheet.code} · {sheet.title}"
             if sheet and sheet.code and sheet.title
-            else (sheet.title if sheet and sheet.title else u"una ficha del catálogo")
+            else (sheet.title if sheet and sheet.title else "una ficha del catálogo")
         )
-        baseUrl = (current_app.config.get("VADEMECUM_WEB_URL") or u"").rstrip("/")
-        sheetUrl = u"{}/ficha/{}".format(baseUrl, sheet.id) if baseUrl and sheet else None
+        baseUrl = (current_app.config.get("VADEMECUM_WEB_URL") or "").rstrip("/")
+        sheetUrl = f"{baseUrl}/ficha/{sheet.id}" if baseUrl and sheet else None
 
         if status == "approved":
             notify(
                 account.email,
                 account.firstName,
-                u"Tu comentario en el Vademécum AmbLeMa fue publicado",
+                "Tu comentario en el Vademécum AmbLeMa fue publicado",
                 [
-                    u"¡Gracias por compartir tu experiencia en el aula! Tu comentario fue aprobado "
-                    u"y ya ayuda a otros docentes de la red AmbLeMa a elegir y aplicar mejor esta ficha."
+                    "¡Gracias por compartir tu experiencia en el aula! Tu comentario fue aprobado "
+                    "y ya ayuda a otros docentes de la red AmbLeMa a elegir y aplicar mejor esta ficha."
                 ],
-                badge=u"Comentario publicado",
+                badge="Comentario publicado",
                 badgeTheme="ambiente",
-                titlePrimary=u"¡Tu comentario ya es",
-                titleHighlight=u"visible en el portal!",
-                preheader=u"Gracias por compartir tu experiencia con otros docentes de la red AmbLeMa.",
+                titlePrimary="¡Tu comentario ya es",
+                titleHighlight="visible en el portal!",
+                preheader="Gracias por compartir tu experiencia con otros docentes de la red AmbLeMa.",
                 callout={
                     "theme": "ambiente",
-                    "label": u"Ficha comentada",
+                    "label": "Ficha comentada",
                     "body": sheetLabel,
                 },
-                cta={"label": u"Ver ficha en el portal", "url": sheetUrl} if sheetUrl else None,
+                cta={"label": "Ver ficha en el portal", "url": sheetUrl} if sheetUrl else None,
             )
         else:
             notify(
                 account.email,
                 account.firstName,
-                u"Actualización sobre tu comentario en el Vademécum AmbLeMa",
+                "Actualización sobre tu comentario en el Vademécum AmbLeMa",
                 [
-                    u"Revisamos tu comentario y en esta ocasión no fue aprobado para publicación pública.",
-                    u"Si lo deseas, puedes entrar nuevamente a la ficha, editar tu comentario y enviarlo otra vez a revisión.",
+                    "Revisamos tu comentario y en esta ocasión no fue aprobado para publicación pública.",
+                    "Si lo deseas, puedes entrar nuevamente a la ficha, editar tu comentario y enviarlo otra vez a revisión.",
                 ],
-                badge=u"Revisión de comentario",
+                badge="Revisión de comentario",
                 badgeTheme="momentox",
-                titlePrimary=u"Actualización sobre",
-                titleHighlight=u"tu comentario",
-                preheader=u"Tu comentario puede editarse y enviarse nuevamente a revisión.",
+                titlePrimary="Actualización sobre",
+                titleHighlight="tu comentario",
+                preheader="Tu comentario puede editarse y enviarse nuevamente a revisión.",
                 callout={
                     "theme": "momentox",
-                    "label": u"Ficha",
+                    "label": "Ficha",
                     "body": sheetLabel,
                 },
-                cta={"label": u"Abrir ficha para editar", "url": sheetUrl} if sheetUrl else None,
+                cta={"label": "Abrir ficha para editar", "url": sheetUrl} if sheetUrl else None,
             )
 
     # --- Utilidades ---
@@ -303,7 +302,7 @@ class RatingService(object):
             "stars": rating.stars,
             "comment": rating.comment,
             "commentStatus": rating.commentStatus,
-            "moderatedBy": ({"id": str(moderator.id), "name": u" ".join(
+            "moderatedBy": ({"id": str(moderator.id), "name": " ".join(
                 filter(None, [getattr(moderator, "firstName", None),
                               getattr(moderator, "lastName", None)])) or None}
                             if moderator else None),

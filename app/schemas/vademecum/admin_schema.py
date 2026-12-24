@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/schemas/vademecum/admin_schema.py
 """Validación de los payloads de administración del backoffice (API-12, GES-03)."""
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/controllers/vademecum/download_controller.py
 """Descarga protegida: POST /vademecum/sheets/{sheetId}/download (API-14)."""
 

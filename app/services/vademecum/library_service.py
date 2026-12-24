@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/library_service.py
 """Biblioteca personal del docente: favoritos y mis descargas (API-15, GES-03 5.3).
 
@@ -25,7 +24,7 @@ from app.services.vademecum.enrollment_service import EnrollmentService
 from app.services.vademecum.rating_service import _page_args, _pagination
 
 
-class LibraryService(object):
+class LibraryService:
 
     def __init__(self, enrollmentService=None):
         self.enrollment = enrollmentService or EnrollmentService()

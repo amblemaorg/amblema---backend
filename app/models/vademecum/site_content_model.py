@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/models/vademecum/site_content_model.py
 
 from datetime import datetime

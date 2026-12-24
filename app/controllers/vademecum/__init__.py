@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/controllers/vademecum/__init__.py
 """Recursos REST del módulo Vademécum. Se registran todos desde register_vademecum_resources."""
 

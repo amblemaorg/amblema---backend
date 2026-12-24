@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/schemas/vademecum/access_schema.py
 """Validación de solicitudes de acceso y su revisión (API-05, GES-03 5.2)."""
 

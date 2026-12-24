@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/email_templates.py
 """Plantillas HTML y texto plano para los correos automáticos del Portal Vademécum AmbLeMa.
 
@@ -8,12 +7,12 @@ Todo valor dinámico se escapa con `markupsafe.escape` antes de interpolarse en 
 from markupsafe import escape
 
 
-CONTACT_EMAIL = u"amblemaoficial@gmail.com"
-CONTACT_PHONE = u"0414 100 0456"
-CONTACT_PHONE_HREF = u"tel:+584141000456"
+CONTACT_EMAIL = "amblemaoficial@gmail.com"
+CONTACT_PHONE = "0414 100 0456"
+CONTACT_PHONE_HREF = "tel:+584141000456"
 
 AMBLEMA_GRADIENT = (
-    u"linear-gradient(90deg, #066839 0%, #6bbe59 42%, #97c11f 68%, #009bb6 100%)"
+    "linear-gradient(90deg, #066839 0%, #6bbe59 42%, #97c11f 68%, #009bb6 100%)"
 )
 
 CALLOUT_THEMES = {
@@ -60,13 +59,13 @@ BADGE_THEMES = {
 
 def render_vademecum_email(
     subject,
-    firstName=u"",
+    firstName="",
     paragraphs=(),
-    preheader=u"",
-    badge=u"Portal Vademécum",
+    preheader="",
+    badge="Portal Vademécum",
     badgeTheme="ambiente",
-    titlePrimary=u"",
-    titleHighlight=u"",
+    titlePrimary="",
+    titleHighlight="",
     callout=None,
     cta=None,
     fallbackUrl=None,
@@ -88,159 +87,142 @@ def render_vademecum_email(
         fallbackUrl: URL de respaldo copiable cuando el botón incluye un enlace con token.
         footnote: Nota breve al final del cuerpo (ej. aviso de seguridad o soporte).
     """
-    cleanName = (firstName or u"").strip()
-    greeting = u"Hola, {}:".format(escape(cleanName)) if cleanName else u"Hola:"
+    cleanName = (firstName or "").strip()
+    greeting = f"Hola, {escape(cleanName)}:" if cleanName else "Hola:"
 
+    escapedSubject = escape(subject)
+    escapedPreheader = escape(preheader or subject)
     headingPrimary = escape(titlePrimary or subject)
-    headingHighlight = u""
+    headingHighlight = ""
     if titleHighlight:
-        headingHighlight = u' <span style="color:#009bb6;">{}</span>'.format(
-            escape(titleHighlight)
-        )
+        headingHighlight = f' <span style="color:#009bb6;">{escape(titleHighlight)}</span>'
 
     bTheme = BADGE_THEMES.get(badgeTheme, BADGE_THEMES["ambiente"])
-    badgeHtml = u""
+    badgeHtml = ""
     if badge:
+        badgeBg = bTheme["bg"]
+        badgeColor = bTheme["color"]
+        badgeBorder = bTheme["border"]
+        badgeLabel = escape(badge)
         badgeHtml = (
-            u'<div style="margin-top:14px;">'
-            u'<span style="display:inline-block;background-color:{bg};color:{color};'
-            u'border:1px solid {border};font-size:11px;font-weight:700;'
-            u'text-transform:uppercase;letter-spacing:0.06em;padding:4px 11px;'
-            u'border-radius:999px;">{label}</span></div>'
-        ).format(
-            bg=bTheme["bg"],
-            color=bTheme["color"],
-            border=bTheme["border"],
-            label=escape(badge),
+            '<div style="margin-top:14px;">'
+            f'<span style="display:inline-block;background-color:{badgeBg};color:{badgeColor};'
+            f'border:1px solid {badgeBorder};font-size:11px;font-weight:700;'
+            'text-transform:uppercase;letter-spacing:0.06em;padding:4px 11px;'
+            f'border-radius:999px;">{badgeLabel}</span></div>'
         )
 
-    paragraphsHtml = u"".join(
-        u'<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:#2f3b34;">{}</p>'.format(
-            escape(p)
-        )
+    paragraphsHtml = "".join(
+        f'<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:#2f3b34;">{escape(p)}</p>'
         for p in (paragraphs or ())
         if p
     )
 
-    calloutHtml = u""
+    calloutHtml = ""
     if callout and callout.get("body"):
         cTheme = CALLOUT_THEMES.get(callout.get("theme"), CALLOUT_THEMES["ambiente"])
-        cLabelHtml = u""
+        cLabelHtml = ""
         if callout.get("label"):
+            cLabelColor = cTheme["label"]
+            cLabelText = escape(callout["label"])
             cLabelHtml = (
-                u'<div style="font-size:11px;font-weight:700;text-transform:uppercase;'
-                u'letter-spacing:0.06em;color:{color};margin-bottom:4px;">{label}</div>'
-            ).format(color=cTheme["label"], label=escape(callout["label"]))
+                '<div style="font-size:11px;font-weight:700;text-transform:uppercase;'
+                f'letter-spacing:0.06em;color:{cLabelColor};margin-bottom:4px;">{cLabelText}</div>'
+            )
+        cBg = cTheme["bg"]
+        cBorder = cTheme["border"]
+        cText = cTheme["text"]
+        cBody = escape(callout["body"])
         calloutHtml = (
-            u'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
-            u'style="margin:18px 0 20px 0;"><tr>'
-            u'<td style="background-color:{bg};border-left:4px solid {border};'
-            u'border-radius:10px;padding:14px 16px;">'
-            u'{labelHtml}'
-            u'<div style="font-size:14px;line-height:1.55;color:{text};">{body}</div>'
-            u'</td></tr></table>'
-        ).format(
-            bg=cTheme["bg"],
-            border=cTheme["border"],
-            text=cTheme["text"],
-            labelHtml=cLabelHtml,
-            body=escape(callout["body"]),
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+            'style="margin:18px 0 20px 0;"><tr>'
+            f'<td style="background-color:{cBg};border-left:4px solid {cBorder};'
+            'border-radius:10px;padding:14px 16px;">'
+            f'{cLabelHtml}'
+            f'<div style="font-size:14px;line-height:1.55;color:{cText};">{cBody}</div>'
+            '</td></tr></table>'
         )
 
-    ctaHtml = u""
+    ctaHtml = ""
     if cta and cta.get("url") and cta.get("label"):
+        ctaUrl = escape(cta["url"])
+        ctaLabel = escape(cta["label"])
         ctaHtml = (
-            u'<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
-            u'style="margin:24px 0 20px 0;"><tr>'
-            u'<td align="center" bgcolor="#066839" style="border-radius:10px;background-color:#066839;">'
-            u'<a href="{url}" target="_blank" rel="noopener noreferrer" '
-            u'style="display:inline-block;padding:14px 28px;font-family:\'Montserrat\',Arial,sans-serif;'
-            u'font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">'
-            u'{label}</a></td></tr></table>'
-        ).format(url=escape(cta["url"]), label=escape(cta["label"]))
+            '<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
+            'style="margin:24px 0 20px 0;"><tr>'
+            '<td align="center" bgcolor="#066839" style="border-radius:10px;background-color:#066839;">'
+            f'<a href="{ctaUrl}" target="_blank" rel="noopener noreferrer" '
+            'style="display:inline-block;padding:14px 28px;font-family:\'Montserrat\',Arial,sans-serif;'
+            'font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">'
+            f'{ctaLabel}</a></td></tr></table>'
+        )
 
-    fallbackHtml = u""
+    fallbackHtml = ""
     if fallbackUrl:
         escapedUrl = escape(fallbackUrl)
         fallbackHtml = (
-            u'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
-            u'style="margin:8px 0 18px 0;"><tr>'
-            u'<td style="background-color:#f6f9f1;border:1px solid #dfe6d6;'
-            u'border-radius:10px;padding:12px 14px;">'
-            u'<p style="margin:0 0 6px 0;font-size:12px;font-weight:600;color:#46534b;">'
-            u'¿El botón no funciona? Copia y pega este enlace en tu navegador:</p>'
-            u'<p style="margin:0;font-size:12px;line-height:1.5;word-break:break-all;color:#06819a;">'
-            u'<a href="{url}" style="color:#06819a;text-decoration:underline;">{url}</a>'
-            u'</p></td></tr></table>'
-        ).format(url=escapedUrl)
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+            'style="margin:8px 0 18px 0;"><tr>'
+            '<td style="background-color:#f6f9f1;border:1px solid #dfe6d6;'
+            'border-radius:10px;padding:12px 14px;">'
+            '<p style="margin:0 0 6px 0;font-size:12px;font-weight:600;color:#46534b;">'
+            '¿El botón no funciona? Copia y pega este enlace en tu navegador:</p>'
+            '<p style="margin:0;font-size:12px;line-height:1.5;word-break:break-all;color:#06819a;">'
+            f'<a href="{escapedUrl}" style="color:#06819a;text-decoration:underline;">{escapedUrl}</a>'
+            '</p></td></tr></table>'
+        )
 
-    footnoteHtml = u""
+    footnoteHtml = ""
     if footnote:
         footnoteHtml = (
-            u'<p style="margin:12px 0 0 0;font-size:13px;line-height:1.55;color:#66736b;">{}</p>'
-        ).format(escape(footnote))
+            f'<p style="margin:12px 0 0 0;font-size:13px;line-height:1.55;color:#66736b;">{escape(footnote)}</p>'
+        )
 
     return (
-        u'<!DOCTYPE html>'
-        u'<html lang="es">'
-        u'<head>'
-        u'<meta charset="UTF-8" />'
-        u'<meta name="viewport" content="width=device-width, initial-scale=1.0" />'
-        u'<title>{subject}</title>'
-        u'</head>'
-        u'<body style="margin:0;padding:0;background-color:#f6f9f1;'
-        u'font-family:\'Montserrat\',-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Arial,sans-serif;'
-        u'-webkit-font-smoothing:antialiased;">'
-        u'<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{preheader}</div>'
-        u'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
-        u'style="background-color:#f6f9f1;"><tr><td align="center" style="padding:28px 14px;">'
-        u'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
-        u'style="max-width:600px;background-color:#ffffff;border-radius:18px;overflow:hidden;'
-        u'border:1px solid #dfe6d6;">'
-        u'<tr><td style="height:6px;background:{gradient};font-size:0;line-height:0;">&nbsp;</td></tr>'
-        u'<tr><td style="background-color:#c8dda2;padding:26px 32px 24px 32px;">'
-        u'<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;'
-        u'color:#06819a;margin-bottom:4px;">PORTAL VADEMÉCUM · FUNDACIÓN AMBLEMA</div>'
-        u'<div style="font-family:\'Love Ya Like A Sister\',\'Montserrat\',Arial,sans-serif;'
-        u'font-size:20px;line-height:1.15;font-weight:400;color:#066839;margin-bottom:16px;">'
-        u'Vademécum <span style="color:#009bb6;">AmbLeMa</span></div>'
-        u'<h1 style="margin:0;font-family:\'Love Ya Like A Sister\',\'Montserrat\',Arial,sans-serif;'
-        u'font-size:27px;line-height:1.2;font-weight:400;color:#066839;">'
-        u'{headingPrimary}{headingHighlight}</h1>'
-        u'{badgeHtml}'
-        u'</td></tr>'
-        u'<tr><td style="height:4px;background:{gradient};font-size:0;line-height:0;">&nbsp;</td></tr>'
-        u'<tr><td style="padding:28px 32px 26px 32px;background-color:#ffffff;">'
-        u'<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;font-weight:700;color:#1f3d2b;">'
-        u'{greeting}</p>'
-        u'{paragraphsHtml}{calloutHtml}{ctaHtml}{fallbackHtml}{footnoteHtml}'
-        u'</td></tr>'
-        u'<tr><td style="background-color:#f6f9f1;border-top:1px solid #dfe6d6;padding:20px 32px;">'
-        u'<p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#1f3d2b;font-weight:700;">'
-        u'Fundación AmbLeMa · Portal de Fichas Pedagógicas</p>'
-        u'<p style="margin:0;font-size:12px;line-height:1.55;color:#66736b;">'
-        u'Este es un correo automático. Si necesitas ayuda, escríbenos a '
-        u'<a href="mailto:{contactEmail}" style="color:#06819a;font-weight:600;text-decoration:none;">'
-        u'{contactEmail}</a> o contáctanos al '
-        u'<a href="{contactPhoneHref}" style="color:#06819a;font-weight:600;text-decoration:none;">'
-        u'{contactPhone}</a>.</p>'
-        u'</td></tr>'
-        u'<tr><td style="height:4px;background:{gradient};font-size:0;line-height:0;">&nbsp;</td></tr>'
-        u'</table></td></tr></table></body></html>'
-    ).format(
-        subject=escape(subject),
-        preheader=escape(preheader or subject),
-        gradient=AMBLEMA_GRADIENT,
-        headingPrimary=headingPrimary,
-        headingHighlight=headingHighlight,
-        badgeHtml=badgeHtml,
-        greeting=greeting,
-        paragraphsHtml=paragraphsHtml,
-        calloutHtml=calloutHtml,
-        ctaHtml=ctaHtml,
-        fallbackHtml=fallbackHtml,
-        footnoteHtml=footnoteHtml,
-        contactEmail=CONTACT_EMAIL,
-        contactPhone=CONTACT_PHONE,
-        contactPhoneHref=CONTACT_PHONE_HREF,
+        '<!DOCTYPE html>'
+        '<html lang="es">'
+        '<head>'
+        '<meta charset="UTF-8" />'
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0" />'
+        f'<title>{escapedSubject}</title>'
+        '</head>'
+        '<body style="margin:0;padding:0;background-color:#f6f9f1;'
+        'font-family:\'Montserrat\',-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Arial,sans-serif;'
+        '-webkit-font-smoothing:antialiased;">'
+        f'<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{escapedPreheader}</div>'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+        'style="background-color:#f6f9f1;"><tr><td align="center" style="padding:28px 14px;">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+        'style="max-width:600px;background-color:#ffffff;border-radius:18px;overflow:hidden;'
+        'border:1px solid #dfe6d6;">'
+        f'<tr><td style="height:6px;background:{AMBLEMA_GRADIENT};font-size:0;line-height:0;">&nbsp;</td></tr>'
+        '<tr><td style="background-color:#c8dda2;padding:26px 32px 24px 32px;">'
+        '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;'
+        'color:#06819a;margin-bottom:4px;">PORTAL VADEMÉCUM · FUNDACIÓN AMBLEMA</div>'
+        '<div style="font-family:\'Love Ya Like A Sister\',\'Montserrat\',Arial,sans-serif;'
+        'font-size:20px;line-height:1.15;font-weight:400;color:#066839;margin-bottom:16px;">'
+        'Vademécum <span style="color:#009bb6;">AmbLeMa</span></div>'
+        '<h1 style="margin:0;font-family:\'Love Ya Like A Sister\',\'Montserrat\',Arial,sans-serif;'
+        'font-size:27px;line-height:1.2;font-weight:400;color:#066839;">'
+        f'{headingPrimary}{headingHighlight}</h1>'
+        f'{badgeHtml}'
+        '</td></tr>'
+        f'<tr><td style="height:4px;background:{AMBLEMA_GRADIENT};font-size:0;line-height:0;">&nbsp;</td></tr>'
+        '<tr><td style="padding:28px 32px 26px 32px;background-color:#ffffff;">'
+        '<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;font-weight:700;color:#1f3d2b;">'
+        f'{greeting}</p>'
+        f'{paragraphsHtml}{calloutHtml}{ctaHtml}{fallbackHtml}{footnoteHtml}'
+        '</td></tr>'
+        '<tr><td style="background-color:#f6f9f1;border-top:1px solid #dfe6d6;padding:20px 32px;">'
+        '<p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#1f3d2b;font-weight:700;">'
+        'Fundación AmbLeMa · Portal de Fichas Pedagógicas</p>'
+        '<p style="margin:0;font-size:12px;line-height:1.55;color:#66736b;">'
+        'Este es un correo automático. Si necesitas ayuda, escríbenos a '
+        f'<a href="mailto:{CONTACT_EMAIL}" style="color:#06819a;font-weight:600;text-decoration:none;">'
+        f'{CONTACT_EMAIL}</a> o contáctanos al '
+        f'<a href="{CONTACT_PHONE_HREF}" style="color:#06819a;font-weight:600;text-decoration:none;">'
+        f'{CONTACT_PHONE}</a>.</p>'
+        '</td></tr>'
+        f'<tr><td style="height:4px;background:{AMBLEMA_GRADIENT};font-size:0;line-height:0;">&nbsp;</td></tr>'
+        '</table></td></tr></table></body></html>'
     )

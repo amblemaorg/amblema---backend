@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/controllers/vademecum/rating_controller.py
 """Valoraciones del docente, comentarios públicos y moderación (API-16)."""
 

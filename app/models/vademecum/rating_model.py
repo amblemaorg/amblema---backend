@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/models/vademecum/rating_model.py
 
 from datetime import datetime
@@ -33,7 +32,7 @@ class VademecumRating(Document):
 
     def set_comment(self, text):
         """A changed comment goes back to moderation; an empty one removes it."""
-        text = (text or u"").strip() or None
+        text = (text or "").strip() or None
         if text is None:
             self.comment = None
             self.commentStatus = None

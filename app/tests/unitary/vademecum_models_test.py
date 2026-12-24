@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/unitary/vademecum_models_test.py
 
 import unittest
@@ -246,8 +245,8 @@ class VademecumActivityModelsTest(unittest.TestCase):
         with self.assertRaises(SchemaValidationError):
             RegisterSchema().load(["no-es-dict"])
         self.assertIsNone(sanitize_html(None))
-        self.assertEqual(sanitize_html(u"<p/>Hola<br/></em><strong>abierto"),
-                         u"<p></p>Hola<br><strong>abierto</strong>")
+        self.assertEqual(sanitize_html("<p/>Hola<br/></em><strong>abierto"),
+                         "<p></p>Hola<br><strong>abierto</strong>")
 
 
 if __name__ == "__main__":

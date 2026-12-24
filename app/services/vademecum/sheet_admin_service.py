@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/sheet_admin_service.py
 """Administración de fichas y textos del sitio (API-12, GES-03).
 
@@ -34,7 +33,7 @@ DUPLICATED_SHEET = ({"number": [{"status": "112",
 MAX_QUERY_LENGTH = 100
 
 
-class SheetAdminService(object):
+class SheetAdminService:
 
     def get(self, sheetId):
         sheetId = object_id(sheetId)
@@ -280,7 +279,7 @@ def site_content_dict(content):
             "updatedAt": isoformat(content.updatedAt)}
 
 
-class SiteContentAdminService(object):
+class SiteContentAdminService:
 
     def list(self):
         return {"records": [site_content_dict(c)

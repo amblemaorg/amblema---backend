@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_seeds_test.py
 
 import unittest
@@ -41,21 +40,21 @@ class VademecumSeedsTest(unittest.TestCase):
         self.assertEqual(seed_vademecum(), {"sheetTypes": 0, "areas": 0, "siteContent": 0})
         self.assertEqual(VademecumSheetType.objects.count(), 4)
         # Ambiente se detecta por "Ecotema N: Título" en el backoffice
-        self.assertEqual(self._sheet_type("AM").headerName, u"Ecotema")
+        self.assertEqual(self._sheet_type("AM").headerName, "Ecotema")
         # Cada área provisional nace ligada a sus tipos de ficha
         from app.models.vademecum import VademecumArea
-        geometria = VademecumArea.objects.get(name=u"Geometría")
+        geometria = VademecumArea.objects.get(name="Geometría")
         self.assertEqual(sorted(t.codePrefix for t in geometria.sheetTypes), ["IM", "MX"])
 
     def test_link_area_types_fills_only_areas_without_types(self):
         from app.helpers.vademecum_seeds import link_vademecum_area_types, seed_vademecum
         from app.models.vademecum import VademecumArea
         seed_vademecum()
-        VademecumArea(name=u"Antigua", sort=9).save()
+        VademecumArea(name="Antigua", sort=9).save()
         result = link_vademecum_area_types()
-        self.assertEqual((result["areas"], result["sheetTypes"]), ([u"Antigua"], 4))
-        self.assertEqual(len(VademecumArea.objects.get(name=u"Antigua").sheetTypes), 4)
-        self.assertEqual(len(VademecumArea.objects.get(name=u"Geografía").sheetTypes), 1)
+        self.assertEqual((result["areas"], result["sheetTypes"]), (["Antigua"], 4))
+        self.assertEqual(len(VademecumArea.objects.get(name="Antigua").sheetTypes), 4)
+        self.assertEqual(len(VademecumArea.objects.get(name="Geografía").sheetTypes), 1)
         self.assertEqual(link_vademecum_area_types()["areas"], [])
 
     def test_seed_does_not_overwrite_admin_edits(self):
@@ -74,12 +73,12 @@ class VademecumSeedsTest(unittest.TestCase):
         momento = self._sheet_type("MX")
         momento.isDeleted = True
         momento.save()
-        area = VademecumArea.objects(name=u"Geometría").first()
-        area.name = u"Geometría y medida"
+        area = VademecumArea.objects(name="Geometría").first()
+        area.name = "Geometría y medida"
         area.save()
         self.assertEqual(seed_vademecum(), {"sheetTypes": 0, "areas": 0, "siteContent": 0})
         self.assertEqual(VademecumSheetType.objects(codePrefix="MX", isDeleted=False).count(), 0)
-        self.assertEqual(VademecumArea.objects(name=u"Geometría").count(), 0)
+        self.assertEqual(VademecumArea.objects(name="Geometría").count(), 0)
 
     def _save_sheet(self, sheetType, number, **kwargs):
         from app.models.vademecum import VademecumSheet
@@ -156,7 +155,7 @@ class VademecumSeedsTest(unittest.TestCase):
         from app.helpers.vademecum_seeds import seed_vademecum
         from app.models.vademecum import VademecumSheet
         seed_vademecum()
-        self._save_sheet(self._sheet_type("HT"), 1, title=u"Problemas de conteo geométrico",
+        self._save_sheet(self._sheet_type("HT"), 1, title="Problemas de conteo geométrico",
                          status="published")
         self.assertEqual(VademecumSheet.objects.search_text("geometrico").count(), 1)
 

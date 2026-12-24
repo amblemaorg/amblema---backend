@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/session_service.py
 """Login, renovación, recuperación de contraseña y perfil del docente (API-04)."""
 
@@ -20,7 +19,7 @@ from app.services.vademecum.recaptcha_service import recaptcha_is_valid
 INVALID_CREDENTIALS = ("general", "103", "Invalid email or password")
 
 
-class SessionService(object):
+class SessionService:
 
     def __init__(self, enrollmentService=None):
         self.enrollment = enrollmentService or EnrollmentService()
@@ -73,16 +72,16 @@ class SessionService(object):
             account.passwordReset = accountToken
             account.save()
             send_account_email(
-                account, u"Cambia tu contraseña del Vademécum AmbLeMa",
-                u"Recibimos una solicitud para restablecer la contraseña de tu cuenta en el "
-                u"Portal Vademécum AmbLeMa. Abre el siguiente botón para elegir una nueva:",
-                u"Cambiar mi contraseña", web_link(RESET_PASSWORD_PATH, raw),
+                account, "Cambia tu contraseña del Vademécum AmbLeMa",
+                "Recibimos una solicitud para restablecer la contraseña de tu cuenta en el "
+                "Portal Vademécum AmbLeMa. Abre el siguiente botón para elegir una nueva:",
+                "Cambiar mi contraseña", web_link(RESET_PASSWORD_PATH, raw),
                 int(token_service.PASSWORD_RESET_LIFETIME.total_seconds() // 3600),
-                badge=u"Recuperar acceso",
+                badge="Recuperar acceso",
                 badgeTheme="matematica",
-                titlePrimary=u"Cambia tu contraseña",
-                titleHighlight=u"de acceso",
-                preheader=u"Recibimos una solicitud para cambiar tu contraseña del Portal Vademécum.")
+                titlePrimary="Cambia tu contraseña",
+                titleHighlight="de acceso",
+                preheader="Recibimos una solicitud para cambiar tu contraseña del Portal Vademécum.")
         return {"msg": "ok"}, 200
 
     def reset_password(self, jsonData):

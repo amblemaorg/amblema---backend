@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/services/vademecum/enrollment_service.py
 """Matrícula vigente de un docente (regla de GES-04).
 
@@ -55,7 +54,7 @@ def _sorted_grades(grades):
     return sorted(set(grades), key=lambda g: GRADE_ORDER.index(g) if g in GRADE_ORDER else 99)
 
 
-class Enrollment(object):
+class Enrollment:
     """Resultado: año vigente y escuelas con sus grados. `schools` vacío = sin matrícula."""
 
     def __init__(self, schoolYear=None, schools=None, teacherIds=None):
@@ -88,7 +87,7 @@ class Enrollment(object):
         }
 
 
-class EnrollmentService(object):
+class EnrollmentService:
 
     def current_school_year(self):
         """Año con status "1" sin borrar; solo cuenta el status, no las fechas."""

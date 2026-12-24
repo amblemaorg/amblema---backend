@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/helpers/vademecum_html.py
 """Saneado de HTML limitado para los textos del sitio de Vademécum (API-12).
 
@@ -20,7 +19,7 @@ SAFE_SCHEMES = ("http://", "https://", "mailto:")
 class _Sanitizer(HTMLParser):
 
     def __init__(self):
-        super(_Sanitizer, self).__init__(convert_charrefs=True)
+        super().__init__(convert_charrefs=True)
         self.out = []
         self.open = []
         self.dropping = 0
@@ -36,10 +35,9 @@ class _Sanitizer(HTMLParser):
             if not href.strip().lower().startswith(SAFE_SCHEMES):
                 self.out.append("<a>")
             else:
-                self.out.append('<a href="{}" target="_blank" rel="noopener noreferrer">'
-                                .format(escape(href.strip(), quote=True)))
+                self.out.append(f'<a href="{escape(href.strip(), quote=True)}" target="_blank" rel="noopener noreferrer">')
         else:
-            self.out.append("<{}>".format(tag))
+            self.out.append(f"<{tag}>")
         if tag not in VOID_TAGS:
             self.open.append(tag)
 
@@ -57,7 +55,7 @@ class _Sanitizer(HTMLParser):
         # Cierra lo que quedó abierto dentro (HTML mal anidado)
         while self.open:
             current = self.open.pop()
-            self.out.append("</{}>".format(current))
+            self.out.append(f"</{current}>")
             if current == tag:
                 break
 
@@ -67,7 +65,7 @@ class _Sanitizer(HTMLParser):
 
     def result(self):
         while self.open:
-            self.out.append("</{}>".format(self.open.pop()))
+            self.out.append(f"</{self.open.pop()}>")
         return "".join(self.out)
 
 

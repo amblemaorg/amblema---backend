@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_enrollment_test.py
 """Matrícula vigente (API-02) con los casos C1-C8 de GES-04.
 
@@ -54,7 +53,7 @@ class VademecumEnrollmentTest(unittest.TestCase):
                pecaDeleted=False, withPeca=True, yearAsText=False):
         schoolId = self.users.insert_one({
             "_cls": "User.SchoolUser", "name": name, "code": name[:4].upper(),
-            "email": "{}@escuela.test".format(name.lower().replace(" ", "")),
+            "email": f"{name.lower().replace(" ", "")}@escuela.test",
             "status": status, "isDeleted": isDeleted, "teachers": list(teachers),
         }).inserted_id
         if withPeca:

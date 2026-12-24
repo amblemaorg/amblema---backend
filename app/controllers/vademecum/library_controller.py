@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/controllers/vademecum/library_controller.py
 """Biblioteca del docente: /vademecum/me/downloads y /vademecum/me/favorites (API-15)."""
 

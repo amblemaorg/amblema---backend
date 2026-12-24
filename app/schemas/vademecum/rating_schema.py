@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/schemas/vademecum/rating_schema.py
 """Validación de valoraciones y su moderación (API-16, GES-03 5.4)."""
 

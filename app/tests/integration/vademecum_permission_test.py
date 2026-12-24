@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # app/tests/integration/vademecum_permission_test.py
 """Permiso "Vademécum" en roles para el backoffice (BO-01)."""
 
@@ -25,7 +24,7 @@ class VademecumPermissionSeedTest(VademecumAdminTestBase):
     def test_entity_and_default_roles(self):
         from app.models.entity_model import Entity
         entity = Entity.objects(devName="vademecum").get()
-        self.assertEqual(entity.name, u"Vademécum")
+        self.assertEqual(entity.name, "Vademécum")
         self.assertEqual([a.name for a in entity.actions], ["vademecum_admin"])
         roles = self.roles()
         self.assertEqual({name: allowed_in(role) for name, role in roles.items()}, {
@@ -36,7 +35,7 @@ class VademecumPermissionSeedTest(VademecumAdminTestBase):
         from app.helpers.vademecum_seeds import ensure_vademecum_permission
         from app.models.entity_model import Entity
         admin = self.roles()["admin"]
-        for handler in admin.permissions.filter(entityName=u"Vademécum").first().actions:
+        for handler in admin.permissions.filter(entityName="Vademécum").first().actions:
             handler.allowed = False  # AmbLeMa se lo quitó desde "Roles"
         admin.save()
 
@@ -55,7 +54,7 @@ class VademecumPermissionSeedTest(VademecumAdminTestBase):
         from app.helpers.vademecum_seeds import ensure_vademecum_permission
         from app.models.role_model import Role
         Role.objects(devName="coordinator").update_one(
-            pull__permissions__entityName=u"Vademécum")
+            pull__permissions__entityName="Vademécum")
         self.assertIsNone(allowed_in(Role.objects.get(devName="coordinator")))
         self.assertEqual(ensure_vademecum_permission()["rolesAdded"], ["coordinator"])
         self.assertFalse(allowed_in(Role.objects.get(devName="coordinator")))
@@ -71,7 +70,7 @@ class VademecumPermissionApiTest(VademecumAdminTestBase):
     def set_allowed(self, devName, allowed):
         from app.models.role_model import Role
         role = Role.objects(devName=devName).get()
-        for handler in role.permissions.filter(entityName=u"Vademécum").first().actions:
+        for handler in role.permissions.filter(entityName="Vademécum").first().actions:
             handler.allowed = allowed
         role.save()
 

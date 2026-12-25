@@ -130,5 +130,49 @@ def create_peca_setting():
             schoolYear.save()
 
 
+@app.cli.command("ensure_vademecum_indexes")
+def ensure_vademecum_indexes():
+    from app.helpers.vademecum_seeds import ensure_vademecum_indexes as ensure
+    click.echo(f'Vademecum: indexes ensured for {ensure()} models')
+
+
+@app.cli.command("create_vademecum_seeds")
+def create_vademecum_seeds():
+    from app.helpers.vademecum_seeds import seed_vademecum
+    click.echo(f'Vademecum seeds created: {seed_vademecum()}')
+
+
+@app.cli.command("link_vademecum_area_types")
+def link_vademecum_area_types():
+    """Áreas sin tipo de ficha: se les dan todos los tipos activos (idempotente)."""
+    from app.helpers.vademecum_seeds import link_vademecum_area_types as link
+    click.echo(f'Vademecum area types: {link()}')
+
+
+@app.cli.command("remove_vademecum_series")
+def remove_vademecum_series():
+    """Retiro de las series (2026-11-23): limpia una base con datos previos (idempotente)."""
+    from app.helpers.vademecum_seeds import remove_vademecum_series as remove
+    click.echo(f'Vademecum series removed: {remove()}')
+
+
+@app.cli.command("ensure_vademecum_permission")
+def ensure_vademecum_permission():
+    """BO-01: entidad "Vademécum" y su acción, activa en superadmin y admin (idempotente)."""
+    from app.helpers.vademecum_seeds import ensure_vademecum_permission as ensure
+    click.echo(f'Vademecum permission: {ensure()}')
+
+
+@app.cli.command("generate_vademecum_page_images")
+def generate_vademecum_page_images():
+    """Genera las caras 1..N (1200 px) que faltan en fichas ya subidas (idempotente)."""
+    from app.models.vademecum import VademecumSheet
+    from app.services.vademecum.sheet_media import regenerate_page_images
+    generated = 0
+    for sheet in VademecumSheet.objects(isDeleted=False, file__ne=None):
+        generated += regenerate_page_images(sheet.file)
+    click.echo(f'Vademecum page images generated: {generated}')
+
+
 if __name__ == "__main__":
     app.cli()

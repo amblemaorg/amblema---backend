@@ -143,6 +143,18 @@ class YearbookOrder(EmbeddedDocument):
     lapse3 = fields.EmbeddedDocumentListField(YearbookOrderItem)
 
 
+class YearbookDescriptionItem(EmbeddedDocument):
+    # key: diagnostico (diagnosticReading, ...) o id de actividad tal como sale en yearbook.lapseN.activities
+    key = fields.StringField(required=True)
+    description = fields.StringField(default='')
+
+
+class YearbookDescriptions(EmbeddedDocument):
+    lapse1 = fields.EmbeddedDocumentListField(YearbookDescriptionItem)
+    lapse2 = fields.EmbeddedDocumentListField(YearbookDescriptionItem)
+    lapse3 = fields.EmbeddedDocumentListField(YearbookDescriptionItem)
+
+
 class PecaSetting(EmbeddedDocument):
     lapse1 = fields.EmbeddedDocumentField(Lapse)
     lapse2 = fields.EmbeddedDocumentField(Lapse)
@@ -153,3 +165,5 @@ class PecaSetting(EmbeddedDocument):
     monitoringActivities = fields.EmbeddedDocumentField(MonitoringActivity)
     # Orden del contenido de lapsos en el AmbLeMario; independiente del order del menu PECA
     yearbookOrder = fields.EmbeddedDocumentField(YearbookOrder)
+    # Descripciones generales HTML por defecto para actividades y graficos del AmbLeMario
+    yearbookDescriptions = fields.EmbeddedDocumentField(YearbookDescriptions)

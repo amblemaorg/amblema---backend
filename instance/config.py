@@ -4,10 +4,47 @@ import os
 from datetime import timedelta
 
 
+def _normalize_origin(origin):
+    if not origin:
+        return None
+    cleaned = origin.strip().rstrip('/')
+    return cleaned or None
+
+
+def parse_cors_origins(value, default='*'):
+    """Convierte CORS_ORIGINS (lista separada por comas) en formato Flask-Cors."""
+    if not value:
+        return default
+    items = []
+    for raw in value.split(','):
+        cleaned = _normalize_origin(raw)
+        if cleaned and cleaned not in items:
+            items.append(cleaned)
+    if not items:
+        return default
+    if items == ['*']:
+        return '*'
+    return items
+
+
+def _default_production_cors_origins():
+    origins = [
+        'https://amblema.org',
+        'https://www.amblema.org',
+        'https://vademecum.amblema.org',
+    ]
+    for env_name in ('WEB_URL', 'VADEMECUM_WEB_URL'):
+        candidate = _normalize_origin(os.getenv(env_name))
+        if candidate and candidate not in origins:
+            origins.append(candidate)
+    return origins
+
+
 class Config:
     """Parent configuration class."""
-    DEBUG = True
+    DEBUG = False
     CSRF_ENABLED = True
+    CORS_ORIGINS = parse_cors_origins(os.getenv('CORS_ORIGINS'), '*')
     MONGODB_SETTINGS = {
         'host': os.getenv('DB_URL')
     }
@@ -30,6 +67,26 @@ class Config:
     GMAIL_REFRESH_TOKEN = os.getenv('GMAIL_REFRESH_TOKEN')
     GMAIL_FROM = os.getenv('GMAIL_FROM')
     GMAIL_FROM_NAME = os.getenv('GMAIL_FROM_NAME')
+    # Vademécum: secreto propio para los tokens de docente (distinto de JWT_SECRET_KEY),
+    # URL de la web docente para los enlaces de los correos y reCAPTCHA (opcional).
+    VADEMECUM_JWT_SECRET_KEY = os.getenv('VADEMECUM_JWT_SECRET_KEY')
+    VADEMECUM_WEB_URL = os.getenv('VADEMECUM_WEB_URL', 'https://vademecum.amblema.org')
+    RECAPTCHA_SECRET_KEY = os.getenv('RECAPTCHA_SECRET_KEY') or None
+    RECAPTCHA_MIN_SCORE = float(os.getenv('RECAPTCHA_MIN_SCORE') or '0.5')
+    # Volumen persistente de PDF e imágenes de fichas. Nunca dentro de /resources: se sirve
+    # público y las fichas se saltarían la regla de acceso. Por defecto, storage/vademecum
+    # del proyecto (fuera de git); en producción, el volumen de INF-01 por variable.
+    VADEMECUM_STORAGE_PATH = os.getenv(
+        'VADEMECUM_STORAGE_PATH',
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                     'storage', 'vademecum'))
+    # Tamaño máximo del PDF de una ficha subido desde el backoffice
+    VADEMECUM_MAX_UPLOAD_MB = os.getenv('VADEMECUM_MAX_UPLOAD_MB', '100')
+    # Compresión de fichas con Ghostscript: binario (por defecto `gs` del PATH), ajuste
+    # (/ebook; /printer si la impresión real lo pide) y tiempo máximo por ficha en segundos
+    VADEMECUM_GHOSTSCRIPT = os.getenv('VADEMECUM_GHOSTSCRIPT')
+    VADEMECUM_GHOSTSCRIPT_PRESET = os.getenv('VADEMECUM_GHOSTSCRIPT_PRESET', '/ebook')
+    VADEMECUM_GHOSTSCRIPT_TIMEOUT = os.getenv('VADEMECUM_GHOSTSCRIPT_TIMEOUT', '300')
 
 
 class TestingConfig(Config):
@@ -44,6 +101,11 @@ class TestingConfig(Config):
     MONGODB_SETTINGS = {
         'host': os.getenv('TESTING_DB_URL')
     }
+    VADEMECUM_JWT_SECRET_KEY = 'vademecum-testing-secret'
+    VADEMECUM_WEB_URL = 'https://vademecum.test'
+    RECAPTCHA_SECRET_KEY = None
+    # Cada prueba usa su carpeta temporal; nunca el almacenamiento del proyecto
+    VADEMECUM_STORAGE_PATH = None
 
 
 class DevelopmentConfig(Config):
@@ -55,13 +117,13 @@ class DevelopmentConfig(Config):
 
 
 class QaConfig(Config):
-    """Configurations for Staging."""
-    DEBUG = True
+    """Configurations for QA."""
+    DEBUG = False
 
 
 class StagingConfig(Config):
     """Configurations for Staging."""
-    DEBUG = True
+    DEBUG = False
 
 
 class ProductionConfig(Config):
@@ -70,10 +132,15 @@ class ProductionConfig(Config):
     TESTING = False
     JWT_COOKIE_SECURE = True
     WEB_URL = os.getenv('WEB_URL') or 'https://amblema.org'
+    CORS_ORIGINS = parse_cors_origins(
+        os.getenv('CORS_ORIGINS'),
+        _default_production_cors_origins()
+    )
+
 
 class SupportConfig(Config):
     """Configurations for Support."""
-    DEBUG = True
+    DEBUG = False
 
 app_config = {
     'testing': TestingConfig,

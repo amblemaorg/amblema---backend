@@ -27,9 +27,19 @@ services:
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-4}
       GUNICORN_THREADS: ${GUNICORN_THREADS:-2}
       GUNICORN_TIMEOUT: ${GUNICORN_TIMEOUT:-180}
+      VADEMECUM_JWT_SECRET_KEY: ${VADEMECUM_JWT_SECRET_KEY}
+      VADEMECUM_WEB_URL: ${VADEMECUM_WEB_URL:-https://vademecum.amblema.org}
+      RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY:-}
+      RECAPTCHA_MIN_SCORE: ${RECAPTCHA_MIN_SCORE:-0.5}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      VADEMECUM_STORAGE_PATH: /home/storage/vademecum
+      VADEMECUM_MAX_UPLOAD_MB: ${VADEMECUM_MAX_UPLOAD_MB:-100}
+      VADEMECUM_GHOSTSCRIPT_PRESET: ${VADEMECUM_GHOSTSCRIPT_PRESET:-/ebook}
+      VADEMECUM_GHOSTSCRIPT_TIMEOUT: ${VADEMECUM_GHOSTSCRIPT_TIMEOUT:-300}
     volumes:
       - ${BACKEND_IMAGES_DIR:-./resources/images}:/home/resources/images
       - ${BACKEND_FILES_DIR:-./resources/files}:/home/resources/files
+      - ${BACKEND_VADEMECUM_STORAGE_DIR:-./storage/vademecum}:/home/storage/vademecum
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/states', timeout=5)"]
       interval: 30s

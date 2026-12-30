@@ -35,6 +35,7 @@ class ConfigSecurityTest(unittest.TestCase):
         self.assertNotEqual(ProductionConfig.CORS_ORIGINS, '*')
         self.assertIsInstance(ProductionConfig.CORS_ORIGINS, list)
         self.assertIn('https://amblema.org', ProductionConfig.CORS_ORIGINS)
+        self.assertIn('https://backoffice.amblema.org', ProductionConfig.CORS_ORIGINS)
         self.assertIn('https://vademecum.amblema.org', ProductionConfig.CORS_ORIGINS)
 
     def test_parse_cors_origins(self):

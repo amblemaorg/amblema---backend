@@ -31,6 +31,7 @@ def _default_production_cors_origins():
     origins = [
         'https://amblema.org',
         'https://www.amblema.org',
+        'https://backoffice.amblema.org',
         'https://vademecum.amblema.org',
     ]
     for env_name in ('WEB_URL', 'VADEMECUM_WEB_URL'):

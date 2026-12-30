@@ -21,6 +21,10 @@ Adopta versionado semántico (`vMAJOR.MINOR.PATCH`):
 
 ---
 
+## v2.1.1 (2026-12-30)
+
+- **CORS producción:** incluir `https://backoffice.amblema.org` en los orígenes por defecto de `ProductionConfig` (`instance/config.py`), con prueba unitaria en `config_security_test.py` y comentario actualizado en `.env.prod.example`.
+
 ## v2.1.0 (2026-12-30)
 
 - **Vademécum (R2):** integración completa del módulo backend de Vademécum y migración de su sintaxis a Python 3.12 (f-strings, limpieza Py2 y umbral Pillow 10) (PR #141).
